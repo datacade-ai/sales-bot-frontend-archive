@@ -73,7 +73,7 @@ export const createCampaign = async (payload: CampaignPayload): Promise<Campaign
 }
 
 export const getCampaigns = async (): Promise<GetCampaignsResponse> => {
-  return getRequest('/campaigns')
+  return getRequest('/campaigns?page=1&limit=100')
     .then(response => {
       return { success: true, data: response.data }
     })
