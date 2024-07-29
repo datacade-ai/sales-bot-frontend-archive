@@ -5,6 +5,7 @@ import { SlOptionsVertical } from 'react-icons/sl'
 import ToggleSwitch from '@mui/material/Switch'
 import { MdPeopleAlt } from 'react-icons/md'
 import { CiCalendar } from 'react-icons/ci'
+import { duplicateCampaign, deleteCampaign } from 'src/services/campaign/campaign.service' // Make sure to adjust the import path
 
 interface Campaign {
   id: number
@@ -40,6 +41,26 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
   const handleEditClick = (event: React.MouseEvent<HTMLElement>) => {
     event.stopPropagation() // Stop event propagation
     router.push(`campaign/campaignDetails/${campaign.id}?editable=true`)
+  }
+
+  const handleDuplicateClick = async (event: React.MouseEvent<HTMLElement>) => {
+    event.stopPropagation() // Stop event propagation
+    try {
+      await duplicateCampaign(campaign.id)
+      window.location.reload() // Reload the page to reflect the new campaign
+    } catch (error) {
+      console.error('Error duplicating campaign:', error)
+    }
+  }
+
+  const handleDeleteClick = async (event: React.MouseEvent<HTMLElement>) => {
+    event.stopPropagation() // Stop event propagation
+    try {
+      await deleteCampaign(campaign.id)
+      window.location.reload() // Reload the page to reflect the deletion
+    } catch (error) {
+      console.error('Error deleting campaign:', error)
+    }
   }
 
   return (
@@ -102,8 +123,8 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
         </IconButton>
         <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
           <MenuItem onClick={handleEditClick}>Edit</MenuItem>
-          <MenuItem onClick={handleClose}>Duplicate</MenuItem>
-          <MenuItem onClick={handleClose}>Delete</MenuItem>
+          <MenuItem onClick={handleDuplicateClick}>Duplicate</MenuItem>
+          <MenuItem onClick={handleDeleteClick}>Delete</MenuItem>
         </Menu>
       </Box>
     </Card>

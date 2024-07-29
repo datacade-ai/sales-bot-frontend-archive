@@ -1,4 +1,4 @@
-import { postRequest, getRequest, putRequest } from '../axiosWrapper'
+import { postRequest, getRequest, putRequest, deleteRequest } from '../axiosWrapper'
 
 interface CampaignDetails {
   campaign_id: number // Update type to number to match API response
@@ -99,6 +99,24 @@ export const updateCampaign = async (id: number, payload: CampaignPayload): Prom
     .then(response => response.data)
     .catch(error => {
       console.error(`Error updating campaign with id ${id}:`, error)
+      throw error
+    })
+}
+
+export const duplicateCampaign = async (id: number): Promise<CampaignResponse> => {
+  return postRequest(`/campaigns/duplicate/${id}`)
+    .then(response => response.data)
+    .catch(error => {
+      console.error(`Error duplicating campaign with id ${id}:`, error)
+      throw error
+    })
+}
+
+export const deleteCampaign = async (id: number): Promise<any> => {
+  return deleteRequest(`/campaigns/${id}`)
+    .then(response => response.data)
+    .catch(error => {
+      console.error(`Error deleting campaign with id ${id}:`, error)
       throw error
     })
 }
