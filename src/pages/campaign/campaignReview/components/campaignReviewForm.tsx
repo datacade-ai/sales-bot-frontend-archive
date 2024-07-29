@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState} from 'react'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import {
@@ -26,7 +26,8 @@ import { createCampaign, updateCampaign } from 'src/services/campaign/campaign.s
 const allCountries = ['USA', 'Australia', 'Canada', 'UK', 'UAE', 'Germany']
 const allJobTitles = ['Software Engineer', 'Product Owner', 'CEO', 'Product Manager']
 const allSectors = ['IT']
-const employeesRange = ['1-1000', '1001-5000', '5001-10000', '10000+']
+
+// const employeesRange = ['1-1000', '1001-5000', '5001-10000', '10000+']
 
 const validationSchema = Yup.object({
   campaignName: Yup.string().required('Campaign Name is required'),

@@ -6,9 +6,11 @@ import CampaignSettings from './components/campaignSettings'
 import CampaignReviewForm from './components/campaignReviewForm'
 import { CampaignContext } from 'src/context/campaign.tsx/CampaignContext'
 import { useContext } from 'react'
+
 const CampaignReview = () => {
   const { createCampaign } = useContext(CampaignContext)
-  return (
+  
+return (
     <Card>
       <div style={{ padding: '50px' }}>
         <Typography variant='h4' gutterBottom>
