@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useFormik, FormikHelpers, FormikErrors } from 'formik'
+import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import {
   Card,
@@ -21,7 +21,7 @@ import {
 } from '@mui/material'
 import { FaFlag } from 'react-icons/fa'
 import { MdModeEdit, MdDelete, MdOutlineDragHandle, MdAdd } from 'react-icons/md'
-import { createCampaign } from 'src/services/campaign/campaign.service'
+import { createCampaign, updateCampaign } from 'src/services/campaign/campaign.service'
 
 const allCountries = ['USA', 'Australia', 'Canada', 'UK', 'UAE', 'Germany']
 const allJobTitles = ['Software Engineer', 'Product Owner', 'CEO', 'Product Manager']
@@ -64,10 +64,11 @@ interface FormValues {
 }
 
 interface CampaignReviewFormProps {
-  initialData?: any // Adjust this type based on actual data structure
+  initialData?: any
+  editable: boolean
 }
 
-const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) => {
+const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, editable }) => {
   const [editItem, setEditItem] = useState<{ id: number; description: string } | null>(null)
   const [editType, setEditType] = useState<'features' | 'painPoints' | 'proofPoints' | null>(null)
 
@@ -91,7 +92,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
         created_by: 1,
         organization_id: 1,
         campaign_details: {
-          campaign_id: 2,
+          campaign_id: initialData?.campaign_id || 0,
           product_service_description: 'Description',
           pain_points: values.painPoints.map(p => p.description),
           key_features: values.features.map(f => f.description),
@@ -118,8 +119,11 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
         }
       }
 
-      console.log('Form Submitted', payload)
-      createCampaign(payload)
+      if (editable) {
+        updateCampaign(initialData?.campaign_id, payload)
+      } else {
+        createCampaign(payload)
+      }
     }
   })
 
@@ -155,6 +159,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
             margin='normal'
             error={formik.touched.campaignName && Boolean(formik.errors.campaignName)}
             helperText={formik.touched.campaignName && (formik.errors.campaignName as string)}
+            disabled={!editable}
           />
         </Grid>
 
@@ -168,6 +173,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
               value={formik.values.selectedCountries}
               onChange={formik.handleChange}
               input={<OutlinedInput label='Add Country' />}
+              disabled={!editable}
             >
               {allCountries.map(country => (
                 <MenuItem key={country} value={country}>
@@ -191,6 +197,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
                   )
                 }
                 avatar={<FaFlag />}
+                disabled={!editable}
               />
             ))}
           </div>
@@ -206,6 +213,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
               value={formik.values.selectedJobTitles}
               onChange={formik.handleChange}
               input={<OutlinedInput label='Add Job Title' />}
+              disabled={!editable}
             >
               {allJobTitles.map(title => (
                 <MenuItem key={title} value={title}>
@@ -228,6 +236,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
                     formik.values.selectedJobTitles.filter(item => item !== title)
                   )
                 }
+                disabled={!editable}
               />
             ))}
           </div>
@@ -243,6 +252,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
               value={formik.values.selectedSectors}
               onChange={formik.handleChange}
               input={<OutlinedInput label='Add Sector' />}
+              disabled={!editable}
             >
               {allSectors.map(sector => (
                 <MenuItem key={sector} value={sector}>
@@ -265,6 +275,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
                     formik.values.selectedSectors.filter(item => item !== sector)
                   )
                 }
+                disabled={!editable}
               />
             ))}
           </div>
@@ -290,37 +301,41 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
                     <Typography variant='body2'>{feature.description}</Typography>
                   </div>
                 </div>
-                <div>
-                  <IconButton onClick={() => handleEdit(feature.id, feature.description, 'features')}>
-                    <MdModeEdit />
-                  </IconButton>
-                  <IconButton
-                    onClick={() =>
-                      formik.setFieldValue(
-                        'features',
-                        formik.values.features.filter((_, i) => i !== index)
-                      )
-                    }
-                  >
-                    <MdDelete />
-                  </IconButton>
-                </div>
+                {editable && (
+                  <div>
+                    <IconButton onClick={() => handleEdit(feature.id, feature.description, 'features')}>
+                      <MdModeEdit />
+                    </IconButton>
+                    <IconButton
+                      onClick={() =>
+                        formik.setFieldValue(
+                          'features',
+                          formik.values.features.filter((_, i) => i !== index)
+                        )
+                      }
+                    >
+                      <MdDelete />
+                    </IconButton>
+                  </div>
+                )}
               </Card>
             ))}
-            <Button
-              startIcon={<MdAdd />}
-              onClick={() =>
-                formik.setFieldValue('features', [
-                  ...formik.values.features,
-                  {
-                    id: formik.values.features.length + 1,
-                    description: 'New feature description'
-                  }
-                ])
-              }
-            >
-              Add Feature
-            </Button>
+            {editable && (
+              <Button
+                startIcon={<MdAdd />}
+                onClick={() =>
+                  formik.setFieldValue('features', [
+                    ...formik.values.features,
+                    {
+                      id: formik.values.features.length + 1,
+                      description: 'New feature description'
+                    }
+                  ])
+                }
+              >
+                Add Feature
+              </Button>
+            )}
           </div>
         </Grid>
 
@@ -344,37 +359,41 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
                     <Typography variant='body2'>{painPoint.description}</Typography>
                   </div>
                 </div>
-                <div>
-                  <IconButton onClick={() => handleEdit(painPoint.id, painPoint.description, 'painPoints')}>
-                    <MdModeEdit />
-                  </IconButton>
-                  <IconButton
-                    onClick={() =>
-                      formik.setFieldValue(
-                        'painPoints',
-                        formik.values.painPoints.filter((_, i) => i !== index)
-                      )
-                    }
-                  >
-                    <MdDelete />
-                  </IconButton>
-                </div>
+                {editable && (
+                  <div>
+                    <IconButton onClick={() => handleEdit(painPoint.id, painPoint.description, 'painPoints')}>
+                      <MdModeEdit />
+                    </IconButton>
+                    <IconButton
+                      onClick={() =>
+                        formik.setFieldValue(
+                          'painPoints',
+                          formik.values.painPoints.filter((_, i) => i !== index)
+                        )
+                      }
+                    >
+                      <MdDelete />
+                    </IconButton>
+                  </div>
+                )}
               </Card>
             ))}
-            <Button
-              startIcon={<MdAdd />}
-              onClick={() =>
-                formik.setFieldValue('painPoints', [
-                  ...formik.values.painPoints,
-                  {
-                    id: formik.values.painPoints.length + 1,
-                    description: 'New pain point description'
-                  }
-                ])
-              }
-            >
-              Add Pain Point
-            </Button>
+            {editable && (
+              <Button
+                startIcon={<MdAdd />}
+                onClick={() =>
+                  formik.setFieldValue('painPoints', [
+                    ...formik.values.painPoints,
+                    {
+                      id: formik.values.painPoints.length + 1,
+                      description: 'New pain point description'
+                    }
+                  ])
+                }
+              >
+                Add Pain Point
+              </Button>
+            )}
           </div>
         </Grid>
 
@@ -398,43 +417,47 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData }) 
                     <Typography variant='body2'>{proofPoint.description}</Typography>
                   </div>
                 </div>
-                <div>
-                  <IconButton onClick={() => handleEdit(proofPoint.id, proofPoint.description, 'proofPoints')}>
-                    <MdModeEdit />
-                  </IconButton>
-                  <IconButton
-                    onClick={() =>
-                      formik.setFieldValue(
-                        'proofPoints',
-                        formik.values.proofPoints.filter((_, i) => i !== index)
-                      )
-                    }
-                  >
-                    <MdDelete />
-                  </IconButton>
-                </div>
+                {editable && (
+                  <div>
+                    <IconButton onClick={() => handleEdit(proofPoint.id, proofPoint.description, 'proofPoints')}>
+                      <MdModeEdit />
+                    </IconButton>
+                    <IconButton
+                      onClick={() =>
+                        formik.setFieldValue(
+                          'proofPoints',
+                          formik.values.proofPoints.filter((_, i) => i !== index)
+                        )
+                      }
+                    >
+                      <MdDelete />
+                    </IconButton>
+                  </div>
+                )}
               </Card>
             ))}
-            <Button
-              startIcon={<MdAdd />}
-              onClick={() =>
-                formik.setFieldValue('proofPoints', [
-                  ...formik.values.proofPoints,
-                  {
-                    id: formik.values.proofPoints.length + 1,
-                    description: 'New proof point description'
-                  }
-                ])
-              }
-            >
-              Add Proof Point
-            </Button>
+            {editable && (
+              <Button
+                startIcon={<MdAdd />}
+                onClick={() =>
+                  formik.setFieldValue('proofPoints', [
+                    ...formik.values.proofPoints,
+                    {
+                      id: formik.values.proofPoints.length + 1,
+                      description: 'New proof point description'
+                    }
+                  ])
+                }
+              >
+                Add Proof Point
+              </Button>
+            )}
           </div>
         </Grid>
 
         <Grid item xs={12}>
           <Button type='submit' variant='contained' color='primary' fullWidth>
-            Submit
+            {editable ? 'Edit' : 'Submit'}
           </Button>
         </Grid>
       </Grid>

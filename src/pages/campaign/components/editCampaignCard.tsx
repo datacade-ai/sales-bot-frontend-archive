@@ -25,6 +25,7 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
   const router = useRouter()
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+    event.stopPropagation() // Stop event propagation
     setAnchorEl(event.currentTarget)
   }
 
@@ -33,7 +34,12 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
   }
 
   const handleCardClick = () => {
-    router.push(`campaign/campaignDetails/${campaign.id}`)
+    router.push(`campaign/campaignDetails/${campaign.id}?editable=false`)
+  }
+
+  const handleEditClick = (event: React.MouseEvent<HTMLElement>) => {
+    event.stopPropagation() // Stop event propagation
+    router.push(`campaign/campaignDetails/${campaign.id}?editable=true`)
   }
 
   return (
@@ -95,7 +101,7 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
           <SlOptionsVertical fontSize='16px' />
         </IconButton>
         <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
-          <MenuItem onClick={handleClose}>Edit</MenuItem>
+          <MenuItem onClick={handleEditClick}>Edit</MenuItem>
           <MenuItem onClick={handleClose}>Duplicate</MenuItem>
           <MenuItem onClick={handleClose}>Delete</MenuItem>
         </Menu>

@@ -10,7 +10,7 @@ interface CampaignDetailsProps {
 
 const CampaignDetails: React.FC<CampaignDetailsProps> = () => {
   const router = useRouter()
-  const { id } = router.query
+  const { id, editable } = router.query
   const [tabIndex, setTabIndex] = useState(0)
   const [campaignData, setCampaignData] = useState<any>(null)
 
@@ -18,9 +18,7 @@ const CampaignDetails: React.FC<CampaignDetailsProps> = () => {
     const fetchCampaignDetails = async () => {
       if (id) {
         try {
-          console.log('Fetching campaign details for ID:', id)
           const response = await getCampaignById(Number(id))
-          console.log('Campaign data fetched:', response)
           setCampaignData(response.data)
         } catch (error) {
           console.error('Error fetching campaign details:', error)
@@ -53,7 +51,11 @@ const CampaignDetails: React.FC<CampaignDetailsProps> = () => {
           <Tab label='Settings' />
         </Tabs>
         <TabPanel value={0}>
-          {campaignData ? <CampaignReviewForm initialData={campaignData.campaign_details} /> : 'Loading...'}
+          {campaignData ? (
+            <CampaignReviewForm initialData={campaignData.campaign_details} editable={editable === 'true'} />
+          ) : (
+            'Loading...'
+          )}
         </TabPanel>
         <TabPanel value={1}>
           <Typography variant='h6'>Tab 2 Content</Typography>

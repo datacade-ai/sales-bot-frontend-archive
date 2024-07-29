@@ -46,7 +46,7 @@ const CampaignSettings: React.FC<CampaignSettingsProps> = () => {
   }
 
   return (
-    <Box sx={{ padding: '50px', maxWidth: '1500px', margin: '0 auto' }}>
+    <Box sx={{ maxWidth: '1500px', margin: '0 auto' }}>
       <Typography variant='h4' gutterBottom>
         Campaign Settings
       </Typography>
@@ -159,9 +159,9 @@ const CampaignSettings: React.FC<CampaignSettingsProps> = () => {
       <Divider sx={{ marginBottom: '20px' }} />
       <Box display='flex' justifyContent='space-between'>
         <Button variant='outlined'>Cancel</Button>
-        <Button variant='contained' sx={{ backgroundColor: '#7c4dff' }} onClick={createCampaign}>
+        {/* <Button variant='contained' sx={{ backgroundColor: '#7c4dff' }} onClick={createCampaign}>
           submit
-        </Button>
+        </Button> */}
       </Box>
     </Box>
   )
