@@ -7,7 +7,7 @@ const CreateNewCampaignCard = () => {
   const router = useRouter()
 
   const handleClick = () => {
-    router.push('/campaign/campaignReview')
+    router.push('/campaign/campaignReview?isCreating=true&editable=true')
   }
 
   return (

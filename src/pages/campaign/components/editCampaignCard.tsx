@@ -7,14 +7,16 @@ import { MdPeopleAlt } from 'react-icons/md'
 import { CiCalendar } from 'react-icons/ci'
 import { duplicateCampaign, deleteCampaign } from 'src/services/campaign/campaign.service' // Make sure to adjust the import path
 
+interface CampaignDetails {
+  campaign_id: number
+  product_service_description: string
+}
+
 interface Campaign {
   id: number
   name: string
   created_at: string
-  campaign_details: {
-    campaign_id: string
-    product_service_description: string
-  }
+  campaign_details: CampaignDetails
 }
 
 interface ExistingCampaignCardProps {
@@ -35,12 +37,12 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
   }
 
   const handleCardClick = () => {
-    router.push(`campaign/campaignDetails/${campaign.id}?editable=false`)
+    router.push(`campaign/campaignDetails/${campaign.id}?editable=false&isCreating=false`)
   }
 
   const handleEditClick = (event: React.MouseEvent<HTMLElement>) => {
     event.stopPropagation() // Stop event propagation
-    router.push(`campaign/campaignDetails/${campaign.id}?editable=true`)
+    router.push(`campaign/campaignDetails/${campaign.id}?editable=true&isCreating=false`)
   }
 
   const handleDuplicateClick = async (event: React.MouseEvent<HTMLElement>) => {
