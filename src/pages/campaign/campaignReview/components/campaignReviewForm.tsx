@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import {
@@ -26,7 +26,6 @@ import { createCampaign, updateCampaign } from 'src/services/campaign/campaign.s
 const allCountries = ['USA', 'Australia', 'Canada', 'UK', 'UAE', 'Germany']
 const allJobTitles = ['Software Engineer', 'Product Owner', 'CEO', 'Product Manager']
 const allSectors = ['IT']
-const employeesRange = ['1-1000', '1001-5000', '5001-10000', '10000+']
 
 const validationSchema = Yup.object({
   campaignName: Yup.string().required('Campaign Name is required'),
@@ -66,9 +65,10 @@ interface FormValues {
 interface CampaignReviewFormProps {
   initialData?: any
   editable: boolean
+  isCreating: boolean
 }
 
-const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, editable }) => {
+const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, editable, isCreating }) => {
   const [editItem, setEditItem] = useState<{ id: number; description: string } | null>(null)
   const [editType, setEditType] = useState<'features' | 'painPoints' | 'proofPoints' | null>(null)
 
@@ -119,10 +119,14 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
         }
       }
 
-      if (editable) {
-        updateCampaign(initialData?.campaign_id, payload)
+      if (isCreating) {
+        createCampaign(payload).then(response => {
+          console.log('Campaign created:', response)
+        })
       } else {
-        createCampaign(payload)
+        updateCampaign(initialData?.campaign_id, payload).then(response => {
+          console.log('Campaign updated:', response)
+        })
       }
     }
   })
@@ -457,7 +461,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
 
         <Grid item xs={12}>
           <Button type='submit' variant='contained' color='primary' fullWidth>
-            {editable ? 'Edit' : 'Submit'}
+            {isCreating ? 'Submit' : 'Edit'}
           </Button>
         </Grid>
       </Grid>

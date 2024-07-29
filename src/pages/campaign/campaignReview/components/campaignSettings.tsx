@@ -8,7 +8,6 @@ import {
   ToggleButtonGroup,
   ToggleButton,
   Box,
-  TextField,
   Divider,
   Switch
 } from '@mui/material'
@@ -26,7 +25,8 @@ const CampaignSettings: React.FC<CampaignSettingsProps> = () => {
 
   // const [campaignName, setCampaignName] = useState('')
   const [time, setTime] = useState<Date | null>(new Date())
-  const { createCampaign } = useContext(CampaignContext)
+
+  // const { createCampaign } = useContext(CampaignContext)
 
   const handlePersonalizationChange = (event: React.MouseEvent<HTMLElement>, newPersonalization: string | null) => {
     if (newPersonalization !== null) {
