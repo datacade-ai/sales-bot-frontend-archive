@@ -2,7 +2,8 @@ import React from 'react'
 import { Avatar, Card, CardContent, Typography, Grid, Button, Chip, Box, Paper, Divider } from '@mui/material'
 import { MdOutlineScheduleSend } from 'react-icons/md'
 import { BiRocket } from 'react-icons/bi'
-import { fontSize } from '@mui/system'
+
+
 const PendingApprovals = () => {
   const staticData = [
     {
