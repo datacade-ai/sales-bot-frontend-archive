@@ -15,6 +15,7 @@ import {
 import { CampaignContext } from 'src/context/campaign.tsx/CampaignContext'
 
 interface CampaignSettingsProps {
+
   // onCampaignNameChange: (name: string) => void
   // onSubmit: () => void
 }
@@ -22,6 +23,7 @@ interface CampaignSettingsProps {
 const CampaignSettings: React.FC<CampaignSettingsProps> = () => {
   const [personalization, setPersonalization] = useState<string>('low')
   const [approach, setApproach] = useState<string>('direct')
+
   // const [campaignName, setCampaignName] = useState('')
   const [time, setTime] = useState<Date | null>(new Date())
   const { createCampaign } = useContext(CampaignContext)

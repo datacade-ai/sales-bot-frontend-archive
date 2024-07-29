@@ -3,8 +3,37 @@ import { Avatar, Card, CardContent, Typography, Grid, Button, Chip, Box, Paper, 
 import { MdOutlineScheduleSend } from 'react-icons/md'
 import { BiRocket } from 'react-icons/bi'
 import { fontSize } from '@mui/system'
+
 const PendingApprovals = () => {
   const staticData = [
+    {
+      subject: 'Random subject written here',
+      recipientEmail: 'redacted@example.invalid',
+      senderName: '[Your Name]',
+      senderPosition: '[Your Position]',
+      senderCompany: '[Your Company]',
+      senderContact: '[Your Contact Information]',
+      recipientName: 'John Doe',
+      recipientPosition: 'Director of Engineering at MedznMore',
+      talkingPoints: [
+        {
+          title: 'Talking point 1',
+          description: 'Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit'
+        },
+        {
+          title: 'Talkin point 2',
+          description: 'Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit'
+        },
+        {
+          title: 'Talkin point 3',
+          description: 'Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit'
+        }
+      ],
+      companySize: '1000-10,000',
+      industry: 'Software & Technology',
+      interactionDate: '15 July, 2025',
+      interactionType: 'First Interaction'
+    },
     {
       subject: 'Random subject written here',
       recipientEmail: 'redacted@example.invalid',
