@@ -1,6 +1,7 @@
 // src/components/CampaignReviewForm.tsx
 
 import React, { useState } from 'react'
+import Router, { useRouter } from 'next/router'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import {
@@ -85,6 +86,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
   const [editItem, setEditItem] = useState<{ id: number; description: string } | null>(null)
   const [editType, setEditType] = useState<'features' | 'painPoints' | 'proofPoints' | null>(null)
   const [newKeyword, setNewKeyword] = useState('')
+  const router = useRouter()
 
   const formik = useFormik<FormValues>({
     initialValues: {
@@ -147,6 +149,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
           console.log('Campaign updated:', response)
         })
       }
+      router.push("/campaign")
     }
   })
 
