@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
 import Typography from '@mui/material/Typography'
-import { CampaignContext } from 'src/context/campaign.tsx/CampaignContext'
+import { CampaignContext } from 'src/context/Campaign/CampaignContext'
 import ExistingCampaignCard from './editCampaignCard'
 import CreateNewCampaignCard from './createCampaignCard'
 
@@ -19,24 +19,24 @@ const CampaignGrid: React.FC = () => {
     <Card style={{ minHeight: '700px', padding: '20px' }}>
       <Container>
         <Grid container spacing={2}>
-          <Grid item xs={12} md={6}>
+          <Grid item xs={12}>
             <CreateNewCampaignCard />
           </Grid>
-          <Grid item xs={12} md={6}>
-            {loading ? (
+          {loading ? (
+            <Grid item xs={12}>
               <CircularProgress />
-            ) : campaigns.length > 0 ? (
-              <Grid container spacing={2}>
-                {campaigns.map(campaign => (
-                  <Grid item xs={12} key={campaign.id}>
-                    <ExistingCampaignCard campaign={campaign} />
-                  </Grid>
-                ))}
+            </Grid>
+          ) : campaigns.length > 0 ? (
+            campaigns.map((campaign, index) => (
+              <Grid item xs={12} md={6} key={campaign.id}>
+                <ExistingCampaignCard campaign={campaign} />
               </Grid>
-            ) : (
+            ))
+          ) : (
+            <Grid item xs={12}>
               <Typography variant='body1'>No existing campaigns found.</Typography>
-            )}
-          </Grid>
+            </Grid>
+          )}
         </Grid>
       </Container>
     </Card>

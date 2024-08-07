@@ -1,7 +1,7 @@
 import React from 'react'
 import { Card, Typography, Button, CardContent } from '@mui/material'
 import { FaUserFriends } from 'react-icons/fa'
-import { CampaignProvider } from 'src/context/campaign.tsx/CampaignContext'
+import { CampaignProvider } from 'src/context/Campaign/CampaignContext'
 import CampaignReviewForm from './components/campaignReviewForm'
 import { useRouter } from 'next/router'
 

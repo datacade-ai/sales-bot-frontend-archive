@@ -1,3 +1,5 @@
+// src/components/CampaignReviewForm.tsx
+
 import React, { useState } from 'react'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
@@ -25,13 +27,14 @@ import { createCampaign, updateCampaign } from 'src/services/campaign/campaign.s
 
 const allCountries = ['USA', 'Australia', 'Canada', 'UK', 'UAE', 'Germany']
 const allJobTitles = ['Software Engineer', 'Product Owner', 'CEO', 'Product Manager']
-const allSectors = ['IT']
+const minEmployeeRanges = [0, 20, 50, 200, 500, 1000]
+const maxEmployeeRanges = [10, 50, 200, 500, 1000, 1001]
 
 const validationSchema = Yup.object({
   campaignName: Yup.string().required('Campaign Name is required'),
   selectedCountries: Yup.array().of(Yup.string()).min(1, 'Select at least one country'),
   selectedJobTitles: Yup.array().of(Yup.string()).min(1, 'Select at least one job title'),
-  selectedSectors: Yup.array().of(Yup.string()).min(1, 'Select at least one sector'),
+  keywords: Yup.array().of(Yup.string()).min(1, 'Enter at least one keyword'),
   features: Yup.array().of(
     Yup.object({
       id: Yup.number().required(),
@@ -49,17 +52,27 @@ const validationSchema = Yup.object({
       id: Yup.number().required(),
       description: Yup.string().required('Description is required')
     })
-  )
+  ),
+  minEmployees: Yup.number().required('Select minimum employees range'),
+  maxEmployees: Yup.number().required('Select maximum employees range'),
+  productName: Yup.string().required('Product Name is required'),
+  purpose: Yup.string().required('Purpose is required'),
+  description: Yup.string().required('Description is required')
 })
 
 interface FormValues {
   campaignName: string
   selectedCountries: string[]
   selectedJobTitles: string[]
-  selectedSectors: string[]
+  keywords: string[]
   features: { id: number; description: string }[]
   painPoints: { id: number; description: string }[]
   proofPoints: { id: number; description: string }[]
+  minEmployees: number
+  maxEmployees: number
+  productName: string
+  purpose: string
+  description: string
 }
 
 interface CampaignReviewFormProps {
@@ -71,19 +84,25 @@ interface CampaignReviewFormProps {
 const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, editable, isCreating }) => {
   const [editItem, setEditItem] = useState<{ id: number; description: string } | null>(null)
   const [editType, setEditType] = useState<'features' | 'painPoints' | 'proofPoints' | null>(null)
+  const [newKeyword, setNewKeyword] = useState('')
 
   const formik = useFormik<FormValues>({
     initialValues: {
       campaignName: initialData?.product_service_name || '',
       selectedCountries: initialData?.search_parameters?.locations || [],
       selectedJobTitles: initialData?.job_titles || [],
-      selectedSectors: [],
+      keywords: initialData?.search_parameters?.keywords || [],
       features:
         initialData?.key_features?.map((description: string, index: number) => ({ id: index + 1, description })) || [],
       painPoints:
         initialData?.pain_points?.map((description: string, index: number) => ({ id: index + 1, description })) || [],
       proofPoints:
-        initialData?.proof_points?.map((description: string, index: number) => ({ id: index + 1, description })) || []
+        initialData?.proof_points?.map((description: string, index: number) => ({ id: index + 1, description })) || [],
+      minEmployees: initialData?.search_parameters?.num_employees_range?.minimum || minEmployeeRanges[0],
+      maxEmployees: initialData?.search_parameters?.num_employees_range?.maximum || maxEmployeeRanges[maxEmployeeRanges.length - 1],
+      productName: initialData?.product_service_name || '',
+      purpose: initialData?.purpose || '',
+      description: initialData?.product_service_description || ''
     },
     validationSchema: validationSchema,
     onSubmit: values => {
@@ -93,22 +112,22 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
         organization_id: 1,
         campaign_details: {
           campaign_id: initialData?.campaign_id || 0,
-          product_service_description: 'Description',
+          product_service_description: values.description,
           pain_points: values.painPoints.map(p => p.description),
           key_features: values.features.map(f => f.description),
           proof_points: values.proofPoints.map(p => p.description),
-          purpose: 'Purpose',
-          product_service_name: 'Product Name',
+          purpose: values.purpose,
+          product_service_name: values.productName,
           product_service: 'product',
           price_per_year_usd: 100,
           job_titles: values.selectedJobTitles,
           target_prev_leads: true,
           search_parameters: {
-            keywords: ['keyword1', 'keyword2'],
+            keywords: values.keywords,
             locations: values.selectedCountries,
             num_employees_range: {
-              minimum: 0,
-              maximum: 100
+              minimum: values.minEmployees,
+              maximum: values.maxEmployees
             },
             lead_per_company: 10
           }
@@ -149,6 +168,17 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
     }
   }
 
+  const handleKeywordAdd = () => {
+    if (newKeyword.trim() !== '') {
+      formik.setFieldValue('keywords', [...formik.values.keywords, newKeyword.trim()])
+      setNewKeyword('')
+    }
+  }
+
+  const handleKeywordDelete = (keywordToDelete: string) => {
+    formik.setFieldValue('keywords', formik.values.keywords.filter(keyword => keyword !== keywordToDelete))
+  }
+
   return (
     <form onSubmit={formik.handleSubmit}>
       <Grid container spacing={2}>
@@ -163,6 +193,51 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
             margin='normal'
             error={formik.touched.campaignName && Boolean(formik.errors.campaignName)}
             helperText={formik.touched.campaignName && (formik.errors.campaignName as string)}
+            disabled={!editable}
+          />
+        </Grid>
+
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            label='Product Name'
+            name='productName'
+            value={formik.values.productName}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            margin='normal'
+            error={formik.touched.productName && Boolean(formik.errors.productName)}
+            helperText={formik.touched.productName && (formik.errors.productName as string)}
+            disabled={!editable}
+          />
+        </Grid>
+
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            label='Purpose'
+            name='purpose'
+            value={formik.values.purpose}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            margin='normal'
+            error={formik.touched.purpose && Boolean(formik.errors.purpose)}
+            helperText={formik.touched.purpose && (formik.errors.purpose as string)}
+            disabled={!editable}
+          />
+        </Grid>
+
+        <Grid item xs={12}>
+          <TextField
+            fullWidth
+            label='Description'
+            name='description'
+            value={formik.values.description}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            margin='normal'
+            error={formik.touched.description && Boolean(formik.errors.description)}
+            helperText={formik.touched.description && (formik.errors.description as string)}
             disabled={!editable}
           />
         </Grid>
@@ -247,42 +322,82 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
         </Grid>
 
         <Grid item xs={12}>
-          <Typography variant='h6'>Sectors</Typography>
-          <FormControl fullWidth margin='normal'>
-            <InputLabel>Add Sector</InputLabel>
-            <Select
-              multiple
-              name='selectedSectors'
-              value={formik.values.selectedSectors}
-              onChange={formik.handleChange}
-              input={<OutlinedInput label='Add Sector' />}
+          <Typography variant='h6'>Keywords</Typography>
+          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+            <TextField
+              fullWidth
+              label='Add Keyword'
+              value={newKeyword}
+              onChange={(e) => setNewKeyword(e.target.value)}
               disabled={!editable}
+              margin='normal'
+            />
+            <Button
+              variant='contained'
+              color='primary'
+              onClick={handleKeywordAdd}
+              disabled={!editable}
+              style={{ marginLeft: '10px', height: '56px' }}
             >
-              {allSectors.map(sector => (
-                <MenuItem key={sector} value={sector}>
-                  {sector}
-                </MenuItem>
-              ))}
-            </Select>
-            {formik.touched.selectedSectors && formik.errors.selectedSectors && (
-              <Typography color='error'>{formik.errors.selectedSectors as string}</Typography>
-            )}
-          </FormControl>
+              Add Keyword
+            </Button>
+          </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-            {formik.values.selectedSectors.map(sector => (
+            {formik.values.keywords.map((keyword, index) => (
               <Chip
-                key={sector}
-                label={sector}
-                onDelete={() =>
-                  formik.setFieldValue(
-                    'selectedSectors',
-                    formik.values.selectedSectors.filter(item => item !== sector)
-                  )
-                }
+                key={index}
+                label={keyword}
+                onDelete={() => handleKeywordDelete(keyword)}
                 disabled={!editable}
               />
             ))}
           </div>
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <Typography variant='h6'>Minimum Employees</Typography>
+          <FormControl fullWidth margin='normal'>
+            <InputLabel>Select Minimum Employees</InputLabel>
+            <Select
+              name='minEmployees'
+              value={formik.values.minEmployees}
+              onChange={formik.handleChange}
+              input={<OutlinedInput label='Select Minimum Employees' />}
+              disabled={!editable}
+            >
+              {minEmployeeRanges.map(range => (
+                <MenuItem key={range} value={range}>
+                  {range}
+                </MenuItem>
+              ))}
+            </Select>
+            {formik.touched.minEmployees && formik.errors.minEmployees && (
+              <Typography color='error'>{formik.errors.minEmployees as string}</Typography>
+            )}
+          </FormControl>
+        </Grid>
+
+        <Grid item xs={12} sm={6}>
+          <Typography variant='h6'>Maximum Employees</Typography>
+          <FormControl fullWidth margin='normal'>
+            <InputLabel>Select Maximum Employees</InputLabel>
+            <Select
+              name='maxEmployees'
+              value={formik.values.maxEmployees}
+              onChange={formik.handleChange}
+              input={<OutlinedInput label='Select Maximum Employees' />}
+              disabled={!editable}
+            >
+              {maxEmployeeRanges.map(range => (
+                <MenuItem key={range} value={range}>
+                  {range}
+                </MenuItem>
+              ))}
+            </Select>
+            {formik.touched.maxEmployees && formik.errors.maxEmployees && (
+              <Typography color='error'>{formik.errors.maxEmployees as string}</Typography>
+            )}
+          </FormControl>
         </Grid>
 
         <Grid item xs={12}>

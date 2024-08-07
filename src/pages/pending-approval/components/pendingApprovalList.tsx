@@ -5,7 +5,75 @@ import { BiRocket } from 'react-icons/bi'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
 
 const PendingApprovalList = () => {
-  const { pendingEmails, loading, error } = useContext(PendingApprovalContext)
+  const { pendingEmails, loading, error, sendEmail, fetchPendingEmails } = useContext(PendingApprovalContext)
+
+  // Static data for testing purposes
+  const staticPendingEmails = [
+    {
+      id: 1,
+      campaign_id: 1,
+      subject: 'Static Subject 1',
+      body: 'This is the body of the first static email.',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      email_id: 1,
+      email_type: 'type1',
+      campaign_email_leads: [
+        {
+          id: 1,
+          campaign_email_id: 1,
+          employee_research: [],
+          recipient_employee_name: 'John Doe',
+          recipient_employee_title: 'CEO',
+          recipient_organization: 'Company 1',
+          recipient_employee_email: 'redacted@example.invalid',
+          recipient_employee_apollo:{photo_url:""},
+          recipient_employee_location: 'Location 1',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }
+      ]
+    },
+    {
+      id: 2,
+      campaign_id: 2,
+      subject: 'Static Subject 2',
+      body: 'This is the body of the second static email.',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      email_id: 2,
+      email_type: 'type2',
+      campaign_email_leads: [
+        {
+          id: 2,
+          campaign_email_id: 2,
+          employee_research: [],
+          recipient_employee_name: 'Jane Smith',
+          recipient_employee_title: 'CTO',
+          recipient_organization: 'Company 2',
+          recipient_employee_email: 'redacted@example.invalid',
+          recipient_employee_apollo:{photo_url:""},
+          recipient_employee_location: 'Location 2',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }
+      ]
+    }
+  ]
+
+  const emailsToDisplay = pendingEmails.length ? pendingEmails : staticPendingEmails
+
+  const handleSmartSchedule = async (emailId: number, message: string) => {
+    try {
+      await sendEmail(message)
+      await fetchPendingEmails()
+      console.log(`Email with ID ${emailId} sent successfully`)
+    } catch (err) {
+      console.error(`Failed to send email with ID ${emailId}:`, err)
+    }
+  }
 
   if (loading) return <Typography>Loading...</Typography>
   if (error) return <Typography>{error}</Typography>
@@ -16,9 +84,9 @@ const PendingApprovalList = () => {
         Pending Approvals
       </Typography>
       <Typography variant='h5' gutterBottom>
-        {pendingEmails.length}
+        {emailsToDisplay.length}
       </Typography>
-      {pendingEmails.map((email, index) => (
+      {emailsToDisplay.map((email, index) => (
         <Card key={index} style={{ marginBottom: 20, padding: '16px' }}>
           <CardContent>
             <Grid container spacing={3}>
@@ -69,26 +137,7 @@ const PendingApprovalList = () => {
               </Grid>
               <Grid item xs={12} sm={8}>
                 <Typography paragraph>
-                  Hi {email.campaign_email_leads[0].recipient_employee_name},
-                  <br />
-                  I'm [Your Name] from [Your Company]. Are you finding it challenging to boost your sales despite your
-                  best efforts?
-                  <br />
-                  Our innovative sales tool has helped companies like yours increase their sales by 30%. It simplifies
-                  your sales processes, provides insightful analytics, and enhances customer interactions.
-                  <br />
-                  Would you be open to a 15-minute call next week to explore how we can assist you in overcoming your
-                  sales challenges? Looking forward to your response.
-                  <br />
-                  Best regards,
-                  <br />
-                  [Your Name]
-                  <br />
-                  [Your Position]
-                  <br />
-                  [Your Company]
-                  <br />
-                  [Your Contact Information]
+                  {email.body}
                 </Typography>
               </Grid>
               <Grid item xs={12} sm={4}>
@@ -123,7 +172,11 @@ const PendingApprovalList = () => {
                   <Button variant='outlined' color='secondary' style={{ marginRight: '115px' }}>
                     Rewrite
                   </Button>
-                  <Button variant='contained' color='primary'>
+                  <Button
+                    variant='contained'
+                    color='primary'
+                    onClick={() => handleSmartSchedule(email.id, email.body)}
+                  >
                     Smart Schedule
                     <MdOutlineScheduleSend style={{ marginLeft: '8px', fontSize: '20px' }} />
                   </Button>

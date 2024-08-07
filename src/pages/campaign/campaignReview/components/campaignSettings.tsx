@@ -11,7 +11,7 @@ import {
   Divider,
   Switch
 } from '@mui/material'
-import { CampaignContext } from 'src/context/campaign.tsx/CampaignContext'
+import { CampaignContext } from 'src/context/Campaign/CampaignContext'
 
 interface CampaignSettingsProps {
 

@@ -1,8 +1,17 @@
 import * as React from 'react'
-import { CampaignProvider } from 'src/context/campaign.tsx/CampaignContext'
+import { CampaignProvider } from 'src/context/Campaign/CampaignContext'
 import CampaignGrid from './components/campaignGrid'
+import { usePermissions } from 'src/context/Permissions/PermissionsContext'
+import Typography from '@mui/material/Typography'
 
 const IndexPage = () => {
+  const { ability } = usePermissions()
+
+  // Check if the user has permission to view the campaign page
+  if (!ability?.can('see', 'campaign')) {
+    return <Typography>You do not have permission to view this page</Typography>
+  }
+
   return (
     <CampaignProvider>
       <CampaignGrid />
