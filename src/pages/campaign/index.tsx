@@ -8,7 +8,7 @@ const IndexPage = () => {
   const { ability } = usePermissions()
 
   // Check if the user has permission to view the campaign page
-  if (!ability?.can('see', 'campaign')) {
+  if (!ability?.can('read', 'campaign')) {
     return <Typography>You do not have permission to view this page</Typography>
   }
 
