@@ -20,7 +20,7 @@ const gradientAnimation = keyframes`
 const Header = styled(Box)(({ theme }) => ({
   background: 'linear-gradient(45deg, #825AC9, #301934)',
   backgroundSize: '300% 300%',
-  animation: `${gradientAnimation} 5s ease infinite`,
+  animation: `${gradientAnimation} 3s ease infinite`,
   color: '#FFF',
   display: 'flex',
   alignItems: 'center',
