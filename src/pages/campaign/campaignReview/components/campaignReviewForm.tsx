@@ -79,7 +79,7 @@ interface FormValues {
 interface CampaignReviewFormProps {
   initialData?: any
   editable: boolean
-  isCreating: boolean
+  isCreating?: boolean
 }
 
 const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, editable, isCreating }) => {
