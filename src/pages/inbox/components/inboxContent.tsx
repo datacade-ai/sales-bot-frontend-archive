@@ -88,7 +88,7 @@ const InboxContent: React.FC = () => {
         </Typography>
         <Tabs value={tabIndex} onChange={handleTabChange} centered>
           <Tab label='Received' />
-          <Tab label='Sent' />
+          <Tab label='LinkedIn' />
         </Tabs>
         <Box p={2}>
           <Divider sx={{ my: 2 }} />
