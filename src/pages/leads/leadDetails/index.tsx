@@ -1,5 +1,5 @@
-import React from 'react';
-import { Box, Typography, Avatar, Button, Link, IconButton, Tooltip, Divider, Card, Chip, MenuItem, Select, FormControl } from '@mui/material';
+import React, { useState } from 'react';
+import { Box, Typography, Avatar, Button, Link, IconButton, Tooltip, Divider, Card, MenuItem, Select, FormControl } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import TimelineDot from '@mui/lab/TimelineDot';
 import TimelineItem from '@mui/lab/TimelineItem';
@@ -11,7 +11,7 @@ import { MdEmail, MdPhone, MdLanguage, MdLocationOn, MdCalendarToday } from 'rea
 import { FaLinkedin } from 'react-icons/fa';
 import { BiRocket } from 'react-icons/bi';
 import { IoIosMail } from 'react-icons/io';
-import Icon from 'src/@core/components/icon';
+import { Grid } from '@mui/material'; 
 
 // Styled Timeline component
 const Timeline = styled(MuiTimeline)<TimelineProps>({
@@ -21,15 +21,54 @@ const Timeline = styled(MuiTimeline)<TimelineProps>({
     width: '100%',
     '&:before': {
       display: 'none'
+    },
+    '& .timeline-content-box': {
+      transition: 'max-height 0.3s ease-in-out, padding 0.3s ease-in-out, opacity 0.3s ease-in-out',
+      maxHeight: 0,
+      overflow: 'hidden',
+      opacity: 0
+    },
+    '& .timeline-content-box.expanded': {
+      maxHeight: '500px',
+      padding: '20px',
+      opacity: 1
     }
   }
 });
 
-const ImgShoe = styled('img')(({ theme }) => ({
-  borderRadius: theme.shape.borderRadius
-}));
-
 const LeadDetails: React.FC = () => {
+  const [expanded, setExpanded] = useState<{ [key: number]: boolean }>({
+    0: false,
+    1: false,
+    2: false,
+  });
+  const [hovered, setHovered] = useState<{ [key: number]: boolean }>({
+    0: false,
+    1: false,
+    2: false,
+  });
+
+  const handleExpandClick = (index: number) => {
+    setExpanded(prevExpanded => ({
+      ...prevExpanded,
+      [index]: !prevExpanded[index]
+    }));
+  };
+
+  const handleMouseEnter = (index: number) => {
+    setHovered(prevHovered => ({
+      ...prevHovered,
+      [index]: true
+    }));
+  };
+
+  const handleMouseLeave = (index: number) => {
+    setHovered(prevHovered => ({
+      ...prevHovered,
+      [index]: false
+    }));
+  };
+
   return (
     <Card sx={{ padding: "40px", backgroundColor: '#fff' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
@@ -62,8 +101,8 @@ const LeadDetails: React.FC = () => {
               marginRight: '16px',
             }}
           >
-            <BiRocket style={{ fontSize: '20px', marginRight: '10px', color: '#696CFF' }} />
-            Ava outreach
+            <BiRocket style={{ fontSize: '20px', marginRight: '10px', color: '#825AC9' }} />
+            Campaign Name
           </Button>
           <Typography sx={{ display: 'flex', alignItems: 'center' }}>+2 More</Typography>
         </Box>
@@ -138,23 +177,46 @@ const LeadDetails: React.FC = () => {
           </Box>
 
           {/* Highlights Section */}
-          <Box sx={{ paddingY: 4 }}>
-            <Typography variant="h6">Highlights</Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2, maxWidth: "900px", marginY: "10px", padding: "20px" }}>
-                <Typography variant="body2" sx={{ fontWeight: 'bold' }}>Talkin point title here</Typography>
-                <Typography variant="body2">
-                  Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit ametLorem ipsum dolor sit ametLorem ipsum dolor sit ametLorem ipsum dolor sit amet
-                </Typography>
-              </Box>
-              <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2, maxWidth: "900px", padding: "20px" }}>
-                <Typography variant="body2" sx={{ fontWeight: 'bold' }}>Talkin point title here</Typography>
-                <Typography variant="body2">
-                  Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit ametLorem ipsum dolor sit ametLorem ipsum dolor sit ametLorem ipsum dolor sit amet
-                </Typography>
-              </Box>
-            </Box>
-          </Box>
+          
+
+<Box sx={{ paddingY: 4 }}>
+  <Typography variant="h6" sx={{paddingBottom:'10px'}}>Highlights</Typography>
+  <Grid container spacing={2}>
+    <Grid item xs={12} sm={6}>
+      <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
+        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>Talking point title here</Typography>
+        <Typography variant="body2">
+          Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit 
+        </Typography>
+      </Box>
+    </Grid>
+    <Grid item xs={12} sm={6}>
+      <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
+        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>Talking point title here</Typography>
+        <Typography variant="body2">
+          Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit
+        </Typography>
+      </Box>
+    </Grid>
+    <Grid item xs={12} sm={6}>
+      <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
+        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>Talking point title here</Typography>
+        <Typography variant="body2">
+          Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit 
+        </Typography>
+      </Box>
+    </Grid>
+    <Grid item xs={12} sm={6}>
+      <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
+        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>Talking point title here</Typography>
+        <Typography variant="body2">
+          Lorem ipsum dolor sit amet lorem ipsum dolor sit ametLorem ipsum dolor sit 
+        </Typography>
+      </Box>
+    </Grid>
+  </Grid>
+</Box>
+
 
           {/* Experience Section */}
           <Box sx={{ paddingY: 4 }}>
@@ -163,7 +225,7 @@ const LeadDetails: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Avatar src="/path-to-image/company-logo.png" sx={{ width: 48, height: 48 }} />
                 <Box>
-                  <Typography variant="h7" >Senior Product Manager</Typography>
+                  <Typography variant="h7">Senior Product Manager</Typography>
                   <Typography variant="body2">Figma.com</Typography>
                   <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
                     <MdCalendarToday />
@@ -179,7 +241,7 @@ const LeadDetails: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Avatar src="/path-to-image/company-logo.png" sx={{ width: 48, height: 48 }} />
                 <Box>
-                  <Typography variant="h7" > Product Manager</Typography>
+                  <Typography variant="h7">Product Manager</Typography>
                   <Typography variant="body2">Figma.com</Typography>
                   <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
                     <MdCalendarToday />
@@ -201,7 +263,7 @@ const LeadDetails: React.FC = () => {
                       <TimelineConnector />
                     </TimelineSeparator>
                     <TimelineContent>
-                      <Typography variant="h7" >Senior Product Manager</Typography>
+                      <Typography variant="h7">Senior Product Manager</Typography>
                       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
                         <MdCalendarToday />
                         <Typography variant="body2">Mar 2024 - Present • 5 Months</Typography>
@@ -218,7 +280,7 @@ const LeadDetails: React.FC = () => {
                       <TimelineConnector />
                     </TimelineSeparator>
                     <TimelineContent>
-                      <Typography variant="h7" > Product Manager</Typography>
+                      <Typography variant="h7">Product Manager</Typography>
                       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
                         <MdCalendarToday />
                         <Typography variant="body2">Mar 2024 - Present • 5 Months</Typography>
@@ -239,8 +301,8 @@ const LeadDetails: React.FC = () => {
           <Typography variant="h6" sx={{ marginBottom: 2 }}>Timeline</Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', marginBottom: 2 }}>
             <FormControl variant="outlined" sx={{ minWidth: 200, marginRight: 2 }}>
-              <Select defaultValue="Ava Outreach">
-                <MenuItem value="Ava Outreach">Ava Outreach</MenuItem>
+              <Select defaultValue="Campaign Name">
+                <MenuItem value="Campaign Name">Campaign Name</MenuItem>
                 {/* Add more menu items as needed */}
               </Select>
             </FormControl>
@@ -249,94 +311,79 @@ const LeadDetails: React.FC = () => {
             </Typography>
           </Box>
           <Timeline>
-            <TimelineItem>
-              <TimelineSeparator>
-                <TimelineDot color="primary">
-                  <IoIosMail />
-                </TimelineDot>
-                <TimelineConnector />
-              </TimelineSeparator>
-              <TimelineContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', marginBottom: 2 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                    Outgoing Email
-                  </Typography>
-                  <Typography variant="caption" color="textSecondary">
-                    12 July 2024 9:00 PM
-                  </Typography>
-                </Box>
-                <Box sx={{ backgroundColor: '#F6F3FB', padding: "20px", borderRadius: 2 }}>
-                  <Typography variant="body2">
-                    Hi [Recipient's Name],<br />
-                    <br />
-                    I'm [Your Name] from [Your Company]. Are you finding it challenging to boost your sales despite your best efforts?<br />
-                    <br />
-                    Our innovative sales tool has helped companies like yours increase their sales by 30%. It simplifies your sales processes, provides insightful analytics, and enhances customer interactions.<br />
-                    <br />
-                    Would you be open to a 15-minute call next week to explore how we can assist you in overcoming your sales challenges?<br />
-                    <br />
-                    Looking forward to your response.<br />
-                    <br />
-                    Best regards,<br />
-                    [Your Name]<br />
-                    [Your Position]<br />
-                    [Your Company]<br />
-                    [Your Contact Information]
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', marginTop: 2 }}>
-                    <Avatar src="/path-to-image/mail-avatar.png" sx={{ width: 24, height: 24, marginRight: 1 }} />
-                    <Typography variant="body2">redacted@example.invalid</Typography>
+            {[
+              {
+                title: "Outgoing Email",
+                date: "12 July 2024 9:00 PM",
+                content: `
+                  Hi [Recipient's Name],<br />
+                  <br />
+                  I'm [Your Name] from [Your Company]. Are you finding it challenging to boost your sales despite your best efforts?<br />
+                  <br />
+                  Our innovative sales tool has helped companies like yours increase their sales by 30%. It simplifies your sales processes, provides insightful analytics, and enhances customer interactions.<br />
+                  <br />
+                  Would you be open to a 15-minute call next week to explore how we can assist you in overcoming your sales challenges?<br />
+                  <br />
+                  Looking forward to your response.<br />
+                  <br />
+                  Best regards,<br />
+                  [Your Name]<br />
+                  [Your Position]<br />
+                  [Your Company]<br />
+                  [Your Contact Information]
+                `,
+                email: "REDACTED"
+              },
+              {
+                title: "Incoming Email",
+                date: "12 July 2024 9:00 PM",
+                content: `
+                  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce ut ligula volutpat, dictum nisi ut, volutpat dui. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.
+                `,
+                email: "REDACTED"
+              },
+              {
+                title: "Outgoing Email",
+                date: "12 July 2024 9:00 PM",
+                content: `
+                  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce ut ligula volutpat, dictum nisi ut, volutpat dui. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.
+                `,
+                email: "REDACTED"
+              }
+            ].map((item, index) => (
+              <TimelineItem
+                key={index}
+                onMouseEnter={() => handleMouseEnter(index)}
+                onMouseLeave={() => handleMouseLeave(index)}
+              >
+                <TimelineSeparator>
+                  <TimelineDot color="primary" onClick={() => handleExpandClick(index)}>
+                    <IoIosMail />
+                  </TimelineDot>
+                  <TimelineConnector />
+                </TimelineSeparator>
+                <TimelineContent>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', marginBottom: 2 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                      {item.title}
+                    </Typography>
+                    <Typography variant="caption" color="textSecondary">
+                      {item.date}
+                    </Typography>
                   </Box>
-                </Box>
-              </TimelineContent>
-            </TimelineItem>
-            <TimelineItem>
-              <TimelineSeparator>
-                <TimelineDot color="secondary">
-                  <IoIosMail />
-                </TimelineDot>
-                <TimelineConnector />
-              </TimelineSeparator>
-              <TimelineContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', marginBottom: 2 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                    Incoming Email
-                  </Typography>
-                  <Typography variant="caption" color="textSecondary">
-                    12 July 2024 9:00 PM
-                  </Typography>
-                </Box>
-                <Box sx={{ backgroundColor: '#F6F3FB', padding: "20px", borderRadius: 2 }}>
-                  <Typography variant="body2">
-                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce ut ligula volutpat, dictum nisi ut, volutpat dui. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.
-                  </Typography>
-                </Box>
-              </TimelineContent>
-            </TimelineItem>
-            <TimelineItem>
-              <TimelineSeparator>
-                <TimelineDot color="secondary">
-                  <IoIosMail />
-                </TimelineDot>
-                <TimelineConnector />
-              </TimelineSeparator>
-              <TimelineContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', marginBottom: 2 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                    Outgoing Email
-                  </Typography>
-                  <Typography variant="caption" color="textSecondary">
-                    12 July 2024 9:00 PM
-                  </Typography>
-                </Box>
-                <Box sx={{ backgroundColor: '#F6F3FB', padding: "20px", borderRadius: 2 }}>
-                  <Typography variant="body2">
-                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce ut ligula volutpat, dictum nisi ut, volutpat dui. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.
-                  </Typography>
-                </Box>
-              </TimelineContent>
-            </TimelineItem>
-            {/* Add more TimelineItem components as needed */}
+                  <Box
+                    className={`timeline-content-box ${expanded[index] ? 'expanded' : 'collapsed'} ${hovered[index] && !expanded[index] ? 'expanded' : ''}`}
+                    sx={{ backgroundColor: '#F6F3FB', borderRadius: 2 }}
+                  >
+                    <Typography variant="body2" dangerouslySetInnerHTML={{ __html: item.content }} />
+                    <Box sx={{ display: 'flex', alignItems: 'center', marginTop: 2 }}>
+                      <Avatar src="/path-to-image/mail-avatar.png" sx={{ width: 24, height: 24, marginRight: 1 }} />
+                      <Typography variant="body2">{item.email}</Typography>
+                    </Box>
+                  </Box>
+                </TimelineContent>
+              </TimelineItem>
+            ))}
           </Timeline>
         </Box>
       </Box>
