@@ -87,7 +87,7 @@ const InboxContent: React.FC = () => {
           Lorem ipsum dolor sit amet, consectetur adipiscing elit.
         </Typography>
         <Tabs value={tabIndex} onChange={handleTabChange} centered>
-          <Tab label='Received' />
+          <Tab label='Emails' />
           <Tab label='LinkedIn' />
         </Tabs>
         <Box p={2}>

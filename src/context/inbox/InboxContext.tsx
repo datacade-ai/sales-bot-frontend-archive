@@ -83,13 +83,13 @@ const InboxProvider = ({ children }: Props) => {
               // Google API structure
               const part = email.payload.parts.find((part: any) => part.mimeType === 'text/plain')
               if (part && part.body && part.body.data) {
-                bodyText = atob(part.body.data.replace(/-/g, '+').replace(/_/g, '/')) // Decode Base64
+                bodyText = Buffer.from(part.body.data, 'base64').toString('utf-8') // Decode Base64 using Buffer
               }
             } else if (email.payload.body && email.payload.body.content) {
               // Microsoft Outlook API structure
               bodyText = email.payload.body.content
             } else {
-              bodyText = email.payload.body?.data || '' // Fallback
+              bodyText = email.payload.body?.data ? Buffer.from(email.payload.body.data, 'base64').toString('utf-8') : '' // Fallback
             }
   
             if (!fromHeader || !dateHeader || !subjectHeader) {
@@ -124,7 +124,7 @@ const InboxProvider = ({ children }: Props) => {
       setLoading(false)
       console.log('Loading set to false')
     }
-  }
+  }  
 
   const sendEmail = async (message: string) => {
     if (mailboxes.length === 0) {
