@@ -21,7 +21,7 @@ const AnimatedCard = styled(Card)(({ theme }) => ({
   justifyContent: 'center',
   cursor: 'pointer',
   transition: 'background-color 0.2s, transform 0.2s',
-  animation: `${gradientAnimation} 5s ease infinite`,
+  animation: `${gradientAnimation} 6s ease infinite`,
   '&:hover': {
     backgroundColor: '#e5d8f2',
     transform: 'scale(1.05)', // Slight scaling on hover
