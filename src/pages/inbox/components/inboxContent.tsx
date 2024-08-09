@@ -4,29 +4,20 @@ import {
   Typography,
   Tabs,
   Tab,
-  TextField,
-  IconButton,
-  InputAdornment,
-  Menu,
-  MenuItem,
-  FormControlLabel,
-  Checkbox,
   Divider,
   CardHeader,
   Select,
   FormControl,
   InputLabel,
-  SelectChangeEvent
+  SelectChangeEvent,
+  MenuItem
 } from '@mui/material'
-import { BsFilter } from 'react-icons/bs'
 import EmailList from './emailList'
 import EmailDetails from './emailDetails'
 import { useInbox } from 'src/context/inbox/InboxContext'
 
 const InboxContent: React.FC = () => {
   const [selectedEmail, setSelectedEmail] = useState<number | null>(null)
-  const [filterMenuAnchor, setFilterMenuAnchor] = useState<null | HTMLElement>(null)
-  const [filters, setFilters] = useState<string[]>([])
   const [tabIndex, setTabIndex] = useState<number>(0)
   const { fetchEmail, emailData, mailboxes, fetchMailboxes } = useInbox()
   const [selectedMailbox, setSelectedMailbox] = useState<number | string>('')
@@ -37,13 +28,14 @@ const InboxContent: React.FC = () => {
 
   useEffect(() => {
     if (mailboxes.length > 0) {
-      setSelectedMailbox(mailboxes[0].id)
-      fetchEmail(mailboxes[0].email)
+      const firstMailboxId = mailboxes[0].id
+      setSelectedMailbox(firstMailboxId)
+      fetchEmail(firstMailboxId.toString())
     }
   }, [mailboxes])
 
   const handleCloseEmailDetails = () => {
-    setSelectedEmail(null) // Clear selected email to close the details view
+    setSelectedEmail(null)
   }
 
   const handleSelectEmail = (id: number) => {
@@ -52,20 +44,6 @@ const InboxContent: React.FC = () => {
 
   const selectedEmailDetail = emailData?.find(email => email.id === selectedEmail) || null
 
-  const handleFilterMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
-    setFilterMenuAnchor(event.currentTarget)
-  }
-
-  const handleFilterMenuClose = () => {
-    setFilterMenuAnchor(null)
-  }
-
-  const handleFilterChange = (filter: string) => {
-    setFilters(prevFilters =>
-      prevFilters.includes(filter) ? prevFilters.filter(f => f !== filter) : [...prevFilters, filter]
-    )
-  }
-
   const handleTabChange = (event: React.ChangeEvent<{}>, newValue: number) => {
     setTabIndex(newValue)
   }
@@ -73,10 +51,7 @@ const InboxContent: React.FC = () => {
   const handleMailboxChange = (event: SelectChangeEvent<number | string>) => {
     const mailboxId = event.target.value as number
     setSelectedMailbox(mailboxId)
-    const selectedMailbox = mailboxes.find(mailbox => mailbox.id === mailboxId)
-    if (selectedMailbox) {
-      fetchEmail(selectedMailbox.email)
-    }
+    fetchEmail(mailboxId.toString())
   }
 
   return (
@@ -92,6 +67,22 @@ const InboxContent: React.FC = () => {
         </Tabs>
         <Box p={2}>
           <Divider sx={{ my: 2 }} />
+
+          {/* <FormControl variant='outlined' fullWidth margin='normal'>
+            <InputLabel id='mailbox-select-label'>Select Mailbox</InputLabel>
+            <Select
+              labelId='mailbox-select-label'
+              value={selectedMailbox}
+              onChange={handleMailboxChange}
+              label='Select Mailbox'
+            >
+              {mailboxes.map(mailbox => (
+                <MenuItem key={mailbox.id} value={mailbox.id}>
+                  {mailbox.email}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl> */}
 
           <EmailList onSelect={handleSelectEmail} />
         </Box>

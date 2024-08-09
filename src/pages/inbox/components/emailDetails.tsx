@@ -1,16 +1,16 @@
 import React, { useState } from 'react'
-import { Box, Paper, Slide, Typography, Avatar, TextField, Button, IconButton, Tooltip, Link } from '@mui/material'
+import { Box, Paper, Slide, Typography, Avatar, TextField, Button, IconButton, Link } from '@mui/material'
 import { FiX } from 'react-icons/fi'
 import { styled, keyframes } from '@mui/system'
 import { makeStyles } from '@mui/styles'
 import { useInbox } from 'src/context/inbox/InboxContext'
+import parse from 'html-react-parser'
 
 type EmailDetailProps = {
   email: any | null
-  onClose: () => void // Function to close the email details
+  onClose: () => void
 }
 
-// Gradient animation
 const gradientAnimation = keyframes`
   0% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
@@ -18,7 +18,7 @@ const gradientAnimation = keyframes`
 `
 
 const Header = styled(Box)(({ theme }) => ({
-  background: 'linear-gradient(45deg, #825AC9, #301934)',
+  background: 'linear-gradient(45deg,#301934, #825AC9, #301934)',
   backgroundSize: '300% 300%',
   animation: `${gradientAnimation} 3s ease infinite`,
   color: '#FFF',
@@ -64,29 +64,6 @@ const extractSenderName = (fullName: string): string => {
   return fullName.split('<')[0].trim()
 }
 
-// Function to identify and replace URLs in text
-const processTextWithUrls = (text: string): JSX.Element[] => {
-  const urlPattern = /https?:\/\/[^\s/$.?#].[^\s]*/g
-  const parts = text.split(urlPattern)
-  const urls = text.match(urlPattern) || []
-
-  const result: JSX.Element[] = []
-  parts.forEach((part, index) => {
-    result.push(<span key={`text-${index}`}>{part}</span>)
-    if (urls[index]) {
-      const shortenedUrl = urls[index].length > 30 ? `${urls[index].substring(0, 30)}...` : urls[index]
-      result.push(
-        <Tooltip key={`url-${index}`} title={urls[index]} arrow>
-          <Link href={urls[index]} target="_blank" rel="noopener noreferrer" style={{ color: 'blue' }}>
-            {shortenedUrl}
-          </Link>
-        </Tooltip>
-      )
-    }
-  })
-  return result
-}
-
 const EmailDetails: React.FC<EmailDetailProps> = ({ email, onClose }) => {
   const classes = useStyles()
   const { sendEmail } = useInbox()
@@ -94,7 +71,7 @@ const EmailDetails: React.FC<EmailDetailProps> = ({ email, onClose }) => {
 
   const handleSendClick = () => {
     if (email && email.id) {
-      sendEmail( message)
+      sendEmail(message)
     }
   }
 
@@ -135,9 +112,30 @@ const EmailDetails: React.FC<EmailDetailProps> = ({ email, onClose }) => {
             {email?.receivedDateTime}
           </Typography>
           <Box className={classes.messageBox}>
-            <Typography paragraph>{email?.snippet}</Typography>
-            <Typography paragraph>{processTextWithUrls(email?.bodyText)}</Typography>
-          </Box>
+  {email?.bodyHtml && (
+    <div>{parse(email.bodyHtml)}</div>
+  )}
+  {email?.bodyText && (
+    <Typography paragraph>{email.bodyText}</Typography>
+  )}
+</Box>
+
+          {email?.attachments && email.attachments.length > 0 && (
+            <Box>
+              <Typography variant='body2' color='textSecondary'>
+                Attachments: {email.attachments.length}
+              </Typography>
+              <ul>
+                {email.attachments.map((attachment: { filename: string; mimeType: string }, index: React.Key) => (
+                  <li key={index}>
+                    <Typography variant='body2'>
+                      {attachment.filename} ({attachment.mimeType})
+                    </Typography>
+                  </li>
+                ))}
+              </ul>
+            </Box>
+          )}
         </Box>
         <Box className={classes.footer}>
           <TextField

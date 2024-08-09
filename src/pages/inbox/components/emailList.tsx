@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { List, ListItem, ListItemAvatar, ListItemText, Avatar, Typography, MenuItem, Select, FormControl, InputLabel, Box, SelectChangeEvent } from '@mui/material'
+import { List, ListItem, ListItemAvatar, ListItemText, Avatar, Typography, MenuItem, Select, FormControl, InputLabel, Box, CircularProgress, SelectChangeEvent } from '@mui/material'
 import { green, red, orange } from '@mui/material/colors'
 import { useInbox } from 'src/context/inbox/InboxContext'
 
@@ -49,23 +49,15 @@ const EmailList: React.FC<EmailListProps> = ({ onSelect }) => {
     return fullName.split('<')[0].trim()
   }
 
-  if (loading) {
-    return <Typography>Loading...</Typography>
-  }
-
-  if (!emailData || emailData.length === 0) {
-    return <Typography>No emails available</Typography>
-  }
-
   return (
     <Box sx={{ maxHeight: 'calc(100vh - 100px)', overflowY: 'auto', p: 2 }}>
       <FormControl variant='outlined' fullWidth margin='normal'>
-        <InputLabel id='mailbox-select-label'>Select Mailbox</InputLabel>
+        <InputLabel id='mailbox-select-label'>Mailbox</InputLabel>
         <Select
           labelId='mailbox-select-label'
           value={selectedMailbox}
           onChange={handleMailboxChange}
-          label='Select Mailbox'
+          label='Mailbox'
         >
           {mailboxes.map(mailbox => (
             <MenuItem key={mailbox.id} value={mailbox.id}>
@@ -74,28 +66,42 @@ const EmailList: React.FC<EmailListProps> = ({ onSelect }) => {
           ))}
         </Select>
       </FormControl>
-      <List>
-        {emailData.map(email => (
-          <ListItem button key={email.id} onClick={() => onSelect(email.id)}>
-            <ListItemAvatar>
-              <Avatar sx={{ border: `2px solid ${getStatusColor(email.status)}` }} />
-            </ListItemAvatar>
-            <ListItemText
-              primary={extractSenderName(email.senderName)}
-              secondary={
-                <>
-                  <Typography variant='body2' color='textSecondary'>
-                    {email.subject}
-                  </Typography>
-                </>
-              }
-            />
-            <Typography variant='body2' color='textSecondary'>
-              {formatDate(email.receivedDateTime)}
-            </Typography>
-          </ListItem>
-        ))}
-      </List>
+
+      {loading || !emailData || emailData.length === 0 ? (
+        <Box textAlign="center" sx={{ mt: 4 }}>
+          <CircularProgress />
+          <Typography variant="caption" color="textSecondary" sx={{ mt: 2 }}>
+            Fetching Emails
+          </Typography>
+        </Box>
+      ) : (
+        <List>
+          {emailData.map(email => (
+            <ListItem button key={email.id} onClick={() => {
+              console.log('Selected Email ID:', email.id);
+              console.log('Selected Email Data:', email);
+              onSelect(email.id);
+            }}>
+              <ListItemAvatar>
+                <Avatar sx={{ border: `2px solid ${getStatusColor(email.status)}` }} />
+              </ListItemAvatar>
+              <ListItemText
+                primary={extractSenderName(email.senderName)}
+                secondary={
+                  <>
+                    <Typography variant='body2' color='textSecondary'>
+                      {email.subject}
+                    </Typography>
+                  </>
+                }
+              />
+              <Typography variant='body2' color='textSecondary'>
+                {formatDate(email.receivedDateTime)}
+              </Typography>
+            </ListItem>
+          ))}
+        </List>
+      )}
     </Box>
   )
 }

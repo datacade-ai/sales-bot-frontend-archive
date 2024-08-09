@@ -225,7 +225,7 @@ const LeadDetails: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Avatar src="/path-to-image/company-logo.png" sx={{ width: 48, height: 48 }} />
                 <Box>
-                  <Typography variant="h6">Senior Product Manager</Typography>
+                  <Typography sx={{fontSize:"16px"}}>Senior Product Manager</Typography>
                   <Typography variant="body2">Figma.com</Typography>
                   <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
                     <MdCalendarToday />
@@ -241,7 +241,7 @@ const LeadDetails: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Avatar src="/path-to-image/company-logo.png" sx={{ width: 48, height: 48 }} />
                 <Box>
-                  <Typography variant="h6">Product Manager</Typography>
+                  <Typography sx={{fontSize:"16px"}}>Product Manager</Typography>
                   <Typography variant="body2">Figma.com</Typography>
                   <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
                     <MdCalendarToday />
@@ -263,7 +263,7 @@ const LeadDetails: React.FC = () => {
                       <TimelineConnector />
                     </TimelineSeparator>
                     <TimelineContent>
-                      <Typography variant="h6">Senior Product Manager</Typography>
+                      <Typography sx={{fontSize:"16px"}}>Senior Product Manager</Typography>
                       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
                         <MdCalendarToday />
                         <Typography variant="body2">Mar 2024 - Present • 5 Months</Typography>
@@ -280,7 +280,7 @@ const LeadDetails: React.FC = () => {
                       <TimelineConnector />
                     </TimelineSeparator>
                     <TimelineContent>
-                      <Typography variant="h6">Product Manager</Typography>
+                      <Typography sx={{fontSize:"16px"}}>Product Manager</Typography>
                       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
                         <MdCalendarToday />
                         <Typography variant="body2">Mar 2024 - Present • 5 Months</Typography>
