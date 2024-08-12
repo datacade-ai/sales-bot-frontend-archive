@@ -324,7 +324,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
               minimum: values.minEmployees,
               maximum: values.maxEmployees
             },
-            lead_per_company: 10
+            lead_per_company: 2
           }
         },
         campaign_settings: {
