@@ -15,209 +15,12 @@ import {
   DialogTitle,
   Autocomplete
 } from '@mui/material'
-import { FaFlag } from 'react-icons/fa'
 import { MdModeEdit, MdDelete, MdOutlineDragHandle, MdAdd } from 'react-icons/md'
-import { createCampaign, updateCampaign } from 'src/services/campaign/campaign.service'
+import { createCampaign } from 'src/services/campaign/campaign.service'
 import { useRouter } from 'next/router'
+import { allCountries } from './countries'
 
 // Example list of countries
-const allCountries = [
-  'Afghanistan',
-  'Albania',
-  'Algeria',
-  'Andorra',
-  'Angola',
-  'Antigua and Barbuda',
-  'Argentina',
-  'Armenia',
-  'Australia',
-  'Austria',
-  'Azerbaijan',
-  'Bahamas',
-  'Bahrain',
-  'Bangladesh',
-  'Barbados',
-  'Belarus',
-  'Belgium',
-  'Belize',
-  'Benin',
-  'Bhutan',
-  'Bolivia',
-  'Bosnia and Herzegovina',
-  'Botswana',
-  'Brazil',
-  'Brunei',
-  'Bulgaria',
-  'Burkina Faso',
-  'Burundi',
-  'Cabo Verde',
-  'Cambodia',
-  'Cameroon',
-  'Canada',
-  'Central African Republic',
-  'Chad',
-  'Chile',
-  'China',
-  'Colombia',
-  'Comoros',
-  'Congo (Congo-Brazzaville)',
-  'Costa Rica',
-  'Croatia',
-  'Cuba',
-  'Cyprus',
-  'Czechia (Czech Republic)',
-  'Democratic Republic of the Congo',
-  'Denmark',
-  'Djibouti',
-  'Dominica',
-  'Dominican Republic',
-  'Ecuador',
-  'Egypt',
-  'El Salvador',
-  'Equatorial Guinea',
-  'Eritrea',
-  'Estonia',
-  'Eswatini (fmr. "Swaziland")',
-  'Ethiopia',
-  'Fiji',
-  'Finland',
-  'France',
-  'Gabon',
-  'Gambia',
-  'Georgia',
-  'Germany',
-  'Ghana',
-  'Greece',
-  'Grenada',
-  'Guatemala',
-  'Guinea',
-  'Guinea-Bissau',
-  'Guyana',
-  'Haiti',
-  'Holy See',
-  'Honduras',
-  'Hungary',
-  'Iceland',
-  'India',
-  'Indonesia',
-  'Iran',
-  'Iraq',
-  'Ireland',
-  'Israel',
-  'Italy',
-  'Ivory Coast',
-  'Jamaica',
-  'Japan',
-  'Jordan',
-  'Kazakhstan',
-  'Kenya',
-  'Kiribati',
-  'Kuwait',
-  'Kyrgyzstan',
-  'Laos',
-  'Latvia',
-  'Lebanon',
-  'Lesotho',
-  'Liberia',
-  'Libya',
-  'Liechtenstein',
-  'Lithuania',
-  'Luxembourg',
-  'Madagascar',
-  'Malawi',
-  'Malaysia',
-  'Maldives',
-  'Mali',
-  'Malta',
-  'Marshall Islands',
-  'Mauritania',
-  'Mauritius',
-  'Mexico',
-  'Micronesia',
-  'Moldova',
-  'Monaco',
-  'Mongolia',
-  'Montenegro',
-  'Morocco',
-  'Mozambique',
-  'Myanmar (formerly Burma)',
-  'Namibia',
-  'Nauru',
-  'Nepal',
-  'Netherlands',
-  'New Zealand',
-  'Nicaragua',
-  'Niger',
-  'Nigeria',
-  'North Korea',
-  'North Macedonia',
-  'Norway',
-  'Oman',
-  'Pakistan',
-  'Palau',
-  'Palestine State',
-  'Panama',
-  'Papua New Guinea',
-  'Paraguay',
-  'Peru',
-  'Philippines',
-  'Poland',
-  'Portugal',
-  'Qatar',
-  'Romania',
-  'Russia',
-  'Rwanda',
-  'Saint Kitts and Nevis',
-  'Saint Lucia',
-  'Saint Vincent and the Grenadines',
-  'Samoa',
-  'San Marino',
-  'Sao Tome and Principe',
-  'Saudi Arabia',
-  'Senegal',
-  'Serbia',
-  'Seychelles',
-  'Sierra Leone',
-  'Singapore',
-  'Slovakia',
-  'Slovenia',
-  'Solomon Islands',
-  'Somalia',
-  'South Africa',
-  'South Korea',
-  'South Sudan',
-  'Spain',
-  'Sri Lanka',
-  'Sudan',
-  'Suriname',
-  'Sweden',
-  'Switzerland',
-  'Syria',
-  'Tajikistan',
-  'Tanzania',
-  'Thailand',
-  'Timor-Leste',
-  'Togo',
-  'Tonga',
-  'Trinidad and Tobago',
-  'Tunisia',
-  'Turkey',
-  'Turkmenistan',
-  'Tuvalu',
-  'Uganda',
-  'Ukraine',
-  'United Arab Emirates',
-  'United Kingdom',
-  'United States of America',
-  'Uruguay',
-  'Uzbekistan',
-  'Vanuatu',
-  'Venezuela',
-  'Vietnam',
-  'Yemen',
-  'Zambia',
-  'Zimbabwe'
-]
 
 const minEmployeeRanges = [0, 20, 50, 200, 500, 1000]
 const maxEmployeeRanges = [10, 50, 200, 500, 1000, 1001]
@@ -282,54 +85,61 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
 
   const formik = useFormik<FormValues>({
     initialValues: {
-      campaignName: initialData?.product_service_name || '',
-      selectedCountries: initialData?.search_parameters?.locations || [],
-      selectedJobTitles: initialData?.job_titles || [],
-      keywords: initialData?.search_parameters?.keywords || [],
+      campaignName: initialData?.campaign?.name || '',
+      selectedCountries: initialData?.searchParameters?.locations || [],
+      selectedJobTitles: initialData?.campaignDetails?.jobTitles || [],
+      keywords: initialData?.searchParameters?.keyword || [],
       features:
-        initialData?.key_features?.map((description: string, index: number) => ({ id: index + 1, description })) || [],
+        initialData?.campaignDetails?.keyFeatures?.map((description: string, index: number) => ({
+          id: index + 1,
+          description
+        })) || [],
       painPoints:
-        initialData?.pain_points?.map((description: string, index: number) => ({ id: index + 1, description })) || [],
+        initialData?.campaignDetails?.painPoints?.map((description: string, index: number) => ({
+          id: index + 1,
+          description
+        })) || [],
       proofPoints:
-        initialData?.proof_points?.map((description: string, index: number) => ({ id: index + 1, description })) || [],
-      minEmployees: initialData?.search_parameters?.num_employees_range?.minimum || minEmployeeRanges[0],
+        initialData?.campaignDetails?.proofPoints?.map((description: string, index: number) => ({
+          id: index + 1,
+          description
+        })) || [],
+      minEmployees: initialData?.searchParameters?.employeeNumberRange?.min || minEmployeeRanges[0],
       maxEmployees:
-        initialData?.search_parameters?.num_employees_range?.maximum || maxEmployeeRanges[maxEmployeeRanges.length - 1],
-      productName: initialData?.product_service_name || '',
-      purpose: initialData?.purpose || '',
-      description: initialData?.product_service_description || ''
+        initialData?.searchParameters?.employeeNumberRange?.max || maxEmployeeRanges[maxEmployeeRanges.length - 1],
+      productName: initialData?.campaignDetails?.productServiceName || '',
+      purpose: initialData?.campaignDetails?.purpose || '',
+      description: initialData?.campaignDetails?.productServiceDescription || ''
     },
     validationSchema: validationSchema,
     onSubmit: values => {
       const payload = {
-        name: values.campaignName,
-        created_by: 1,
-        organization_id: 1,
-        campaign_details: {
-          campaign_id: initialData?.campaign_id || 0,
-          product_service_description: values.description,
-          pain_points: values.painPoints.map(p => p.description),
-          key_features: values.features.map(f => f.description),
-          proof_points: values.proofPoints.map(p => p.description),
-          purpose: values.purpose,
-          product_service_name: values.productName,
-          product_service: 'product',
-          price_per_year_usd: 100,
-          job_titles: values.selectedJobTitles,
-          target_prev_leads: true,
-          search_parameters: {
-            keywords: values.keywords,
-            locations: values.selectedCountries,
-            num_employees_range: {
-              minimum: values.minEmployees,
-              maximum: values.maxEmployees
-            },
-            lead_per_company: 2
-          }
+        campaign: {
+          name: values.campaignName
         },
-        campaign_settings: {
-          email_send_time: '2023-07-11T10:00:00Z',
+        campaignDetails: {
+          productServiceDescription: values.description,
+          purpose: values.purpose,
+          productServiceName: values.productName,
+          productService: 'product',
+          pricePerYearUSD: 100,
+          jobTitles: values.selectedJobTitles,
+          painPoints: values.painPoints.map(p => p.description),
+          keyFeatures: values.features.map(f => f.description),
+          proofPoints: values.proofPoints.map(p => p.description)
+        },
+        campaignSettings: {
+          emailSendTime: '2023-07-11T10:00:00Z',
           timezone: 'UTC'
+        },
+        searchParameters: {
+          keyword: values.keywords,
+          locations: values.selectedCountries,
+          leadPerCompany: 2,
+          employeeNumberRange: {
+            min: values.minEmployees,
+            max: values.maxEmployees
+          }
         }
       }
 
@@ -338,10 +148,11 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
           console.log('Campaign created:', response)
         })
       } else {
-        updateCampaign(initialData?.campaign_id, payload).then(response => {
-          console.log('Campaign updated:', response)
-        })
+        // updateCampaign(initialData?.campaign?.id, payload).then(response => {
+        //   console.log('Campaign updated:', response)
+        // })
       }
+
       router.push('/campaign')
     }
   })
@@ -424,9 +235,6 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
 
         {/* Product Name */}
         <Grid item xs={12}>
-          <Typography variant='h6' sx={{ paddingBottom: '10px' }}>
-            Product Details
-          </Typography>
           <TextField
             fullWidth
             label='Product Name'
@@ -475,9 +283,6 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
 
         {/* Countries */}
         <Grid item xs={12}>
-          <Typography variant='h6' sx={{ paddingBottom: '10px' }}>
-            Campaign Details
-          </Typography>
           <Autocomplete
             multiple
             id='selectedCountries'
@@ -557,7 +362,6 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
 
         {/* Min Employees */}
         <Grid item xs={12} sm={6}>
-          {/* <Typography variant='h6'>Minimum Employees</Typography> */}
           <TextField
             fullWidth
             select
@@ -583,7 +387,6 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
 
         {/* Max Employees */}
         <Grid item xs={12} sm={6}>
-          {/* <Typography variant='h6'>Maximum Employees</Typography> */}
           <TextField
             fullWidth
             select
