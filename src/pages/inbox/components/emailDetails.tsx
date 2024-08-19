@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Box, Paper, Slide, Typography, Avatar, TextField, Button, IconButton, Link } from '@mui/material'
+import { Box, Paper, Slide, Typography, Avatar, TextField, Button, IconButton, Divider } from '@mui/material'
 import { FiX } from 'react-icons/fi'
 import { styled, keyframes } from '@mui/system'
 import { makeStyles } from '@mui/styles'
@@ -7,7 +7,7 @@ import { useInbox } from 'src/context/inbox/InboxContext'
 import parse from 'html-react-parser'
 
 type EmailDetailProps = {
-  email: any | null
+  emails: any[] | null // Now handling an array of emails
   onClose: () => void
 }
 
@@ -64,19 +64,19 @@ const extractSenderName = (fullName: string): string => {
   return fullName.split('<')[0].trim()
 }
 
-const EmailDetails: React.FC<EmailDetailProps> = ({ email, onClose }) => {
+const EmailDetails: React.FC<EmailDetailProps> = ({ emails, onClose }) => {
   const classes = useStyles()
   const { sendEmail } = useInbox()
   const [message, setMessage] = useState('')
 
   const handleSendClick = () => {
-    if (email && email.id) {
+    if (emails && emails.length > 0 && emails[0].id) {
       sendEmail(message)
     }
   }
 
   return (
-    <Slide direction='left' in={!!email} mountOnEnter unmountOnExit>
+    <Slide direction='left' in={!!emails && emails.length > 0} mountOnEnter unmountOnExit>
       <Paper
         elevation={4}
         sx={{
@@ -91,13 +91,13 @@ const EmailDetails: React.FC<EmailDetailProps> = ({ email, onClose }) => {
         }}
       >
         <Header>
-          <Avatar className={classes.avatar}>{email?.senderName?.charAt(0)}</Avatar>
+          <Avatar className={classes.avatar}>{emails?.[0]?.senderName?.charAt(0)}</Avatar>
           <Box>
             <Typography variant='h6' sx={{ color: 'white' }}>
-              {extractSenderName(email?.senderName)}
+              {extractSenderName(emails?.[0]?.senderName || '')}
             </Typography>
             <Typography variant='body2' sx={{ color: 'white' }}>
-              {extractSenderEmail(email.senderName)}
+              {extractSenderEmail(emails?.[0]?.senderName || '')}
             </Typography>
           </Box>
           <IconButton sx={{ ml: 'auto', color: 'white' }} onClick={onClose}>
@@ -105,37 +105,38 @@ const EmailDetails: React.FC<EmailDetailProps> = ({ email, onClose }) => {
           </IconButton>
         </Header>
         <Box className={classes.content}>
-          <Typography variant='h5' gutterBottom>
-            {email?.subject}
-          </Typography>
-          <Typography variant='subtitle1' color='textSecondary' gutterBottom>
-            {email?.receivedDateTime}
-          </Typography>
-          <Box className={classes.messageBox}>
-  {email?.bodyHtml && (
-    <div>{parse(email.bodyHtml)}</div>
-  )}
-  {email?.bodyText && (
-    <Typography paragraph>{email.bodyText}</Typography>
-  )}
-</Box>
-
-          {email?.attachments && email.attachments.length > 0 && (
-            <Box>
-              <Typography variant='body2' color='textSecondary'>
-                Attachments: {email.attachments.length}
+          {emails?.map((email, index) => (
+            <Box key={index} className={classes.messageBox}>
+              <Typography variant='h5' gutterBottom>
+                {email.subject}
               </Typography>
-              <ul>
-                {email.attachments.map((attachment: { filename: string; mimeType: string }, index: React.Key) => (
-                  <li key={index}>
-                    <Typography variant='body2'>
-                      {attachment.filename} ({attachment.mimeType})
-                    </Typography>
-                  </li>
-                ))}
-              </ul>
+              <Typography variant='subtitle1' color='textSecondary' gutterBottom>
+                {email.receivedDateTime}
+              </Typography>
+              <Box>
+                {email.bodyHtml && <div>{parse(email.bodyHtml)}</div>}
+                {email.bodyText && <Typography paragraph>{email.bodyText}</Typography>}
+              </Box>
+
+              {email.attachments && email.attachments.length > 0 && (
+                <Box>
+                  <Typography variant='body2' color='textSecondary'>
+                    Attachments: {email.attachments.length}
+                  </Typography>
+                  <ul>
+                    {email.attachments.map((attachment: { filename: string; mimeType: string }, idx: React.Key) => (
+                      <li key={idx}>
+                        <Typography variant='body2'>
+                          {attachment.filename} ({attachment.mimeType})
+                        </Typography>
+                      </li>
+                    ))}
+                  </ul>
+                </Box>
+              )}
+              <Divider sx={{ my: 2 }} />
             </Box>
-          )}
+          ))}
         </Box>
         <Box className={classes.footer}>
           <TextField
@@ -145,7 +146,7 @@ const EmailDetails: React.FC<EmailDetailProps> = ({ email, onClose }) => {
             multiline
             rows={3}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={e => setMessage(e.target.value)}
           />
           <Button variant='contained' style={{ backgroundColor: '#696CFF', color: '#FFF' }} onClick={handleSendClick}>
             Send

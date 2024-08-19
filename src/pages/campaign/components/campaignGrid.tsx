@@ -9,10 +9,10 @@ import ExistingCampaignCard from './editCampaignCard'
 import CreateNewCampaignCard from './createCampaignCard'
 
 const CampaignGrid: React.FC = () => {
-  const { campaigns, loading, getCampaigns } = useContext(CampaignContext)
+  const { campaignsList, loading, fetchCampaigns } = useContext(CampaignContext)
 
   useEffect(() => {
-    getCampaigns()
+    fetchCampaigns()
   }, [])
 
   return (
@@ -26,8 +26,8 @@ const CampaignGrid: React.FC = () => {
             <Grid item xs={12}>
               <CircularProgress />
             </Grid>
-          ) : campaigns.length > 0 ? (
-            campaigns.map((campaign, index) => (
+          ) : Array.isArray(campaignsList) && campaignsList.length > 0 ? (
+            campaignsList.map(campaign => (
               <Grid item xs={12} md={6} key={campaign.id}>
                 <ExistingCampaignCard campaign={campaign} />
               </Grid>
