@@ -26,7 +26,7 @@ const CampaignGrid: React.FC = () => {
             <Grid item xs={12}>
               <CircularProgress />
             </Grid>
-          ) : Array.isArray(campaignsList) && campaignsList.length > 0 ? ( // Add Array.isArray guard
+          ) : Array.isArray(campaignsList) && campaignsList.length > 0 ? (
             campaignsList.map(campaign => (
               <Grid item xs={12} md={6} key={campaign.id}>
                 <ExistingCampaignCard campaign={campaign} />
