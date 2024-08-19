@@ -18,7 +18,7 @@ import {
 import { MdModeEdit, MdDelete, MdOutlineDragHandle, MdAdd } from 'react-icons/md'
 import { createCampaign } from 'src/services/campaign/campaign.service'
 import { useRouter } from 'next/router'
-import { allCountries } from './countries'
+import allCountries from '../../../../utils/countries'
 
 // Example list of countries
 

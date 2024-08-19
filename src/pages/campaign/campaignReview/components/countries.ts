@@ -1,4 +1,4 @@
-export const allCountries = [
+const allCountries = [
   'Afghanistan',
   'Albania',
   'Algeria',
@@ -31,3 +31,4 @@ export const allCountries = [
   'United Kingdom',
   'United States of America'
 ]
+export default allCountries
