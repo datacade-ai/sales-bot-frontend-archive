@@ -413,178 +413,169 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
         {/* Features */}
         <Grid item xs={12}>
           <Typography variant='h6'>Features</Typography>
-          <div>
-            {formik.values.features.map((feature, index) => (
-              <Card
-                key={feature.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '10px',
-                  marginBottom: '10px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center' }}>
-                  <MdOutlineDragHandle style={{ marginRight: '10px' }} />
-                  <div>
-                    <Typography variant='body2'>{feature.description}</Typography>
-                  </div>
-                </div>
-                {editable && (
-                  <div>
-                    <IconButton onClick={() => handleEdit(feature.id, feature.description, 'features')}>
-                      <MdModeEdit />
-                    </IconButton>
-                    <IconButton
-                      onClick={() =>
-                        formik.setFieldValue(
-                          'features',
-                          formik.values.features.filter((_, i) => i !== index)
-                        )
-                      }
-                    >
-                      <MdDelete />
-                    </IconButton>
-                  </div>
-                )}
-              </Card>
-            ))}
-            {editable && (
-              <Button
-                startIcon={<MdAdd />}
+          {formik.values.features.length === 0 ? (
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+              <IconButton
+                color='primary'
                 onClick={() =>
-                  formik.setFieldValue('features', [
-                    ...formik.values.features,
-                    {
-                      id: formik.values.features.length + 1,
-                      description: 'New feature description'
-                    }
-                  ])
+                  formik.setFieldValue('features', [...formik.values.features, { id: Date.now(), description: '' }])
                 }
+                disabled={!editable}
               >
-                Add Feature
-              </Button>
-            )}
-          </div>
+                <MdAdd />
+              </IconButton>
+            </div>
+          ) : (
+            formik.values.features.map((feature, index) => (
+              <div key={feature.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+                <TextField
+                  fullWidth
+                  label={`Feature ${index + 1}`}
+                  value={feature.description}
+                  onChange={e => {
+                    const newFeatures = [...formik.values.features]
+                    newFeatures[index].description = e.target.value
+                    formik.setFieldValue('features', newFeatures)
+                  }}
+                  margin='normal'
+                  disabled={!editable}
+                />
+                <IconButton
+                  color='primary'
+                  onClick={() =>
+                    formik.setFieldValue('features', [...formik.values.features, { id: Date.now(), description: '' }])
+                  }
+                  disabled={!editable}
+                >
+                  <MdAdd />
+                </IconButton>
+                <IconButton
+                  onClick={() => {
+                    const newFeatures = formik.values.features.filter(f => f.id !== feature.id)
+                    formik.setFieldValue('features', newFeatures)
+                  }}
+                  disabled={!editable}
+                >
+                  <MdDelete />
+                </IconButton>
+              </div>
+            ))
+          )}
         </Grid>
 
         {/* Pain Points */}
         <Grid item xs={12}>
           <Typography variant='h6'>Pain Points</Typography>
-          <div>
-            {formik.values.painPoints.map((painPoint, index) => (
-              <Card
-                key={painPoint.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '10px',
-                  marginBottom: '10px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center' }}>
-                  <MdOutlineDragHandle style={{ marginRight: '10px' }} />
-                  <div>
-                    <Typography variant='body2'>{painPoint.description}</Typography>
-                  </div>
-                </div>
-                {editable && (
-                  <div>
-                    <IconButton onClick={() => handleEdit(painPoint.id, painPoint.description, 'painPoints')}>
-                      <MdModeEdit />
-                    </IconButton>
-                    <IconButton
-                      onClick={() =>
-                        formik.setFieldValue(
-                          'painPoints',
-                          formik.values.painPoints.filter((_, i) => i !== index)
-                        )
-                      }
-                    >
-                      <MdDelete />
-                    </IconButton>
-                  </div>
-                )}
-              </Card>
-            ))}
-            {editable && (
-              <Button
-                startIcon={<MdAdd />}
+          {formik.values.painPoints.length === 0 ? (
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+              <IconButton
+                color='primary'
                 onClick={() =>
-                  formik.setFieldValue('painPoints', [
-                    ...formik.values.painPoints,
-                    {
-                      id: formik.values.painPoints.length + 1,
-                      description: 'New pain point description'
-                    }
-                  ])
+                  formik.setFieldValue('painPoints', [...formik.values.painPoints, { id: Date.now(), description: '' }])
                 }
+                disabled={!editable}
               >
-                Add Pain Point
-              </Button>
-            )}
-          </div>
+                <MdAdd />
+              </IconButton>
+            </div>
+          ) : (
+            formik.values.painPoints.map((painPoint, index) => (
+              <div key={painPoint.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+                <TextField
+                  fullWidth
+                  label={`Pain Point ${index + 1}`}
+                  value={painPoint.description}
+                  onChange={e => {
+                    const newPainPoints = [...formik.values.painPoints]
+                    newPainPoints[index].description = e.target.value
+                    formik.setFieldValue('painPoints', newPainPoints)
+                  }}
+                  margin='normal'
+                  disabled={!editable}
+                />
+                <IconButton
+                  color='primary'
+                  onClick={() =>
+                    formik.setFieldValue('painPoints', [
+                      ...formik.values.painPoints,
+                      { id: Date.now(), description: '' }
+                    ])
+                  }
+                  disabled={!editable}
+                >
+                  <MdAdd />
+                </IconButton>
+                <IconButton
+                  onClick={() => {
+                    const newPainPoints = formik.values.painPoints.filter(p => p.id !== painPoint.id)
+                    formik.setFieldValue('painPoints', newPainPoints)
+                  }}
+                  disabled={!editable}
+                >
+                  <MdDelete />
+                </IconButton>
+              </div>
+            ))
+          )}
         </Grid>
 
         {/* Proof Points */}
         <Grid item xs={12}>
           <Typography variant='h6'>Proof Points</Typography>
-          <div>
-            {formik.values.proofPoints.map((proofPoint, index) => (
-              <Card
-                key={proofPoint.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '10px',
-                  marginBottom: '10px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center' }}>
-                  <MdOutlineDragHandle style={{ marginRight: '10px' }} />
-                  <div>
-                    <Typography variant='body2'>{proofPoint.description}</Typography>
-                  </div>
-                </div>
-                {editable && (
-                  <div>
-                    <IconButton onClick={() => handleEdit(proofPoint.id, proofPoint.description, 'proofPoints')}>
-                      <MdModeEdit />
-                    </IconButton>
-                    <IconButton
-                      onClick={() =>
-                        formik.setFieldValue(
-                          'proofPoints',
-                          formik.values.proofPoints.filter((_, i) => i !== index)
-                        )
-                      }
-                    >
-                      <MdDelete />
-                    </IconButton>
-                  </div>
-                )}
-              </Card>
-            ))}
-            {editable && (
-              <Button
-                startIcon={<MdAdd />}
+          {formik.values.proofPoints.length === 0 ? (
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+              <IconButton
+                color='primary'
                 onClick={() =>
                   formik.setFieldValue('proofPoints', [
                     ...formik.values.proofPoints,
-                    {
-                      id: formik.values.proofPoints.length + 1,
-                      description: 'New proof point description'
-                    }
+                    { id: Date.now(), description: '' }
                   ])
                 }
+                disabled={!editable}
               >
-                Add Proof Point
-              </Button>
-            )}
-          </div>
+                <MdAdd />
+              </IconButton>
+            </div>
+          ) : (
+            formik.values.proofPoints.map((proofPoint, index) => (
+              <div key={proofPoint.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+                <TextField
+                  fullWidth
+                  label={`Proof Point ${index + 1}`}
+                  value={proofPoint.description}
+                  onChange={e => {
+                    const newProofPoints = [...formik.values.proofPoints]
+                    newProofPoints[index].description = e.target.value
+                    formik.setFieldValue('proofPoints', newProofPoints)
+                  }}
+                  margin='normal'
+                  disabled={!editable}
+                />
+                <IconButton
+                  color='primary'
+                  onClick={() =>
+                    formik.setFieldValue('proofPoints', [
+                      ...formik.values.proofPoints,
+                      { id: Date.now(), description: '' }
+                    ])
+                  }
+                  disabled={!editable}
+                >
+                  <MdAdd />
+                </IconButton>
+                <IconButton
+                  onClick={() => {
+                    const newProofPoints = formik.values.proofPoints.filter(p => p.id !== proofPoint.id)
+                    formik.setFieldValue('proofPoints', newProofPoints)
+                  }}
+                  disabled={!editable}
+                >
+                  <MdDelete />
+                </IconButton>
+              </div>
+            ))
+          )}
         </Grid>
 
         {/* Submit Button */}

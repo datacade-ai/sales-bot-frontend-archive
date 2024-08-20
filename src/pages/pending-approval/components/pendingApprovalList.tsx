@@ -10,11 +10,16 @@ import {
   Box,
   Paper,
   Divider,
-  TextField
+  TextField,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle
 } from '@mui/material'
 import { MdOutlineScheduleSend } from 'react-icons/md'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
-import 'react-quill/dist/quill.snow.css' // Import Quill CSS
+
 import dynamic from 'next/dynamic'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
@@ -23,8 +28,9 @@ const PendingApprovalList = () => {
   const { pendingEmails, loading, error, scheduleEmail, fetchPendingEmails, sendEmailNow } =
     useContext(PendingApprovalContext)
 
-  // State to manage the subject and body of each email
   const [emailData, setEmailData] = useState<{ [key: number]: { subject: string; body: string } }>({})
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [selectedEmailId, setSelectedEmailId] = useState<number | null>(null)
 
   useEffect(() => {
     fetchPendingEmails()
@@ -32,11 +38,10 @@ const PendingApprovalList = () => {
 
   useEffect(() => {
     if (pendingEmails.length > 0) {
-      // Initialize email data state with the subject and body of each email
       const initialData = pendingEmails.reduce((acc, email) => {
         acc[email.id] = {
           subject: email.subject || '',
-          body: email.body || ''
+          body: email.body ? email.body.replace(/\n/g, '<br />') : '' // Convert \n to <br />
         }
         return acc
       }, {} as { [key: number]: { subject: string; body: string } })
@@ -53,22 +58,38 @@ const PendingApprovalList = () => {
     }
   }
 
-  const handleSendNow = async (emailId: number) => {
-    try {
-      const email = pendingEmails.find(email => email.id === emailId)
-      if (email) {
-        const { subject, body } = emailData[emailId]
-        await sendEmailNow(
-          email.campaign_email_leads[0]?.recipient_employee_email || '',
-          body,
-          subject,
-          email.id // Assuming this is the correct argument; adjust if needed
-        )
-        console.log(`Email with ID ${emailId} sent successfully`)
+  const handleSendNow = async () => {
+    if (selectedEmailId !== null) {
+      try {
+        const email = pendingEmails.find(email => email.id === selectedEmailId)
+        if (email) {
+          const { subject, body } = emailData[selectedEmailId]
+          const formattedBody = body.replace(/<br\s*\/?>/g, '\n') // Convert <br /> back to \n
+          await sendEmailNow(
+            email.campaign_email_leads[0]?.recipient_employee_email || '',
+            formattedBody,
+            subject,
+            email.id
+          )
+          console.log(`Email with ID ${selectedEmailId} sent successfully`)
+        }
+      } catch (err) {
+        console.error(`Failed to send email with ID ${selectedEmailId}:`, err)
+      } finally {
+        setDialogOpen(false)
+        setSelectedEmailId(null)
       }
-    } catch (err) {
-      console.error(`Failed to send email with ID ${emailId}:`, err)
     }
+  }
+
+  const handleOpenDialog = (emailId: number) => {
+    setSelectedEmailId(emailId)
+    setDialogOpen(true)
+  }
+
+  const handleCloseDialog = () => {
+    setDialogOpen(false)
+    setSelectedEmailId(null)
   }
 
   const handleInputChange = (emailId: number, field: 'subject' | 'body', value: string) => {
@@ -107,7 +128,7 @@ const PendingApprovalList = () => {
                         <Chip
                           avatar={
                             <Avatar
-                              src={lead?.photoURL || 'default-avatar-url'} // Use photoURL from the lead
+                              src={lead?.photoURL || 'default-avatar-url'}
                               alt={lead?.recipient_employee_name || 'No Image'}
                             />
                           }
@@ -143,7 +164,7 @@ const PendingApprovalList = () => {
                         variant='contained'
                         color='success'
                         style={{ marginLeft: '8px' }}
-                        onClick={() => handleSendNow(email.id)}
+                        onClick={() => handleOpenDialog(email.id)}
                       >
                         Send Now
                       </Button>
@@ -166,7 +187,7 @@ const PendingApprovalList = () => {
                       <Box display='flex' alignItems='center' mb={2}>
                         <Avatar
                           alt={lead.recipient_employee_name || 'No Name'}
-                          src={lead.photoURL || 'default-avatar-url'} // Use photoURL from the lead
+                          src={lead.photoURL || 'default-avatar-url'}
                           style={{ marginRight: '16px', width: '60px', height: '60px' }}
                         />
                         <Box>
@@ -191,6 +212,29 @@ const PendingApprovalList = () => {
           </Card>
         )
       })}
+
+      {/* Confirm Send Dialog */}
+      <Dialog
+        open={dialogOpen}
+        onClose={handleCloseDialog}
+        aria-labelledby='confirm-send-dialog-title'
+        aria-describedby='confirm-send-dialog-description'
+      >
+        <DialogTitle id='confirm-send-dialog-title'>{'Confirm Send'}</DialogTitle>
+        <DialogContent>
+          <DialogContentText id='confirm-send-dialog-description'>
+            Are you sure you want to send this email now?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCloseDialog} color='secondary'>
+            Cancel
+          </Button>
+          <Button onClick={handleSendNow} color='primary'>
+            Confirm Send Now
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }
