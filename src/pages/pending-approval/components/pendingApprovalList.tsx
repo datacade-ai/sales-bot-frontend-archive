@@ -14,6 +14,8 @@ import {
 } from '@mui/material'
 import { MdOutlineScheduleSend } from 'react-icons/md'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
+import ReactQuill from 'react-quill'
+import 'react-quill/dist/quill.snow.css' // Import Quill CSS
 
 const PendingApprovalList = () => {
   const { pendingEmails, loading, error, scheduleEmail, fetchPendingEmails, sendEmailNow } =
@@ -91,7 +93,6 @@ const PendingApprovalList = () => {
       </Typography>
       {pendingEmails.map(email => {
         const lead = email.campaign_email_leads[0]
-        const recipientEmployeeApollo = lead?.recipient_employee_apollo
         return (
           <Card key={email.id} style={{ marginBottom: 20, padding: '16px' }}>
             <CardContent>
@@ -104,7 +105,7 @@ const PendingApprovalList = () => {
                         <Chip
                           avatar={
                             <Avatar
-                              src={recipientEmployeeApollo?.photo_url || 'default-avatar-url'}
+                              src={lead?.photoURL || 'default-avatar-url'} // Use photoURL from the lead
                               alt={lead?.recipient_employee_name || 'No Image'}
                             />
                           }
@@ -122,15 +123,11 @@ const PendingApprovalList = () => {
                       fullWidth
                       margin='normal'
                     />
-                    <TextField
-                      variant='outlined'
-                      label='Body'
+                    <ReactQuill
+                      theme='snow'
                       value={emailData[email.id]?.body || ''}
-                      onChange={e => handleInputChange(email.id, 'body', e.target.value)}
-                      multiline
-                      rows={4}
-                      fullWidth
-                      margin='normal'
+                      onChange={value => handleInputChange(email.id, 'body', value)}
+                      style={{ marginTop: '16px', marginBottom: '16px' }}
                     />
                     <Box display='flex' justifyContent='flex-start' mt={2}>
                       <Button variant='outlined' color='secondary' style={{ marginRight: '8px' }}>
@@ -167,7 +164,7 @@ const PendingApprovalList = () => {
                       <Box display='flex' alignItems='center' mb={2}>
                         <Avatar
                           alt={lead.recipient_employee_name || 'No Name'}
-                          src={recipientEmployeeApollo?.photo_url || 'default-avatar-url'}
+                          src={lead.photoURL || 'default-avatar-url'} // Use photoURL from the lead
                           style={{ marginRight: '16px', width: '60px', height: '60px' }}
                         />
                         <Box>

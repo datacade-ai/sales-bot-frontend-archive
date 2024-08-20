@@ -88,7 +88,7 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
       campaignName: initialData?.campaign?.name || '',
       selectedCountries: initialData?.searchParameters?.locations || [],
       selectedJobTitles: initialData?.campaignDetails?.jobTitles || [],
-      keywords: initialData?.searchParameters?.keyword || [],
+      keywords: initialData?.searchParameters?.keywords || [],
       features:
         initialData?.campaignDetails?.keyFeatures?.map((description: string, index: number) => ({
           id: index + 1,
@@ -104,9 +104,9 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
           id: index + 1,
           description
         })) || [],
-      minEmployees: initialData?.searchParameters?.employeeNumberRange?.min || minEmployeeRanges[0],
+      minEmployees: initialData?.searchParameters?.numEmployeesRange?.minimum || minEmployeeRanges[0],
       maxEmployees:
-        initialData?.searchParameters?.employeeNumberRange?.max || maxEmployeeRanges[maxEmployeeRanges.length - 1],
+        initialData?.searchParameters?.numEmployeesRange?.maximum || maxEmployeeRanges[maxEmployeeRanges.length - 1],
       productName: initialData?.campaignDetails?.productServiceName || '',
       purpose: initialData?.campaignDetails?.purpose || '',
       description: initialData?.campaignDetails?.productServiceDescription || ''
@@ -133,12 +133,12 @@ const CampaignReviewForm: React.FC<CampaignReviewFormProps> = ({ initialData, ed
           timezone: 'UTC'
         },
         searchParameters: {
-          keyword: values.keywords,
+          keywords: values.keywords,
           locations: values.selectedCountries,
           leadPerCompany: 2,
-          employeeNumberRange: {
-            min: values.minEmployees,
-            max: values.maxEmployees
+          numEmployeesRange: {
+            minimum: values.minEmployees,
+            maximum: values.maxEmployees
           }
         }
       }

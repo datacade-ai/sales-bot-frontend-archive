@@ -18,12 +18,12 @@ export interface CampaignSettings {
 }
 
 export interface searchParameters {
-  keyword: string[]
+  keywords: string[]
   locations: string[]
   leadPerCompany: number
-  employeeNumberRange: {
-    min: number
-    max: number
+  numEmployeesRange: {
+    minimum: number
+    maximum: number
   }
 }
 

@@ -110,7 +110,7 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
         {campaign.searchParameters && (
           <>
             <Typography variant='body2' color='textSecondary'>
-              Keywords: {campaign.searchParameters.keyword?.join(', ') || 'N/A'}
+              Keywords: {campaign.searchParameters.keywords?.join(', ') || 'N/A'}
             </Typography>
             <Typography variant='body2' color='textSecondary'>
               Locations: {campaign.searchParameters.locations?.join(', ') || 'N/A'}
