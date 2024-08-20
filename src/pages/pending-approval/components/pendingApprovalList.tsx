@@ -14,9 +14,11 @@ import {
 } from '@mui/material'
 import { MdOutlineScheduleSend } from 'react-icons/md'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
-import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css' // Import Quill CSS
+import dynamic from 'next/dynamic'
 
+const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
+import 'react-quill/dist/quill.snow.css' // Import Quill CSS
 const PendingApprovalList = () => {
   const { pendingEmails, loading, error, scheduleEmail, fetchPendingEmails, sendEmailNow } =
     useContext(PendingApprovalContext)
