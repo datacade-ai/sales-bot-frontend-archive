@@ -19,9 +19,8 @@ const PendingApprovalList = () => {
   const { pendingEmails, loading, error, scheduleEmail, fetchPendingEmails, sendEmailNow } =
     useContext(PendingApprovalContext)
 
-  const [editingEmailId, setEditingEmailId] = useState<number | null>(null)
-  const [emailSubject, setEmailSubject] = useState<string>('')
-  const [emailBody, setEmailBody] = useState<string>('')
+  // State to manage the subject and body of each email
+  const [emailData, setEmailData] = useState<{ [key: number]: { subject: string; body: string } }>({})
 
   useEffect(() => {
     fetchPendingEmails()
@@ -29,10 +28,15 @@ const PendingApprovalList = () => {
 
   useEffect(() => {
     if (pendingEmails.length > 0) {
-      const firstEmail = pendingEmails[0]
-      setEditingEmailId(firstEmail.id)
-      setEmailSubject(firstEmail.subject || '')
-      setEmailBody(firstEmail.body || '')
+      // Initialize email data state with the subject and body of each email
+      const initialData = pendingEmails.reduce((acc, email) => {
+        acc[email.id] = {
+          subject: email.subject || '',
+          body: email.body || ''
+        }
+        return acc
+      }, {} as { [key: number]: { subject: string; body: string } })
+      setEmailData(initialData)
     }
   }, [pendingEmails])
 
@@ -45,23 +49,32 @@ const PendingApprovalList = () => {
     }
   }
 
-  const handleSendNow = async () => {
-    if (editingEmailId === null) return
-
+  const handleSendNow = async (emailId: number) => {
     try {
-      const email = pendingEmails.find(email => email.id === editingEmailId)
+      const email = pendingEmails.find(email => email.id === emailId)
       if (email) {
+        const { subject, body } = emailData[emailId]
         await sendEmailNow(
           email.campaign_email_leads[0]?.recipient_employee_email || '',
-          emailBody,
-          emailSubject,
+          body,
+          subject,
           email.id // Assuming this is the correct argument; adjust if needed
         )
-        console.log(`Email with ID ${editingEmailId} sent successfully`)
+        console.log(`Email with ID ${emailId} sent successfully`)
       }
     } catch (err) {
-      console.error(`Failed to send email with ID ${editingEmailId}:`, err)
+      console.error(`Failed to send email with ID ${emailId}:`, err)
     }
+  }
+
+  const handleInputChange = (emailId: number, field: 'subject' | 'body', value: string) => {
+    setEmailData(prevData => ({
+      ...prevData,
+      [emailId]: {
+        ...prevData[emailId],
+        [field]: value
+      }
+    }))
   }
 
   if (loading) return <Typography>Loading...</Typography>
@@ -104,16 +117,16 @@ const PendingApprovalList = () => {
                     <TextField
                       variant='outlined'
                       label='Subject'
-                      value={emailSubject}
-                      onChange={e => setEmailSubject(e.target.value)}
+                      value={emailData[email.id]?.subject || ''}
+                      onChange={e => handleInputChange(email.id, 'subject', e.target.value)}
                       fullWidth
                       margin='normal'
                     />
                     <TextField
                       variant='outlined'
                       label='Body'
-                      value={emailBody}
-                      onChange={e => setEmailBody(e.target.value)}
+                      value={emailData[email.id]?.body || ''}
+                      onChange={e => handleInputChange(email.id, 'body', e.target.value)}
                       multiline
                       rows={4}
                       fullWidth
@@ -127,7 +140,12 @@ const PendingApprovalList = () => {
                         Smart Schedule
                         <MdOutlineScheduleSend style={{ marginLeft: '8px', fontSize: '20px' }} />
                       </Button>
-                      <Button variant='contained' color='success' style={{ marginLeft: '8px' }} onClick={handleSendNow}>
+                      <Button
+                        variant='contained'
+                        color='success'
+                        style={{ marginLeft: '8px' }}
+                        onClick={() => handleSendNow(email.id)}
+                      >
                         Send Now
                       </Button>
                     </Box>
