@@ -4,12 +4,7 @@ import { FiX } from 'react-icons/fi'
 import { styled, keyframes } from '@mui/system'
 import { makeStyles } from '@mui/styles'
 import { useInbox } from 'src/context/inbox/InboxContext'
-import parse from 'html-react-parser'
-
-type EmailDetailProps = {
-  emails: any[] | null // Now handling an array of emails
-  onClose: () => void
-}
+import DOMPurify from 'dompurify'
 
 const gradientAnimation = keyframes`
   0% { background-position: 0% 50%; }
@@ -35,7 +30,8 @@ const useStyles = makeStyles({
   content: {
     flex: 1,
     overflow: 'auto',
-    padding: '24px'
+    padding: '24px',
+    maxHeight: 'calc(100vh - 120px)' // Adjust based on header/footer size
   },
   messageBox: {
     background: '#EBE4F6',
@@ -64,7 +60,7 @@ const extractSenderName = (fullName: string): string => {
   return fullName.split('<')[0].trim()
 }
 
-const EmailDetails: React.FC<EmailDetailProps> = ({ emails, onClose }) => {
+const EmailDetails: React.FC<{ emails: any[] | null; onClose: () => void }> = ({ emails, onClose }) => {
   const classes = useStyles()
   const { sendEmail } = useInbox()
   const [message, setMessage] = useState('')
@@ -73,6 +69,23 @@ const EmailDetails: React.FC<EmailDetailProps> = ({ emails, onClose }) => {
     if (emails && emails.length > 0 && emails[0].id) {
       sendEmail(message)
     }
+  }
+
+  const renderEmailBody = (email: any) => {
+    const bodyText = email.bodyText
+
+    if (!bodyText) {
+      return (
+        <Typography paragraph color='textSecondary'>
+          No content available.
+        </Typography>
+      )
+    }
+
+    // Sanitize and render HTML content
+    const sanitizedBodyText = DOMPurify.sanitize(bodyText)
+
+    return <Box className={classes.messageBox} dangerouslySetInnerHTML={{ __html: sanitizedBodyText }} />
   }
 
   return (
@@ -87,7 +100,8 @@ const EmailDetails: React.FC<EmailDetailProps> = ({ emails, onClose }) => {
           width: '50%',
           zIndex: 1300,
           display: 'flex',
-          flexDirection: 'column'
+          flexDirection: 'column',
+          overflow: 'hidden'
         }}
       >
         <Header>
@@ -100,55 +114,27 @@ const EmailDetails: React.FC<EmailDetailProps> = ({ emails, onClose }) => {
               {extractSenderEmail(emails?.[0]?.senderName || '')}
             </Typography>
           </Box>
-          <IconButton sx={{ ml: 'auto', color: 'white' }} onClick={onClose}>
+          <IconButton onClick={onClose} color='inherit' sx={{ ml: 'auto' }}>
             <FiX />
           </IconButton>
         </Header>
         <Box className={classes.content}>
-          {emails?.map((email, index) => (
-            <Box key={index} className={classes.messageBox}>
-              <Typography variant='h5' gutterBottom>
-                {email.subject}
-              </Typography>
-              <Typography variant='subtitle1' color='textSecondary' gutterBottom>
-                {email.receivedDateTime}
-              </Typography>
-              <Box>
-                {email.bodyHtml && <div>{parse(email.bodyHtml)}</div>}
-                {email.bodyText && <Typography paragraph>{email.bodyText}</Typography>}
-              </Box>
-
-              {email.attachments && email.attachments.length > 0 && (
-                <Box>
-                  <Typography variant='body2' color='textSecondary'>
-                    Attachments: {email.attachments.length}
-                  </Typography>
-                  <ul>
-                    {email.attachments.map((attachment: { filename: string; mimeType: string }, idx: React.Key) => (
-                      <li key={idx}>
-                        <Typography variant='body2'>
-                          {attachment.filename} ({attachment.mimeType})
-                        </Typography>
-                      </li>
-                    ))}
-                  </ul>
-                </Box>
-              )}
-              <Divider sx={{ my: 2 }} />
-            </Box>
+          <Divider />
+          {emails?.map(email => (
+            <Box key={email.id}>{renderEmailBody(email)}</Box>
           ))}
         </Box>
         <Box className={classes.footer}>
           <TextField
             className={classes.textField}
-            placeholder='Start typing here'
             variant='outlined'
+            placeholder='Type your message'
             multiline
-            rows={3}
+            minRows={2}
             value={message}
             onChange={e => setMessage(e.target.value)}
           />
-          <Button variant='contained' style={{ backgroundColor: '#696CFF', color: '#FFF' }} onClick={handleSendClick}>
+          <Button variant='contained' color='primary' onClick={handleSendClick}>
             Send
           </Button>
         </Box>

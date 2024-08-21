@@ -1,13 +1,14 @@
-import React from 'react';
-import LeadDetails from './leadDetails';
-import LeadGrid from './components/leadGrid';
+import React from 'react'
+import LeadDetails from './leadDetails/[id]'
+import LeadGrid from './components/leadGrid'
+import { LeadsProvider } from 'src/context/leads/LeadsContext'
 
 const Leads: React.FC = () => {
   return (
-    <div>
+    <LeadsProvider>
       <LeadGrid />
-    </div>
-  );
-};
+    </LeadsProvider>
+  )
+}
 
-export default Leads;
+export default Leads

@@ -6,13 +6,11 @@ import InboxContent from './components/inboxContent'
 
 const Inbox: React.FC = () => {
   return (
-    <Card>
-      <Box sx={{ display: 'flex', height: '100vh' }}>
-        <CssBaseline />
-        <InboxProvider>
-          <InboxContent />
-        </InboxProvider>
-      </Box>
+    <Card sx={{ height: '100vh', overflow: 'hidden' }}>
+      <CssBaseline />
+      <InboxProvider>
+        <InboxContent />
+      </InboxProvider>
     </Card>
   )
 }

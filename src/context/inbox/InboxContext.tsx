@@ -69,22 +69,44 @@ const InboxProvider = ({ children }: Props) => {
       setLoading(false)
     }
   }
+
+  const decodeBase64Url = (str: string): string => {
+    try {
+      // Replace Base64 URL encoding characters with Base64 characters
+      const base64 = str.replace(/-/g, '+').replace(/_/g, '/')
+      // Add padding if needed
+      const padding = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4))
+      console.log('decoder : ', decodeURIComponent(escape(window.atob(base64 + padding))))
+      // Decode Base64
+      return decodeURIComponent(escape(window.atob(base64 + padding)))
+    } catch (e) {
+      console.error('Failed to decode Base64 URL string:', e)
+      return str // Return the original string if decoding fails
+    }
+  }
   // Fetch emails for a specific thread
+
   const fetchEmailsForThread = async (threadId: string) => {
     setLoading(true)
     try {
       const response = await getEmailsForThreadApi(threadId)
-      if (Array.isArray(response)) {
-        const emails = response.map((email: any) => ({
-          id: email.id,
-          subject: email.subject,
-          bodyText: email.bodyText,
-          bodyHtml: email.bodyHtml,
-          senderName: email.senderName,
-          receivedDateTime: email.receivedDateTime,
-          attachments: email.attachments || []
-        }))
+      if (response?.messages && Array.isArray(response.messages)) {
+        const emails = response.messages.map((message: any) => {
+          const headers = message.payload.headers
+          const subjectHeader = headers.find((header: any) => header.name === 'Subject')
+          const fromHeader = headers.find((header: any) => header.name === 'From')
+          const dateHeader = headers.find((header: any) => header.name === 'Date')
+
+          return {
+            id: message.id,
+            subject: subjectHeader ? subjectHeader.value : '(No Subject)',
+            bodyText: message.payload.body?.data ? decodeBase64Url(message.payload.body.data) : '(No Content)',
+            senderName: fromHeader ? fromHeader.value : '(No Sender)',
+            receivedDateTime: dateHeader ? new Date(dateHeader.value).toLocaleString() : ''
+          }
+        })
         setEmailData(emails)
+        console.log('Updated emailData:', emails)
       }
     } catch (error) {
       console.error('Error fetching emails for thread:', error)
