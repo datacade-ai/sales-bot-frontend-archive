@@ -54,7 +54,7 @@ const CreateCampaignForm: React.FC = () => {
       productService: 'product',
       approach: 'personalized',
       targetCompanyProductService: 'product',
-      pricePerYearUSD: 0,
+      pricePerYearUSD: 1,
       jobTitles: [],
       painPoints: [],
       keyFeatures: [],
