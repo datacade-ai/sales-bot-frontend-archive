@@ -32,25 +32,25 @@ const LeadGrid: React.FC = () => {
       )
     },
     { field: 'company', headerName: 'Company', flex: 1 },
-    { field: 'Title', headerName: 'Title', flex: 1 },
+    { field: 'headline', headerName: 'Headline', flex: 1 },
     { field: 'lastContact', headerName: 'Last Contact', flex: 1 }
   ]
 
   const rows =
     leads?.map(lead => ({
-      id: lead.id,
-      name: `${lead.lead.firstName} ${lead.lead.lastName}`,
-      company: lead.recipientCompany.companyName,
-      Title: lead.lead.headline,
+      id: lead.leads_id, // Use leads_id as the unique ID
+      name: `${lead.leads_first_name} ${lead.leads_last_name}`,
+      company: lead.recipientCompany_name,
+      headline: lead.leads_headline,
       lastContact: new Date(lead.createdAt).toLocaleString(),
-      photoURL: lead.lead.photoURL,
-      title: lead.lead.title
+      photoURL: lead.leads_photo_url,
+      title: lead.leads_title
     })) || []
 
   return (
     <Box
       sx={{
-        height: 700, // Adjusted height to include space for pagination
+        height: 700,
         width: '100%',
         padding: '20px',
         backgroundColor: '#fff',
@@ -92,11 +92,6 @@ const LeadGrid: React.FC = () => {
             '& .MuiDataGrid-row:hover': {
               backgroundColor: '#F3F3F3'
             },
-            // Comment out custom footer styling to see the default behavior
-            // '& .MuiDataGrid-footerContainer': {
-            //   backgroundColor: '#F6F3FB',
-            //   padding: '16px'
-            // },
             '& .MuiDataGrid-virtualScroller': {
               overflowY: 'auto',
               '&::-webkit-scrollbar': {

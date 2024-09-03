@@ -52,7 +52,7 @@ const CreateCampaignForm: React.FC = () => {
       purpose: '',
       productServiceName: '',
       productService: 'product',
-      approach: 'personalized',
+      approach: 'direct', //hardcode change to direct
       targetCompanyProductService: 'product',
       pricePerYearUSD: 1,
       jobTitles: [],

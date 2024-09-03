@@ -1,7 +1,5 @@
 import { getRequest } from '../axiosWrapper'
 
-// Interface definitions based on the API response
-
 export interface LeadEmploymentHistoryItem {
   id: string
   _id: string
@@ -19,84 +17,77 @@ export interface LeadEmploymentHistoryItem {
   description: string | null
   grade_level: string | null
   raw_address: string | null
-  organization_id: string
+  organization_id: string | null
   organization_name: string
 }
 
-export interface LeadEmploymentHistory {
-  id: number
-  createdAt: string
-  updatedAt: string
-  createdBy: number | null
-  updatedBy: number | null
-  isDeleted: boolean
-  history: LeadEmploymentHistoryItem[]
-}
-
 export interface Lead {
-  recipientCompany: any
-  lead: any
-  id: number
-  createdAt: string
-  updatedAt: string
-  createdBy: number | null
-  updatedBy: number | null
-  isDeleted: boolean
-  referenceId: string
-  firstName: string
-  lastName: string
-  linkedinURL: string
+  first_name: string
+  last_name: string
+  linkedin_url: string
   title: string
-  photoURL: string
-  twitterURL: string | null
-  githubURL: string | null
-  facebookURL: string | null
+  photo_url: string
+  twitter_url: string | null
+  github_url: string | null
+  facebook_url: string | null
   headline: string
   email: string
-  state: string
-  city: string
+  state: string | null
+  city: string | null
   country: string
-  phoneNumbers: string[]
-  leadEducationHistory: any | null // Update this type if you have more details
-  leadEmploymentHistory: LeadEmploymentHistory
+  phone_numbers: string[]
+  leadEducationHistory_education: any | null
+  leadEmploymentHistory_employment: LeadEmploymentHistoryItem[]
 }
 
 export interface RecipientCompany {
-  id: number
-  createdAt: string
-  updatedAt: string
-  createdBy: number | null
-  updatedBy: number | null
-  isDeleted: boolean
-  referenceId: string
-  companyName: string
+  name: string
   website: string
-  linkedinURL: string
-  facebookURL: string
-  twitterURL: string
-  phoneNumbers: string[]
-  logoURL: string
-  primaryDomain: string
+  linkedin_url: string
+  facebook_url: string | null
+  twitter_url: string | null
+  phone_numbers: string[]
+  logo_url: string
+  primary_domain: string
 }
 
 export interface LeadResponse {
-  id: number
-  createdAt: string
-  updatedAt: string
-  createdBy: number | null
-  updatedBy: number | null
-  isDeleted: boolean
-  lead: Lead
-  recipientCompany: RecipientCompany
+  createdAt: string | number | Date
+  leads_id: number
+  leads_first_name: string
+  leads_last_name: string
+  leads_linkedin_url: string
+  leads_title: string
+  leads_photo_url: string
+  leads_twitter_url: string | null
+  leads_github_url: string | null
+  leads_facebook_url: string | null
+  leads_headline: string
+  leads_email: string
+  leads_state: string | null
+  leads_city: string | null
+  leads_country: string
+  leads_phone_numbers: string[]
+  recipientCompany_name: string
+  recipientCompany_website: string
+  recipientCompany_linkedin_url: string
+  recipientCompany_facebook_url: string | null
+  recipientCompany_twitter_url: string | null
+  recipientCompany_phone_numbers: string[]
+  recipientCompany_logo_url: string
+  recipientCompany_primary_domain: string
+  leadEducationHistory_education: any | null
+  leadEmploymentHistory_employment: LeadEmploymentHistoryItem[]
+  campaign_id: number
+  talkingPoints: any | null
 }
 
-// Service function to get leads data
 export const getLeads = async (): Promise<LeadResponse[]> => {
   try {
     const response = await getRequest('/leads')
     return response as LeadResponse[]
   } catch (error) {
     console.error('Error getting leads:', error)
-    throw error // Rethrow error to be handled by the calling function
+    throw error
   }
 }

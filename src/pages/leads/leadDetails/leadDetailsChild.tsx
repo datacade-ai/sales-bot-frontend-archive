@@ -1,19 +1,5 @@
 import React, { useState } from 'react'
-import {
-  Box,
-  Typography,
-  Avatar,
-  Button,
-  Link,
-  IconButton,
-  Tooltip,
-  Divider,
-  Card,
-  MenuItem,
-  Select,
-  FormControl,
-  Grid
-} from '@mui/material'
+import { Box, Typography, Avatar, Link, IconButton, Tooltip, Divider, Card, Grid } from '@mui/material'
 import { styled } from '@mui/material/styles'
 import TimelineDot from '@mui/lab/TimelineDot'
 import TimelineItem from '@mui/lab/TimelineItem'
@@ -21,9 +7,8 @@ import TimelineContent from '@mui/lab/TimelineContent'
 import TimelineSeparator from '@mui/lab/TimelineSeparator'
 import TimelineConnector from '@mui/lab/TimelineConnector'
 import MuiTimeline, { TimelineProps } from '@mui/lab/Timeline'
-import { MdEmail, MdPhone, MdLanguage, MdLocationOn, MdCalendarToday } from 'react-icons/md'
+import { MdEmail, MdPhone, MdLanguage, MdCalendarToday } from 'react-icons/md'
 import { FaLinkedin } from 'react-icons/fa'
-import { BiRocket } from 'react-icons/bi'
 import { IoIosMail } from 'react-icons/io'
 import { useRouter } from 'next/router'
 import { useLeads } from 'src/context/leads/LeadsContext'
@@ -52,23 +37,15 @@ const Timeline = styled(MuiTimeline)<TimelineProps>({
 })
 
 const LeadDetailsChild: React.FC = () => {
-  const [expanded, setExpanded] = useState<{ [key: number]: boolean }>({
-    0: false,
-    1: false,
-    2: false
-  })
-  const [hovered, setHovered] = useState<{ [key: number]: boolean }>({
-    0: false,
-    1: false,
-    2: false
-  })
+  const [expanded, setExpanded] = useState<{ [key: number]: boolean }>({})
+  const [hovered, setHovered] = useState<{ [key: number]: boolean }>({})
 
   const router = useRouter()
   const { leads } = useLeads()
   const { id } = router.query
 
   // Find the lead data based on the ID from the URL
-  const lead = leads?.find(lead => lead.id === Number(id))
+  const lead = leads?.find(lead => lead.leads_id === Number(id))
 
   const handleExpandClick = (index: number) => {
     setExpanded(prevExpanded => ({
@@ -100,59 +77,41 @@ const LeadDetailsChild: React.FC = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           <Avatar
-            src={lead.lead.photoURL || '/path-to-image/profile.png'}
-            alt={lead.lead.firstName}
+            src={lead.leads_photo_url || '/path-to-image/profile.png'}
+            alt={lead.leads_first_name}
             sx={{ width: 60, height: 60, marginRight: 2 }}
           />
           <Box sx={{ display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               <Typography variant='h5' component='h2' sx={{ marginRight: 2 }}>
-                {`${lead.lead.firstName} ${lead.lead.lastName}`}
+                {`${lead.leads_first_name} ${lead.leads_last_name}`}
               </Typography>
               <Typography
                 variant='body2'
                 color='#6F42C1'
                 sx={{ backgroundColor: '#F6F3FB', padding: '5px 10px', borderRadius: 2 }}
               >
-                {lead.lead.headline || 'Not Engaged'}
+                {lead.leads_headline || 'Not Engaged'}
               </Typography>
             </Box>
             <Typography variant='body2' color='textSecondary'>
-              {lead.lead.title} at {lead.recipientCompany.companyName}
+              {lead.leads_title} at {lead.recipientCompany_name}
             </Typography>
           </Box>
         </Box>
-        {/* <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Button
-            variant='outlined'
-            style={{
-              backgroundColor: 'white',
-              color: 'black',
-              borderRadius: '40px',
-              height: '50px',
-              display: 'flex',
-              alignItems: 'center',
-              marginRight: '16px'
-            }}
-          >
-            <BiRocket style={{ fontSize: '20px', marginRight: '10px', color: '#825AC9' }} />
-            Campaign Name
-          </Button>
-          <Typography sx={{ display: 'flex', alignItems: 'center' }}>+2 More</Typography>
-        </Box> */}
       </Box>
       <Divider sx={{ margin: '30px' }} />
       <Box sx={{ padding: 3, backgroundColor: '#F6F3FB', borderRadius: 2, marginBottom: '30px' }}>
         <Box sx={{ display: 'flex', gap: 3 }}>
-          <Link href={`mailto:${lead.lead.email}`} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link href={`mailto:${lead.leads_email}`} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
             <Tooltip title='Email'>
               <IconButton>
                 <MdEmail />
               </IconButton>
             </Tooltip>
-            {lead.lead.email}
+            {lead.leads_email}
           </Link>
-          {lead.lead.phoneNumbers?.map((phone, index) => (
+          {lead.leads_phone_numbers?.map((phone, index) => (
             <Link key={index} href={`tel:${phone}`} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
               <Tooltip title='Phone'>
                 <IconButton>
@@ -162,15 +121,15 @@ const LeadDetailsChild: React.FC = () => {
               {phone}
             </Link>
           ))}
-          <Link href={lead.recipientCompany.website} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link href={lead.recipientCompany_website} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
             <Tooltip title='Website'>
               <IconButton>
                 <MdLanguage />
               </IconButton>
             </Tooltip>
-            {lead.recipientCompany.website}
+            {lead.recipientCompany_website}
           </Link>
-          <Link href={lead.lead.linkedinURL} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link href={lead.leads_linkedin_url} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
             <Tooltip title='LinkedIn'>
               <IconButton>
                 <FaLinkedin />
@@ -193,12 +152,12 @@ const LeadDetailsChild: React.FC = () => {
                 <Typography variant='body2'>
                   <strong>Name</strong>
                 </Typography>
-                <Typography variant='body2'>{lead.recipientCompany.companyName}</Typography>
+                <Typography variant='body2'>{lead.recipientCompany_name}</Typography>
                 <Box sx={{ marginTop: 2 }}>
                   <Typography variant='body2'>
                     <strong>LinkedIn</strong>
                   </Typography>
-                  <Typography variant='body2'>{lead.recipientCompany.linkedinURL}</Typography>
+                  <Typography variant='body2'>{lead.recipientCompany_linkedin_url}</Typography>
                 </Box>
               </Box>
 
@@ -208,7 +167,7 @@ const LeadDetailsChild: React.FC = () => {
                   <Typography variant='body2'>
                     <strong>Website</strong>
                   </Typography>
-                  <Typography variant='body2'>{lead.recipientCompany.website}</Typography>
+                  <Typography variant='body2'>{lead.recipientCompany_website}</Typography>
                 </Box>
                 <Box>
                   <Typography variant='body2'>
@@ -274,22 +233,14 @@ const LeadDetailsChild: React.FC = () => {
           <Box sx={{ paddingY: 4 }}>
             <Typography variant='h6'>Experience</Typography>
             <Timeline>
-              {lead.lead.leadEmploymentHistory.history.map((job, index) => (
+              {lead.leadEmploymentHistory_employment.map((job, index) => (
                 <TimelineItem key={index}>
                   <TimelineSeparator>
-                    <TimelineDot sx={{ color: 'Primary' }} />
-                    {index < lead.lead.leadEmploymentHistory.history.length - 1 && <TimelineConnector />}
+                    <TimelineDot sx={{ color: 'primary' }} />
+                    {index < lead.leadEmploymentHistory_employment.length - 1 && <TimelineConnector />}
                   </TimelineSeparator>
                   <TimelineContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      {/* <Avatar
-                        src={
-                          job.organization_id && lead.recipientCompany.logoURL
-                            ? lead.recipientCompany.logoURL
-                            : '/path-to-image/company-logo.png'
-                        }
-                        sx={{ width: 48, height: 48 }}
-                      /> */}
                       <Box>
                         <Typography variant='body1'>{job.title}</Typography>
                         <Typography variant='body2'>{job.organization_name}</Typography>
@@ -300,10 +251,6 @@ const LeadDetailsChild: React.FC = () => {
                             {job.end_date ? new Date(job.end_date).toLocaleDateString() : 'Present'}
                           </Typography>
                         </Box>
-                        {/* <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', color: 'textSecondary' }}>
-                          <MdLocationOn />
-                          <Typography variant='body2'>Location</Typography>
-                        </Box> */}
                       </Box>
                     </Box>
                   </TimelineContent>
@@ -320,7 +267,7 @@ const LeadDetailsChild: React.FC = () => {
 
           <Timeline>
             {/* Timeline items from email history or other data */}
-            {lead.lead.leadEmploymentHistory.history.map((job, index) => (
+            {lead.leadEmploymentHistory_employment.map((job, index) => (
               <TimelineItem
                 key={index}
                 onMouseEnter={() => handleMouseEnter(index)}
