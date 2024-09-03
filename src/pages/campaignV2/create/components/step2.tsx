@@ -16,17 +16,17 @@ import { motion, AnimatePresence } from 'framer-motion'
 // Define the types for the data structures used
 interface Feature {
   feature: string
-  persona: string
+  personas: string[]
 }
 
 interface PainPoint {
   point: string
-  persona: string
+  personas: string[]
 }
 
 interface ProofPoint {
   proof: string
-  persona: string
+  personas: string[]
 }
 
 interface Persona {
@@ -55,13 +55,13 @@ interface Step2Props {
 
 const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
   const [keyFeatures, setKeyFeatures] = useState<Feature[]>(
-    campaignData.campaignDetails.keyFeatures || [{ feature: '', persona: '' }]
+    campaignData.campaignDetails.keyFeatures || [{ feature: '', personas: [] }]
   )
   const [painPoints, setPainPoints] = useState<PainPoint[]>(
-    campaignData.campaignDetails.painPoints || [{ point: '', persona: '' }]
+    campaignData.campaignDetails.painPoints || [{ point: '', personas: [] }]
   )
   const [proofPoints, setProofPoints] = useState<ProofPoint[]>(
-    campaignData.campaignDetails.proofPoints || [{ proof: '', persona: '' }]
+    campaignData.campaignDetails.proofPoints || [{ proof: '', personas: [] }]
   )
 
   const personaOptions = campaignData.campaignDetails.personas.map(persona => persona.title)
@@ -70,17 +70,17 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
   useEffect(() => {
     onUpdate({
       campaignDetails: {
-        ...campaignData.campaignDetails, // Ensure we spread the existing campaignDetails
-        keyFeatures: keyFeatures.map(item => ({ feature: item.feature, persona: item.persona })),
-        painPoints: painPoints.map(item => ({ point: item.point, persona: item.persona })),
-        proofPoints: proofPoints.map(item => ({ proof: item.proof, persona: item.persona }))
+        ...campaignData.campaignDetails,
+        keyFeatures: keyFeatures.map(item => ({ feature: item.feature, personas: item.personas })),
+        painPoints: painPoints.map(item => ({ point: item.point, personas: item.personas })),
+        proofPoints: proofPoints.map(item => ({ proof: item.proof, personas: item.personas }))
       }
     })
   }, [keyFeatures, painPoints, proofPoints])
 
   // Handler functions for adding, removing, and updating fields
   const handleAddField = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, state: T[]) => {
-    setter([...state, { feature: '', persona: '' } as unknown as T])
+    setter([...state, { feature: '', personas: [] } as unknown as T])
   }
 
   const handleRemoveField = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, state: T[], index: number) => {
@@ -94,7 +94,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
     state: T[],
     index: number,
     field: keyof T,
-    value: string
+    value: any
   ) => {
     const newState = [...state]
     newState[index] = { ...newState[index], [field]: value } as T
@@ -102,14 +102,14 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
   }
 
   const sectionTitleStyle = {
-    color: '#825AC9', // Primary color
+    color: '#825AC9',
     fontWeight: 600,
     marginBottom: '1rem',
     fontSize: '1.2rem'
   }
 
   const iconStyle = {
-    fontSize: '1.2rem' // Smaller icon size
+    fontSize: '1.2rem'
   }
 
   return (
@@ -160,7 +160,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
               style={{ overflow: 'hidden' }}
             >
               <Grid container spacing={2} alignItems='center' sx={{ mb: 2 }}>
-                <Grid item xs={9}>
+                <Grid item xs={6}>
                   <TextField
                     fullWidth
                     label={`Key Feature ${index + 1}`}
@@ -169,12 +169,14 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     onChange={e => handleFieldChange(setKeyFeatures, keyFeatures, index, 'feature', e.target.value)}
                   />
                 </Grid>
-                <Grid item xs={2}>
+                <Grid item xs={5}>
                   <FormControl fullWidth>
                     <InputLabel>Persona</InputLabel>
                     <Select
-                      value={item.persona}
-                      onChange={e => handleFieldChange(setKeyFeatures, keyFeatures, index, 'persona', e.target.value)}
+                      multiple
+                      value={item.personas}
+                      onChange={e => handleFieldChange(setKeyFeatures, keyFeatures, index, 'personas', e.target.value)}
+                      renderValue={selected => (selected as string[]).join(', ')}
                     >
                       {personaOptions.map((option, i) => (
                         <MenuItem key={i} value={option}>
@@ -216,7 +218,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
               style={{ overflow: 'hidden' }}
             >
               <Grid container spacing={2} alignItems='center' sx={{ mb: 2 }}>
-                <Grid item xs={9}>
+                <Grid item xs={6}>
                   <TextField
                     fullWidth
                     label={`Pain Point ${index + 1}`}
@@ -225,12 +227,14 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     onChange={e => handleFieldChange(setPainPoints, painPoints, index, 'point', e.target.value)}
                   />
                 </Grid>
-                <Grid item xs={2}>
+                <Grid item xs={5}>
                   <FormControl fullWidth>
                     <InputLabel>Persona</InputLabel>
                     <Select
-                      value={item.persona}
-                      onChange={e => handleFieldChange(setPainPoints, painPoints, index, 'persona', e.target.value)}
+                      multiple
+                      value={item.personas}
+                      onChange={e => handleFieldChange(setPainPoints, painPoints, index, 'personas', e.target.value)}
+                      renderValue={selected => (selected as string[]).join(', ')}
                     >
                       {personaOptions.map((option, i) => (
                         <MenuItem key={i} value={option}>
@@ -272,7 +276,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
               style={{ overflow: 'hidden' }}
             >
               <Grid container spacing={2} alignItems='center' sx={{ mb: 2 }}>
-                <Grid item xs={9}>
+                <Grid item xs={6}>
                   <TextField
                     fullWidth
                     label={`Proof Point ${index + 1}`}
@@ -281,12 +285,14 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     onChange={e => handleFieldChange(setProofPoints, proofPoints, index, 'proof', e.target.value)}
                   />
                 </Grid>
-                <Grid item xs={2}>
+                <Grid item xs={5}>
                   <FormControl fullWidth>
                     <InputLabel>Persona</InputLabel>
                     <Select
-                      value={item.persona}
-                      onChange={e => handleFieldChange(setProofPoints, proofPoints, index, 'persona', e.target.value)}
+                      multiple
+                      value={item.personas}
+                      onChange={e => handleFieldChange(setProofPoints, proofPoints, index, 'personas', e.target.value)}
+                      renderValue={selected => (selected as string[]).join(', ')}
                     >
                       {personaOptions.map((option, i) => (
                         <MenuItem key={i} value={option}>

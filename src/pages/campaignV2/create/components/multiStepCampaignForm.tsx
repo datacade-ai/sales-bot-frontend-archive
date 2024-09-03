@@ -52,7 +52,7 @@ const CreateCampaignForm: React.FC = () => {
       purpose: '',
       productServiceName: '',
       productService: 'product',
-      approach: 'direct', //hardcode change to direct
+      approach: 'direct',
       targetCompanyProductService: 'product',
       pricePerYearUSD: 1,
       jobTitles: [],
@@ -104,21 +104,20 @@ const CreateCampaignForm: React.FC = () => {
   const transformToRequiredPayload = (data: any) => {
     const personas = data.campaignDetails.personas.map((persona: any, index: number) => ({
       name: persona.title,
-      jobTitles: [], // Always empty array as required
+      jobTitles: [],
       function: persona.jobFunction,
       seniority: persona.seniority,
       painPointsMapping: data.campaignDetails.painPoints
-        .map((painPoint: any, i: number) => (painPoint.persona === persona.title ? i : -1))
+        .map((painPoint: any, i: number) => (painPoint.personas.includes(persona.title) ? i : -1))
         .filter((i: number) => i !== -1),
       keyFeaturesMapping: data.campaignDetails.keyFeatures
-        .map((keyFeature: any, i: number) => (keyFeature.persona === persona.title ? i : -1))
+        .map((keyFeature: any, i: number) => (keyFeature.personas.includes(persona.title) ? i : -1))
         .filter((i: number) => i !== -1),
       proofPointsMapping: data.campaignDetails.proofPoints
-        .map((proofPoint: any, i: number) => (proofPoint.persona === persona.title ? i : -1))
+        .map((proofPoint: any, i: number) => (proofPoint.personas.includes(persona.title) ? i : -1))
         .filter((i: number) => i !== -1)
     }))
 
-    // Convert selectedTimeRange to _allowSendingFrom and _allowSendingTo
     const timeRangeMap: { [key: string]: { from: string; to: string } } = {
       '8am-11am': { from: '08:00:00', to: '11:00:00' },
       '11am-2pm': { from: '11:00:00', to: '14:00:00' },
@@ -138,7 +137,7 @@ const CreateCampaignForm: React.FC = () => {
       approach: data.campaignDetails.approach,
       targetCompanyProductService: data.campaignDetails.targetCompanyProductService,
       pricePerYearUSD: data.campaignDetails.pricePerYearUSD,
-      jobTitles: [], // Always empty array as required
+      jobTitles: [],
       painPoints: data.campaignDetails.painPoints.map((p: any) => p.point),
       keyFeatures: data.campaignDetails.keyFeatures.map((kf: any) => kf.feature),
       proofPoints: data.campaignDetails.proofPoints.map((pp: any) => pp.proof)
@@ -188,10 +187,8 @@ const CreateCampaignForm: React.FC = () => {
       const transformedPayload = transformToRequiredPayload(campaignData)
       const response = await createCampaign(transformedPayload)
       if (response.success) {
-        // Handle successful creation, e.g., redirecting to another page
         console.log('Campaign created successfully')
       } else {
-        // Handle failure
         console.error('Failed to create campaign')
       }
     } catch (error) {
