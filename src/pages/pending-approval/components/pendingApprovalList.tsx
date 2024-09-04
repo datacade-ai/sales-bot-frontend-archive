@@ -15,20 +15,55 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle
+  DialogTitle,
+  List,
+  ListItem,
+  ListItemText
 } from '@mui/material'
 import { MdOutlineScheduleSend } from 'react-icons/md'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
-
+import { PendingEmail } from 'src/services/pending-approval/pendingApproval.service'
+import { EditorState, convertToRaw, ContentState } from 'draft-js'
+import draftToHtml from 'draftjs-to-html'
 import dynamic from 'next/dynamic'
+import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
 
-const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
-import 'react-quill/dist/quill.snow.css' // Import Quill CSS
-const PendingApprovalList = () => {
-  const { pendingEmails, loading, error, scheduleEmail, fetchPendingEmails, sendEmailNow } =
+// Dynamically import the React Draft Wysiwyg editor to avoid SSR issues
+const ReactDraftWysiwyg = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), {
+  ssr: false
+})
+
+// Utility to convert Draft.js content to HTML
+const convertDraftToHtml = (editorState: EditorState): string => {
+  const rawContentState = convertToRaw(editorState.getCurrentContent())
+  return draftToHtml(rawContentState)
+}
+
+// Utility to convert HTML to Draft.js EditorState (conditionally import `html-to-draftjs`)
+const htmlToEditorState = async (html: string): Promise<EditorState> => {
+  if (typeof window === 'undefined') {
+    return EditorState.createEmpty()
+  }
+
+  const { default: htmlToDraft } = await import('html-to-draftjs')
+  const contentBlock = htmlToDraft(html)
+
+  if (contentBlock) {
+    const contentState = ContentState.createFromBlockArray(contentBlock.contentBlocks)
+    return EditorState.createWithContent(contentState)
+  }
+
+  return EditorState.createEmpty()
+}
+
+const PendingApprovalList: React.FC = () => {
+  const { pendingEmails, loading, error, scheduleEmail, fetchPendingEmails, sendEmailNow, updateEmailContent } =
     useContext(PendingApprovalContext)
 
-  const [emailData, setEmailData] = useState<{ [key: number]: { subject: string; body: string } }>({})
+  const [emailData, setEmailData] = useState<{
+    [key: number]: { subject: string; body: EditorState; isEdited: boolean }
+  }>({})
+  const [initialEmailData, setInitialEmailData] = useState<{ [key: number]: { subject: string; body: string } }>({})
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedEmailId, setSelectedEmailId] = useState<number | null>(null)
 
@@ -37,21 +72,37 @@ const PendingApprovalList = () => {
   }, [])
 
   useEffect(() => {
-    if (pendingEmails.length > 0) {
-      const initialData = pendingEmails.reduce((acc, email) => {
-        acc[email.id] = {
+    const initializeEmailData = async () => {
+      const initialData: typeof emailData = {}
+      const initialDataWithoutIsEdited: typeof initialEmailData = {}
+
+      for (const email of pendingEmails) {
+        const editorState = await htmlToEditorState(email.body || '')
+        initialData[email.id] = {
           subject: email.subject || '',
-          body: email.body ? email.body.replace(/\n/g, '<br />') : '' // Convert \n to <br />
+          body: editorState,
+          isEdited: false
         }
-        return acc
-      }, {} as { [key: number]: { subject: string; body: string } })
+        initialDataWithoutIsEdited[email.id] = {
+          subject: email.subject || '',
+          body: email.body || ''
+        }
+      }
+
       setEmailData(initialData)
+      setInitialEmailData(initialDataWithoutIsEdited)
+    }
+
+    if (pendingEmails.length > 0) {
+      initializeEmailData()
     }
   }, [pendingEmails])
 
   const handleSmartSchedule = async (emailId: number) => {
     try {
-      await scheduleEmail(emailId)
+      const { subject, body, isEdited } = emailData[emailId]
+      const htmlBody = convertDraftToHtml(body)
+      await scheduleEmail(emailId, htmlBody, subject, isEdited)
       console.log(`Email with ID ${emailId} scheduled successfully`)
     } catch (err) {
       console.error(`Failed to schedule email with ID ${emailId}:`, err)
@@ -64,13 +115,8 @@ const PendingApprovalList = () => {
         const email = pendingEmails.find(email => email.id === selectedEmailId)
         if (email) {
           const { subject, body } = emailData[selectedEmailId]
-          const formattedBody = body.replace(/<br\s*\/?>/g, '\n') // Convert <br /> back to \n
-          await sendEmailNow(
-            email.campaign_email_leads[0]?.recipient_employee_email || '',
-            formattedBody,
-            subject,
-            email.id
-          )
+          const htmlBody = convertDraftToHtml(body)
+          await sendEmailNow(email.lead.email, htmlBody, subject, email.id)
           console.log(`Email with ID ${selectedEmailId} sent successfully`)
         }
       } catch (err) {
@@ -92,14 +138,33 @@ const PendingApprovalList = () => {
     setSelectedEmailId(null)
   }
 
-  const handleInputChange = (emailId: number, field: 'subject' | 'body', value: string) => {
+  const handleInputChange = (emailId: number, field: 'subject', value: string) => {
     setEmailData(prevData => ({
       ...prevData,
       [emailId]: {
         ...prevData[emailId],
-        [field]: value
+        [field]: value,
+        isEdited: value !== initialEmailData[emailId][field]
       }
     }))
+  }
+
+  const handleEditorChange = (emailId: number, editorState: EditorState) => {
+    const html = convertDraftToHtml(editorState)
+    setEmailData(prevData => ({
+      ...prevData,
+      [emailId]: {
+        ...prevData[emailId],
+        body: editorState,
+        isEdited: html !== initialEmailData[emailId].body
+      }
+    }))
+  }
+
+  const handleUpdateEmail = async (emailId: number) => {
+    const { subject, body } = emailData[emailId]
+    const htmlBody = convertDraftToHtml(body)
+    await updateEmailContent(emailId, htmlBody, subject)
   }
 
   if (loading) return <Typography>Loading...</Typography>
@@ -109,111 +174,122 @@ const PendingApprovalList = () => {
   return (
     <Box p={3}>
       <Typography variant='h4' gutterBottom>
-        Pending Approvals
+        Pending Approvals ({pendingEmails.length})
       </Typography>
-      <Typography variant='h5' gutterBottom>
-        {pendingEmails.length}
-      </Typography>
-      {pendingEmails.map(email => {
-        const lead = email.campaign_email_leads[0]
-        return (
-          <Card key={email.id} style={{ marginBottom: 20, padding: '16px' }}>
-            <CardContent>
-              <Grid container spacing={3}>
-                <Grid item xs={8}>
-                  <Box display='flex' flexDirection='column'>
-                    <Box display='flex' justifyContent='space-between' alignItems='center'>
-                      <Typography variant='subtitle1' gutterBottom>
-                        To:
-                        <Chip
-                          avatar={
-                            <Avatar
-                              src={lead?.photoURL || 'default-avatar-url'}
-                              alt={lead?.recipient_employee_name || 'No Image'}
-                            />
-                          }
-                          label={lead?.recipient_employee_email || 'No Email'}
-                          style={{ fontSize: '12px', backgroundColor: '#eae7ed', color: '#515966', marginLeft: '10px' }}
-                        />
+      {pendingEmails.map((email: PendingEmail) => (
+        <Card key={email.id} style={{ marginBottom: 20, padding: '16px' }}>
+          <CardContent>
+            <Grid container spacing={3}>
+              <Grid item xs={8}>
+                <Box display='flex' flexDirection='column'>
+                  <Box display='flex' justifyContent='space-between' alignItems='center'>
+                    <Typography variant='subtitle1' gutterBottom>
+                      To:
+                      <Chip
+                        avatar={
+                          <Avatar
+                            src={email.lead.photoURL || '/default-avatar.png'}
+                            alt={`${email.lead.firstName} ${email.lead.lastName}`}
+                          />
+                        }
+                        label={email.lead.email}
+                        style={{
+                          fontSize: '12px',
+                          backgroundColor: '#eae7ed',
+                          color: '#515966',
+                          marginLeft: '10px'
+                        }}
+                      />
+                    </Typography>
+                  </Box>
+                  <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef' }} />
+                  <TextField
+                    variant='outlined'
+                    label='Subject'
+                    value={emailData[email.id]?.subject || ''}
+                    onChange={e => handleInputChange(email.id, 'subject', e.target.value)}
+                    fullWidth
+                    margin='normal'
+                  />
+                  {emailData[email.id]?.body && (
+                    <ReactDraftWysiwyg
+                      editorState={emailData[email.id].body}
+                      onEditorStateChange={(editorState: EditorState) => handleEditorChange(email.id, editorState)}
+                      toolbarClassName='toolbarClassName'
+                      wrapperClassName='wrapperClassName'
+                      editorClassName='editorClassName'
+                    />
+                  )}
+                  <Box display='flex' justifyContent='flex-start' mt={2}>
+                    <Button variant='contained' color='primary' onClick={() => handleSmartSchedule(email.id)}>
+                      Smart Schedule
+                      <MdOutlineScheduleSend style={{ marginLeft: '8px', fontSize: '20px' }} />
+                    </Button>
+                    <Button
+                      variant='contained'
+                      color='success'
+                      style={{ marginLeft: '8px' }}
+                      onClick={() => handleOpenDialog(email.id)}
+                    >
+                      Send Now
+                    </Button>
+                  </Box>
+                </Box>
+              </Grid>
+              <Grid item xs={4}>
+                <Paper
+                  elevation={3}
+                  style={{
+                    padding: '16px',
+                    borderRadius: '8px',
+                    background: '#f9f6fd',
+                    border: '1px solid #e8deef',
+                    marginTop: '35px'
+                  }}
+                >
+                  <Box display='flex' alignItems='center' mb={2}>
+                    <Avatar
+                      alt={`${email.lead.firstName} ${email.lead.lastName}`}
+                      src={email.lead.photoURL || '/default-avatar.png'}
+                      style={{ marginRight: '16px', width: '60px', height: '60px' }}
+                    />
+                    <Box>
+                      <Typography variant='h6' gutterBottom>
+                        {`${email.lead.firstName} ${email.lead.lastName}`}
                       </Typography>
-                    </Box>
-                    <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef' }} />
-                    <TextField
-                      variant='outlined'
-                      label='Subject'
-                      value={emailData[email.id]?.subject || ''}
-                      onChange={e => handleInputChange(email.id, 'subject', e.target.value)}
-                      fullWidth
-                      margin='normal'
-                    />
-                    <ReactQuill
-                      theme='snow'
-                      value={emailData[email.id]?.body || ''}
-                      onChange={value => handleInputChange(email.id, 'body', value)}
-                      style={{ marginTop: '16px', marginBottom: '16px' }}
-                    />
-                    <Box display='flex' justifyContent='flex-start' mt={2}>
-                      <Button variant='outlined' color='secondary' style={{ marginRight: '8px' }}>
-                        Rewrite
-                      </Button>
-                      <Button variant='contained' color='primary' onClick={() => handleSmartSchedule(email.id)}>
-                        Smart Schedule
-                        <MdOutlineScheduleSend style={{ marginLeft: '8px', fontSize: '20px' }} />
-                      </Button>
-                      <Button
-                        variant='contained'
-                        color='success'
-                        style={{ marginLeft: '8px' }}
-                        onClick={() => handleOpenDialog(email.id)}
-                      >
-                        Send Now
-                      </Button>
+                      <Typography variant='subtitle1' gutterBottom>
+                        {email.lead.title}
+                      </Typography>
                     </Box>
                   </Box>
-                </Grid>
-
-                <Grid item xs={4}>
-                  {lead && (
-                    <Paper
-                      elevation={3}
-                      style={{
-                        padding: '16px',
-                        borderRadius: '8px',
-                        background: '#f9f6fd',
-                        border: '1px solid #e8deef',
-                        marginTop: '35px'
-                      }}
-                    >
-                      <Box display='flex' alignItems='center' mb={2}>
-                        <Avatar
-                          alt={lead.recipient_employee_name || 'No Name'}
-                          src={lead.photoURL || 'default-avatar-url'}
-                          style={{ marginRight: '16px', width: '60px', height: '60px' }}
-                        />
-                        <Box>
-                          <Typography variant='h6' gutterBottom>
-                            {lead.recipient_employee_name || 'No Name'}
-                          </Typography>
-                          <Typography variant='subtitle1' gutterBottom>
-                            {lead.recipient_employee_title || 'No Title'}
-                          </Typography>
-                        </Box>
-                      </Box>
-                      <Divider style={{ margin: '16px 0', backgroundColor: '#e8deef' }} />
-                      <Typography variant='body1'>Company: {lead.recipient_organization || 'No Company'}</Typography>
-                      <Typography variant='body1'>
-                        Location: {lead.recipient_employee_location || 'No Location'}
-                      </Typography>
-                    </Paper>
+                  <Divider style={{ margin: '16px 0', backgroundColor: '#e8deef' }} />
+                  <Typography variant='body1'>Company: {email.recipientCompany.name}</Typography>
+                  <Typography variant='body1'>
+                    Location:{' '}
+                    {`${email.lead.city || ''} ${email.lead.state || ''} ${email.lead.country || ''}`.trim() || 'N/A'}
+                  </Typography>
+                  {email.talkingPoints && email.talkingPoints.length > 0 && (
+                    <>
+                      <List>
+                        {email.talkingPoints.map((point, index) => (
+                          <ListItem key={index} disablePadding>
+                            <ListItemText
+                              primary={point.heading}
+                              secondary={point.body}
+                              primaryTypographyProps={{ variant: 'subtitle2', color: 'primary' }}
+                              secondaryTypographyProps={{ variant: 'body2' }}
+                            />
+                          </ListItem>
+                        ))}
+                      </List>
+                    </>
                   )}
-                </Grid>
+                </Paper>
               </Grid>
-            </CardContent>
-          </Card>
-        )
-      })}
-
-      {/* Confirm Send Dialog */}
+            </Grid>
+          </CardContent>
+        </Card>
+      ))}
       <Dialog
         open={dialogOpen}
         onClose={handleCloseDialog}
