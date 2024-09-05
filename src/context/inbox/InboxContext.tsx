@@ -8,24 +8,26 @@ interface InboxValuesType {
   setLoading: (loading: boolean) => void
   fetchEmailThreads: () => Promise<void>
   fetchEmailsForThread: (threadId: string) => Promise<void>
-  sendEmail: (message: string) => Promise<void>
+  sendEmail: (params: { message: string; threadId: string }) => Promise<void>
 }
 
 interface InboxThreadType {
-  id: number
-  threadId: string
-  sentTo: string
   createdAt: string
+  threadId: string
+  subject: string
+  firstName: string
+  lastName: string
+  photoURL: string
+  email: string
 }
 
 interface InboxEmailType {
-  id: number
+  id: string
   subject: string
   bodyText: string
-  bodyHtml?: string
   senderName: string
   receivedDateTime: string
-  attachments?: Array<{ mimeType: string; filename: string }>
+  // Add other properties as needed
 }
 
 const defaultProvider: InboxValuesType = {
@@ -55,11 +57,14 @@ const InboxProvider = ({ children }: Props) => {
     try {
       const response = await getEmailThreadsApi()
       if (Array.isArray(response)) {
-        const threads = response.map((thread: any) => ({
-          id: thread.id,
-          threadId: thread.threadId,
-          sentTo: thread.sentTo,
-          createdAt: thread.createdAt
+        const threads: InboxThreadType[] = response.map(thread => ({
+          createdAt: thread.createdAt || '',
+          threadId: thread.threadId || '',
+          subject: thread.generatedMessage?.subject || 'No Subject',
+          firstName: thread.generatedMessage?.lead?.firstName || '',
+          lastName: thread.generatedMessage?.lead?.lastName || '',
+          photoURL: thread.generatedMessage?.lead?.photoURL || '',
+          email: thread.generatedMessage?.lead?.email || ''
         }))
         setEmailThreads(threads)
       }
@@ -97,10 +102,21 @@ const InboxProvider = ({ children }: Props) => {
           const fromHeader = headers.find((header: any) => header.name === 'From')
           const dateHeader = headers.find((header: any) => header.name === 'Date')
 
+          // Check for body in different possible locations
+          let bodyText = ''
+          if (message.payload.body?.data) {
+            bodyText = decodeBase64Url(message.payload.body.data)
+          } else if (message.payload.parts) {
+            const textPart = message.payload.parts.find((part: any) => part.mimeType === 'text/plain')
+            if (textPart && textPart.body?.data) {
+              bodyText = decodeBase64Url(textPart.body.data)
+            }
+          }
+
           return {
             id: message.id,
             subject: subjectHeader ? subjectHeader.value : '(No Subject)',
-            bodyText: message.payload.body?.data ? decodeBase64Url(message.payload.body.data) : '(No Content)',
+            bodyText: bodyText || '(No Content)',
             senderName: fromHeader ? fromHeader.value : '(No Sender)',
             receivedDateTime: dateHeader ? new Date(dateHeader.value).toLocaleString() : ''
           }
@@ -115,8 +131,21 @@ const InboxProvider = ({ children }: Props) => {
     }
   }
 
-  const sendEmail = async (message: string) => {
-    // Implementation remains unchanged
+  const sendEmail = async ({ message, threadId }: { message: string; threadId: string }) => {
+    setLoading(true)
+    try {
+      // Temporarily disable email sending functionality
+      console.log('Email sending is currently disabled.')
+      console.log('Message:', message)
+      console.log('Thread ID:', threadId)
+
+      // For now, just refresh the email thread without actually sending an email
+      await fetchEmailsForThread(threadId)
+    } catch (error) {
+      console.error('Error in email sending process:', error)
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {

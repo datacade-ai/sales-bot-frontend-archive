@@ -19,15 +19,21 @@ import {
   List,
   ListItem,
   ListItemText,
-  Pagination
+  Pagination,
+  Tabs,
+  Tab,
+  ButtonGroup,
+  Menu,
+  MenuItem
 } from '@mui/material'
-import { MdOutlineScheduleSend } from 'react-icons/md'
+import { SendHorizontal } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
 import { PendingEmail } from 'src/services/pending-approval/pendingApproval.service'
 import { EditorState, convertToRaw, ContentState } from 'draft-js'
 import draftToHtml from 'draftjs-to-html'
 import dynamic from 'next/dynamic'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
+import { motion, AnimatePresence } from 'framer-motion'
 
 // Dynamically import the React Draft Wysiwyg editor to avoid SSR issues
 const ReactDraftWysiwyg = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), {
@@ -58,32 +64,47 @@ const htmlToEditorState = async (html: string): Promise<EditorState> => {
 }
 
 const PendingApprovalList: React.FC = () => {
-  const { pendingEmails, loading, error, scheduleEmail, fetchPendingEmails, sendEmailNow, updateEmailContent } =
-    useContext(PendingApprovalContext)
+  const {
+    pendingEmails,
+    loading,
+    error,
+    scheduleEmail,
+    fetchPendingEmails,
+    sendEmailNow,
+    updateEmailContent,
+    totalPages,
+    currentPage,
+    setCurrentPage
+  } = useContext(PendingApprovalContext)
 
   const [emailData, setEmailData] = useState<{
-    [key: number]: { subject: string; body: EditorState; isEdited: boolean }
+    [key: number]: {
+      subject: string
+      body: EditorState
+      followups: { id: number; body: EditorState; subject: string }[]
+      isEdited: boolean
+      activeTab: number
+    }
   }>({})
   const [initialEmailData, setInitialEmailData] = useState<{ [key: number]: { subject: string; body: string } }>({})
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedEmailId, setSelectedEmailId] = useState<number | null>(null)
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
 
-  // Pagination state
-  const [page, setPage] = useState(1)
-  const recordsOnPage = 10 // Default number of records per page
+  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget)
+  }
+
+  const handleClose = () => {
+    setAnchorEl(null)
+  }
 
   useEffect(() => {
     const fetchData = async () => {
-      await fetchPendingEmails(page, recordsOnPage)
-
-      // If no emails are fetched and page is greater than 1, move back to the previous page
-      if (pendingEmails.length === 0 && page > 1) {
-        setPage(prevPage => prevPage - 1)
-      }
+      await fetchPendingEmails(currentPage, 10)
     }
-
     fetchData()
-  }, [page])
+  }, [currentPage])
 
   useEffect(() => {
     const initializeEmailData = async () => {
@@ -91,11 +112,21 @@ const PendingApprovalList: React.FC = () => {
       const initialDataWithoutIsEdited: typeof initialEmailData = {}
 
       for (const email of pendingEmails) {
-        const editorState = await htmlToEditorState(email.body || '')
+        const initialEditorState = await htmlToEditorState(email.body || '')
+        const followupsEditorStates = await Promise.all(
+          email.followups.map(async followup => ({
+            id: followup.id,
+            body: await htmlToEditorState(followup.body || ''),
+            subject: followup.subject
+          }))
+        )
+
         initialData[email.id] = {
           subject: email.subject || '',
-          body: editorState,
-          isEdited: false
+          body: initialEditorState,
+          followups: followupsEditorStates,
+          isEdited: false,
+          activeTab: 0
         }
         initialDataWithoutIsEdited[email.id] = {
           subject: email.subject || '',
@@ -175,8 +206,29 @@ const PendingApprovalList: React.FC = () => {
     }))
   }
 
+  const handleTabChange = (emailId: number, newValue: number) => {
+    setEmailData(prevData => {
+      const updatedData = { ...prevData[emailId], activeTab: newValue }
+      if (newValue === 0) {
+        // Initial message
+        return { ...prevData, [emailId]: updatedData }
+      } else {
+        // Follow-up message
+        const followup = updatedData.followups[newValue - 1]
+        return {
+          ...prevData,
+          [emailId]: {
+            ...updatedData,
+            subject: followup.subject,
+            body: followup.body
+          }
+        }
+      }
+    })
+  }
+
   const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
-    setPage(value)
+    setCurrentPage(value)
   }
 
   if (loading) return <Typography>Loading...</Typography>
@@ -224,28 +276,96 @@ const PendingApprovalList: React.FC = () => {
                       margin='normal'
                       sx={{ marginBottom: '16px' }}
                     />
-                    {emailData[email.id]?.body && (
-                      <ReactDraftWysiwyg
-                        editorState={emailData[email.id].body}
-                        onEditorStateChange={(editorState: EditorState) => handleEditorChange(email.id, editorState)}
-                        toolbarClassName='toolbarClassName'
-                        wrapperClassName='wrapperClassName'
-                        editorClassName='editorClassName'
-                      />
-                    )}
-                    <Box display='flex' justifyContent='flex-start' mt={2}>
-                      <Button
-                        variant='contained'
-                        color='primary'
-                        onClick={() => handleSmartSchedule(email.id)}
-                        sx={{ marginRight: '8px' }}
+                    <Tabs
+                      value={emailData[email.id]?.activeTab || 0}
+                      onChange={(_, newValue) => handleTabChange(email.id, newValue)}
+                      aria-label='email content tabs'
+                      sx={{ marginBottom: '16px' }}
+                    >
+                      <Tab label='Initial Message' />
+                      {email.followups.map((followup, index) => (
+                        <Tab key={followup.id} label={`Follow-up ${index + 1}`} />
+                      ))}
+                    </Tabs>
+                    <AnimatePresence mode='wait'>
+                      <motion.div
+                        key={emailData[email.id]?.activeTab || 0}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        transition={{ duration: 0.2 }}
                       >
-                        Smart Schedule
-                        <MdOutlineScheduleSend style={{ marginLeft: '8px', fontSize: '20px' }} />
-                      </Button>
-                      <Button variant='contained' color='success' onClick={() => handleOpenDialog(email.id)}>
-                        Send Now
-                      </Button>
+                        {emailData[email.id]?.body && (
+                          <ReactDraftWysiwyg
+                            editorState={emailData[email.id].body}
+                            onEditorStateChange={(editorState: EditorState) =>
+                              handleEditorChange(email.id, editorState)
+                            }
+                            toolbarClassName='toolbarClassName'
+                            wrapperClassName='wrapperClassName'
+                            editorClassName='editorClassName'
+                            editorStyle={{
+                              border: '1px solid #ccc',
+                              borderRadius: '8px',
+                              padding: '16px',
+                              minHeight: '200px',
+                              boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                              transition: 'box-shadow 0.3s ease-in-out'
+                            }}
+                            onFocus={() => {
+                              const editorElement = document.querySelector('.editorClassName') as HTMLElement
+                              if (editorElement) {
+                                editorElement.style.boxShadow = '0 4px 8px rgba(0,0,0,0.15)'
+                              }
+                            }}
+                            onBlur={() => {
+                              const editorElement = document.querySelector('.editorClassName') as HTMLElement
+                              if (editorElement) {
+                                editorElement.style.boxShadow = '0 2px 4px rgba(0,0,0,0.1)'
+                              }
+                            }}
+                          />
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                    {/* Move buttons outside of tab content */}
+                    <Box
+                      sx={{
+                        position: 'sticky',
+                        bottom: '16px',
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        paddingTop: '16px',
+                        backgroundColor: '#ffffff',
+                        zIndex: 1
+                      }}
+                    >
+                      <ButtonGroup variant='contained' aria-label='split button'>
+                        <Button color='primary' onClick={() => handleSmartSchedule(email.id)}>
+                          Smart Schedule
+                        </Button>
+                        <Button
+                          color='primary'
+                          size='small'
+                          aria-controls={anchorEl ? 'split-button-menu' : undefined}
+                          aria-expanded={anchorEl ? 'true' : undefined}
+                          aria-label='select merge strategy'
+                          aria-haspopup='menu'
+                          onClick={handleClick}
+                        >
+                          <SendHorizontal style={{ fontSize: '10px' }} />
+                        </Button>
+                      </ButtonGroup>
+                      <Menu id='split-button-menu' anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
+                        <MenuItem
+                          onClick={() => {
+                            handleClose()
+                            handleOpenDialog(email.id)
+                          }}
+                        >
+                          Send Now
+                        </MenuItem>
+                      </Menu>
                     </Box>
                   </Box>
                 </Grid>
@@ -257,7 +377,8 @@ const PendingApprovalList: React.FC = () => {
                       borderRadius: '8px',
                       background: '#f9f6fd',
                       border: '1px solid #e8deef',
-                      marginTop: '35px'
+                      marginTop: '35px',
+                      height: '550px'
                     }}
                   >
                     <Box display='flex' alignItems='center' mb={2}>
@@ -315,19 +436,17 @@ const PendingApprovalList: React.FC = () => {
         <Typography>No pending emails available.</Typography>
       )}
 
-      {/* Pagination is always visible */}
       <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
         <Pagination
-          count={20} // Assuming 10 pages for demonstration, adjust as needed
-          siblingCount={2}
-          boundaryCount={2}
-          page={page}
+          count={totalPages}
+          page={currentPage}
           onChange={handlePageChange}
           color='primary'
+          siblingCount={1}
+          boundaryCount={1}
         />
       </Box>
 
-      {/* Dialog for Send Confirmation */}
       <Dialog
         open={dialogOpen}
         onClose={handleCloseDialog}

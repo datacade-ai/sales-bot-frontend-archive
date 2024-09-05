@@ -1,7 +1,22 @@
 import { getRequest, postRequest } from '../axiosWrapper'
 
-// Function to fetch email threads for all mailboxes
-export const getEmailThreadsApi = async (): Promise<any> => {
+// New interface for the thread structure
+interface EmailThread {
+  createdAt: string
+  threadId: string
+  generatedMessage: {
+    subject: string
+    lead: {
+      firstName: string
+      lastName: string
+      photoURL: string
+      email: string
+    }
+  }
+}
+
+// Updated function to fetch email threads
+export const getEmailThreadsApi = async (): Promise<EmailThread[]> => {
   try {
     const route = '/mail/get-threads'
     const response = await getRequest(route)

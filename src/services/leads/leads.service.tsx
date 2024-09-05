@@ -82,10 +82,18 @@ export interface LeadResponse {
   talkingPoints: any | null
 }
 
-export const getLeads = async (): Promise<LeadResponse[]> => {
+export interface LeadsApiResponse {
+  totalRecords: number
+  totalPages: number
+  currentPage: number
+  recordsOnPage: number
+  content: LeadResponse[]
+}
+
+export const getLeads = async (): Promise<LeadsApiResponse> => {
   try {
     const response = await getRequest('/leads')
-    return response as LeadResponse[]
+    return response as LeadsApiResponse
   } catch (error) {
     console.error('Error getting leads:', error)
     throw error

@@ -355,7 +355,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     Persona {personaIndex + 1}
                   </Typography>
                   {personaIndex > 0 && (
-                    <IconButton onClick={() => handleRemovePersona(personaIndex)} size='small'>
+                    <IconButton onClick={() => handleRemovePersona(personaIndex)} size='medium'>
                       <TiDelete />
                     </IconButton>
                   )}
@@ -448,9 +448,10 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
       </Box>
 
       <Box ref={advancedRef} sx={{ mb: 4 }}>
-        <Button variant='outlined' startIcon={<IoSettingsOutline />} onClick={toggleAdvancedSection}>
-          Advanced Settings
+        <Button variant='outlined' startIcon={<IoSettingsOutline />} onClick={toggleAdvancedSection} disabled>
+          Advanced ICP
         </Button>
+        <Chip label={<Typography variant='caption'>Soon</Typography>} sx={{ marginLeft: '10px' }} />
         <Collapse in={showAdvanced}>
           <Box
             sx={{

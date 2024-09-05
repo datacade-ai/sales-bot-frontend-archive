@@ -1,145 +1,174 @@
 import React, { useState } from 'react'
-import { Box, Paper, Slide, Typography, Avatar, TextField, Button, IconButton, Divider } from '@mui/material'
-import { FiX } from 'react-icons/fi'
-import { styled, keyframes } from '@mui/system'
-import { makeStyles } from '@mui/styles'
+import { Box, Paper, Typography, Avatar, TextField, Button, IconButton, Divider } from '@mui/material'
+import { FiX, FiSend, FiMoreVertical } from 'react-icons/fi'
+import { styled } from '@mui/system'
 import { useInbox } from 'src/context/inbox/InboxContext'
 import DOMPurify from 'dompurify'
-
-const gradientAnimation = keyframes`
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-`
+import { motion } from 'framer-motion'
+import { Chip } from '@mui/material'
 
 const Header = styled(Box)(({ theme }) => ({
-  background: 'linear-gradient(45deg,#301934, #825AC9, #301934)',
-  backgroundSize: '300% 300%',
-  animation: `${gradientAnimation} 6s ease infinite`,
-  color: '#FFF',
+  background: '#ffffff',
+  color: '#000000',
   display: 'flex',
   alignItems: 'center',
-  padding: '16px'
+  padding: '16px',
+  borderBottom: '1px solid #e0e0e0'
 }))
 
-const useStyles = makeStyles({
-  avatar: {
-    marginRight: '16px',
-    backgroundColor: '#FFF'
-  },
-  content: {
-    flex: 1,
-    overflow: 'auto',
-    padding: '24px',
-    maxHeight: 'calc(100vh - 120px)' // Adjust based on header/footer size
-  },
-  messageBox: {
-    background: '#EBE4F6',
-    borderRadius: '8px',
-    padding: '16px',
-    marginBottom: '16px'
-  },
-  footer: {
-    borderTop: '1px solid #DDD',
-    display: 'flex',
-    alignItems: 'center',
-    padding: '16px'
-  },
-  textField: {
-    flexGrow: 1,
-    marginRight: '16px'
-  }
-})
-
-const extractSenderEmail = (fullName: string): string => {
-  const emailPart = fullName.split('<')[1]
-  return emailPart ? emailPart.split('>')[0].trim() : ''
+interface EmailDetailsProps {
+  threadId: string
+  onClose: () => void
 }
 
-const extractSenderName = (fullName: string): string => {
-  return fullName.split('<')[0].trim()
-}
-
-const EmailDetails: React.FC<{ emails: any[] | null; onClose: () => void }> = ({ emails, onClose }) => {
-  const classes = useStyles()
-  const { sendEmail } = useInbox()
+const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
+  const { sendEmail, emailData, emailThreads } = useInbox()
   const [message, setMessage] = useState('')
 
-  const handleSendClick = () => {
-    if (emails && emails.length > 0 && emails[0].id) {
-      sendEmail(message)
+  const thread = emailThreads.find(t => t.threadId === threadId) || {
+    subject: 'Unavailable',
+    firstName: '',
+    lastName: '',
+    email: 'REDACTED',
+    photoURL: ''
+  }
+
+  // Update this line to use the entire emailData array
+  const emails = emailData
+
+  console.log('Thread in EmailDetails:', thread)
+  console.log('Emails in EmailDetails:', emails)
+
+  const handleSendClick = async () => {
+    if (threadId && message.trim()) {
+      try {
+        await sendEmail({ message, threadId })
+        setMessage('')
+      } catch (error) {
+        console.error('Failed to send email:', error)
+        // Handle error (e.g., show an error message to the user)
+      }
     }
   }
 
-  const renderEmailBody = (email: any) => {
-    const bodyText = email.bodyText
-
-    if (!bodyText) {
-      return (
-        <Typography paragraph color='textSecondary'>
-          No content available.
-        </Typography>
-      )
-    }
-
-    // Sanitize and render HTML content
-    const sanitizedBodyText = DOMPurify.sanitize(bodyText)
-
-    return <Box className={classes.messageBox} dangerouslySetInnerHTML={{ __html: sanitizedBodyText }} />
+  if (!thread) {
+    return <Typography>Thread not found</Typography>
   }
 
   return (
-    <Slide direction='left' in={!!emails && emails.length > 0} mountOnEnter unmountOnExit>
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ duration: 0.3 }}
+    >
       <Paper
-        elevation={4}
+        elevation={0}
         sx={{
-          position: 'fixed',
-          right: 0,
-          top: 0,
-          bottom: 0,
-          width: '50%',
-          zIndex: 1300,
+          height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          overflow: 'hidden'
+          overflow: 'hidden',
+          bgcolor: 'white',
+          borderRadius: 2,
+          width: '700px',
+          maxWidth: '100%',
+          margin: 'auto'
         }}
       >
-        <Header>
-          <Avatar className={classes.avatar}>{emails?.[0]?.senderName?.charAt(0)}</Avatar>
-          <Box>
-            <Typography variant='h6' sx={{ color: 'white' }}>
-              {extractSenderName(emails?.[0]?.senderName || '')}
-            </Typography>
-            <Typography variant='body2' sx={{ color: 'white' }}>
-              {extractSenderEmail(emails?.[0]?.senderName || '')}
-            </Typography>
-          </Box>
-          <IconButton onClick={onClose} color='inherit' sx={{ ml: 'auto' }}>
+        <Header sx={{ p: 3 }}>
+          <Typography variant='h6' fontWeight='bold' sx={{ flexGrow: 1 }}>
+            {thread.subject || 'Unavailable'}
+          </Typography>
+          <Chip
+            label='Campaign Name'
+            color='primary'
+            size='small'
+            // sx={{ bgcolor: theme => theme.palette.primary.main, color: 'white', fontWeight: 'medium' }}
+            variant='outlined'
+          />
+          <IconButton color='inherit'>
+            <FiMoreVertical />
+          </IconButton>
+          <IconButton onClick={onClose} color='inherit'>
             <FiX />
           </IconButton>
         </Header>
-        <Box className={classes.content}>
-          <Divider />
-          {emails?.map(email => (
-            <Box key={email.id}>{renderEmailBody(email)}</Box>
-          ))}
+        <Box sx={{ flexGrow: 1, overflow: 'auto', p: 4 }}>
+          {emails.length > 0 ? (
+            emails.map((email, index) => (
+              <motion.div
+                key={email.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: index * 0.1 }}
+              >
+                <Box sx={{ mb: 4 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                    <Avatar src={thread.photoURL} sx={{ width: 48, height: 48, mr: 2 }}>
+                      {thread.firstName ? thread.firstName.charAt(0).toUpperCase() : '?'}
+                    </Avatar>
+
+                    <Box>
+                      <Typography variant='subtitle1' fontWeight='medium'>
+                        {email.senderName || `${thread.firstName} ${thread.lastName}`.trim() || 'Unknown'}
+                      </Typography>
+                      <Typography variant='body2' color='textSecondary'>
+                        {thread.email || 'No email'}
+                      </Typography>
+                    </Box>
+                    <Typography variant='body2' color='textSecondary' sx={{ ml: 'auto' }}>
+                      {email.receivedDateTime ? new Date(email.receivedDateTime).toLocaleString() : 'N/A'}
+                    </Typography>
+                  </Box>
+                  <Typography variant='body1' sx={{ mt: 2, mb: 1 }}>
+                    {email.subject || 'No subject'}
+                  </Typography>
+                  {email.bodyText ? (
+                    <Typography
+                      variant='body1'
+                      sx={{ mt: 2, lineHeight: 1.6 }}
+                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(email.bodyText) }}
+                    />
+                  ) : (
+                    <Typography
+                      variant='body1'
+                      sx={{ mt: 2, lineHeight: 1.6, fontStyle: 'italic', color: 'text.secondary' }}
+                    >
+                      (No content available)
+                    </Typography>
+                  )}
+                  {index < emails.length - 1 && <Divider sx={{ my: 4 }} />}
+                </Box>
+              </motion.div>
+            ))
+          ) : (
+            <Typography variant='body1'>No emails available for this thread.</Typography>
+          )}
         </Box>
-        <Box className={classes.footer}>
+        <Box sx={{ p: 3, borderTop: '1px solid #e0e0e0' }}>
           <TextField
-            className={classes.textField}
             variant='outlined'
             placeholder='Type your message'
             multiline
-            minRows={2}
+            minRows={3}
+            fullWidth
             value={message}
             onChange={e => setMessage(e.target.value)}
+            sx={{ mb: 2 }}
           />
-          <Button variant='contained' color='primary' onClick={handleSendClick}>
-            Send
+          <Button
+            variant='contained'
+            color='primary'
+            onClick={handleSendClick}
+            startIcon={<FiSend />}
+            sx={{ borderRadius: 20, textTransform: 'none', bgcolor: '#301934', px: 4, py: 1 }}
+          >
+            Reply
           </Button>
         </Box>
       </Paper>
-    </Slide>
+    </motion.div>
   )
 }
 
