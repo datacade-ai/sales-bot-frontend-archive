@@ -86,7 +86,9 @@ const PendingApprovalList: React.FC = () => {
       activeTab: number
     }
   }>({})
-  const [initialEmailData, setInitialEmailData] = useState<{ [key: number]: { subject: string; body: string } }>({})
+  const [initialEmailData, setInitialEmailData] = useState<{ [key: number]: { subject: string; body: EditorState } }>(
+    {}
+  )
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedEmailId, setSelectedEmailId] = useState<number | null>(null)
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
@@ -130,7 +132,7 @@ const PendingApprovalList: React.FC = () => {
         }
         initialDataWithoutIsEdited[email.id] = {
           subject: email.subject || '',
-          body: email.body || ''
+          body: initialEditorState
         }
       }
 
@@ -201,7 +203,7 @@ const PendingApprovalList: React.FC = () => {
       [emailId]: {
         ...prevData[emailId],
         body: editorState,
-        isEdited: html !== initialEmailData[emailId].body
+        isEdited: html !== convertDraftToHtml(initialEmailData[emailId].body)
       }
     }))
   }
