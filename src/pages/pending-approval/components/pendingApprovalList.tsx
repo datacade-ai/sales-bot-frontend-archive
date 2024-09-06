@@ -74,7 +74,9 @@ const PendingApprovalList: React.FC = () => {
     updateEmailContent,
     totalPages,
     currentPage,
-    setCurrentPage
+    setCurrentPage,
+    selectedMessageId,
+    setSelectedMessageId
   } = useContext(PendingApprovalContext)
 
   const [emailData, setEmailData] = useState<{
@@ -213,10 +215,18 @@ const PendingApprovalList: React.FC = () => {
       const updatedData = { ...prevData[emailId], activeTab: newValue }
       if (newValue === 0) {
         // Initial message
-        return { ...prevData, [emailId]: updatedData }
+        return {
+          ...prevData,
+          [emailId]: {
+            ...updatedData,
+            subject: initialEmailData[emailId].subject,
+            body: initialEmailData[emailId].body
+          }
+        }
       } else {
         // Follow-up message
         const followup = updatedData.followups[newValue - 1]
+        setSelectedMessageId(followup.id)
         return {
           ...prevData,
           [emailId]: {
