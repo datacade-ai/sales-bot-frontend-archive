@@ -94,6 +94,23 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
     return parse(sanitizedHtml, options)
   }
 
+  const renderEmailBody = (email: any) => {
+    const bodyText = email.bodyText
+
+    if (!bodyText) {
+      return (
+        <Typography paragraph color='textSecondary'>
+          No content available.
+        </Typography>
+      )
+    }
+
+    // Sanitize and render HTML content
+    const sanitizedBodyText = DOMPurify.sanitize(bodyText)
+
+    return <Box dangerouslySetInnerHTML={{ __html: sanitizedBodyText }} />
+  }
+
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <Paper

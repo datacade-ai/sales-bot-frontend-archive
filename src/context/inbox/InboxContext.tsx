@@ -126,6 +126,7 @@ const InboxProvider = ({ children }: Props) => {
       setLoading(false)
     }
   }
+  // Fetch emails for a specific thread
 
   const sendEmail = async ({ message, threadId }: { message: string; threadId: string }) => {
     setLoading(true)
