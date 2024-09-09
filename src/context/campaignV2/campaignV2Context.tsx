@@ -1,7 +1,7 @@
 // src/context/Campaign/CampaignContext.tsx
-import React, { createContext, useState, ReactNode } from 'react'
+import React, { createContext, useState, ReactNode, useCallback } from 'react'
 import { useRouter } from 'next/router'
-import { createCampaign as createCampaignService } from 'src/services/campaign/campaign.service'
+import { createCampaign, getCampaignsV2, CampaignV2 } from 'src/services/campaignV2/campaignV2.service'
 
 interface Persona {
   name: string
@@ -65,8 +65,10 @@ interface CreateCampaignPayload {
 
 interface CampaignContextType {
   campaignData: CreateCampaignPayload
+  campaigns: CampaignV2[]
   updateCampaignData: (newData: Partial<CreateCampaignPayload>) => void
   submitCampaign: () => Promise<void>
+  fetchCampaigns: () => Promise<void>
 }
 
 const defaultCampaignData: CreateCampaignPayload = {
@@ -103,8 +105,10 @@ const defaultCampaignData: CreateCampaignPayload = {
 
 const CampaignContext = createContext<CampaignContextType>({
   campaignData: defaultCampaignData,
+  campaigns: [],
   updateCampaignData: () => {},
-  submitCampaign: async () => {}
+  submitCampaign: async () => {},
+  fetchCampaigns: async () => {}
 })
 
 type Props = {
@@ -113,6 +117,7 @@ type Props = {
 
 const CampaignProvider: React.FC<Props> = ({ children }) => {
   const [campaignData, setCampaignData] = useState<CreateCampaignPayload>(defaultCampaignData)
+  const [campaigns, setCampaigns] = useState<CampaignV2[]>([])
   const router = useRouter()
 
   const updateCampaignData = (newData: Partial<CreateCampaignPayload>) => {
@@ -136,7 +141,7 @@ const CampaignProvider: React.FC<Props> = ({ children }) => {
 
   const submitCampaign = async () => {
     try {
-      const response = await createCampaignService(campaignData)
+      const response = await createCampaign(campaignData)
       if (response.success) {
         router.push('/campaigns') // Redirect on success
       } else {
@@ -147,8 +152,22 @@ const CampaignProvider: React.FC<Props> = ({ children }) => {
     }
   }
 
+  const fetchCampaigns = useCallback(async () => {
+    try {
+      const response = await getCampaignsV2()
+      if (response.success) {
+        console.log('Fetched campaigns:', response.data)
+        setCampaigns(response.data)
+      } else {
+        console.error('Failed to fetch campaigns')
+      }
+    } catch (error) {
+      console.error('Error fetching campaigns:', error)
+    }
+  }, [])
+
   return (
-    <CampaignContext.Provider value={{ campaignData, updateCampaignData, submitCampaign }}>
+    <CampaignContext.Provider value={{ campaignData, campaigns, updateCampaignData, submitCampaign, fetchCampaigns }}>
       {children}
     </CampaignContext.Provider>
   )

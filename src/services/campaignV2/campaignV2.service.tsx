@@ -1,4 +1,4 @@
-import { postRequest } from '../axiosWrapper'
+import { postRequest, getRequest } from '../axiosWrapper'
 
 // TypeScript interfaces for the payload structure
 interface Persona {
@@ -70,6 +70,43 @@ export const createCampaign = async (payload: CreateCampaignPayload): Promise<an
     return response
   } catch (error) {
     console.error('Error in createCampaign:', error)
+    throw error
+  }
+}
+
+// New interfaces for the getCampaigns response
+export interface CampaignV2 {
+  id: number
+  createdAt: string
+  updatedAt: string
+  createdBy: number
+  updatedBy: number | null
+  isDeleted: boolean
+  name: string
+  status: string
+  version: number
+  isActive: boolean
+  isPublished: boolean
+  duplicateCampaignId: number | null
+  originalCampaignId: number | null
+  campaignDetails: CampaignDetails
+  campaignSettings: CampaignSettings
+  searchParameters: SearchParameters
+}
+
+interface GetCampaignsV2Response {
+  success: boolean
+  data: CampaignV2[]
+}
+
+// New function to get campaigns
+export const getCampaignsV2 = async (): Promise<GetCampaignsV2Response> => {
+  try {
+    const route = '/campaigns'
+    const response = await getRequest(route)
+    return { success: true, data: response }
+  } catch (error) {
+    console.error('Error in getCampaignsV2:', error)
     throw error
   }
 }

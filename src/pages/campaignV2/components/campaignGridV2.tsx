@@ -1,19 +1,29 @@
-import React, { useContext, useEffect } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import Container from '@mui/material/Container'
 import Grid from '@mui/material/Grid'
 import Card from '@mui/material/Card'
 import CircularProgress from '@mui/material/CircularProgress'
 import Typography from '@mui/material/Typography'
-import { CampaignContext } from 'src/context/Campaign/CampaignContext'
+import { CampaignContext } from 'src/context/campaignV2/campaignV2Context'
 import ExistingCampaignCard from './editCampaignCardV2'
 import CreateNewCampaignCard from './createCampaignCardV2'
 
 const CampaignGrid: React.FC = () => {
-  const { campaignsList, loading, fetchCampaigns } = useContext(CampaignContext)
+  const { campaigns, fetchCampaigns } = useContext(CampaignContext)
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    fetchCampaigns()
-  }, [])
+    const loadCampaigns = async () => {
+      setIsLoading(true)
+      await fetchCampaigns()
+      setIsLoading(false)
+    }
+    loadCampaigns()
+  }, [fetchCampaigns])
+
+  useEffect(() => {
+    console.log('Campaigns updated:', campaigns)
+  }, [campaigns])
 
   return (
     <Card style={{ minHeight: '700px', padding: '20px' }}>
@@ -22,12 +32,12 @@ const CampaignGrid: React.FC = () => {
           <Grid item xs={12}>
             <CreateNewCampaignCard />
           </Grid>
-          {loading ? (
+          {isLoading ? (
             <Grid item xs={12}>
               <CircularProgress />
             </Grid>
-          ) : Array.isArray(campaignsList) && campaignsList.length > 0 ? (
-            campaignsList.map(campaign => (
+          ) : campaigns.length > 0 ? (
+            campaigns.map(campaign => (
               <Grid item xs={12} md={6} key={campaign.id}>
                 <ExistingCampaignCard campaign={campaign} />
               </Grid>

@@ -29,7 +29,7 @@ export const getEmailThreadsApi = async (): Promise<EmailThread[]> => {
 }
 
 // Function to fetch emails for a specific thread using threadId
-export const getEmailsForThreadApi = async (threadId: string): Promise<any> => {
+export const getEmailsForThreadApi = async (threadId: string): Promise<EmailMessage[]> => {
   try {
     if (!threadId) {
       throw new Error('Invalid threadId: threadId is required')
@@ -63,5 +63,17 @@ export const sendMailApi = async (id: number, payload: SendMailPayload): Promise
   } catch (error) {
     console.error('Error in sendMailApi:', error)
     throw error
+  }
+}
+
+interface EmailMessage {
+  createdAt: string
+  messageId: string
+  isIncoming: boolean
+  body: string
+  thread?: {
+    id: number
+    threadId: string
+    sentTo: string
   }
 }

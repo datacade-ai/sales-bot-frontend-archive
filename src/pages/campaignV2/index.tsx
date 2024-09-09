@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { CampaignProvider } from 'src/context/Campaign/CampaignContext'
+import { CampaignProvider } from 'src/context/campaignV2/campaignV2Context'
 import CampaignGrid from './components/campaignGridV2'
 import { usePermissions } from 'src/context/Permissions/PermissionsContext'
 import Typography from '@mui/material/Typography'
