@@ -90,9 +90,9 @@ export interface LeadsApiResponse {
   content: LeadResponse[]
 }
 
-export const getLeads = async (): Promise<LeadsApiResponse> => {
+export const getLeads = async (page: number = 1, recordsPerPage: number = 10): Promise<LeadsApiResponse> => {
   try {
-    const response = await getRequest('/leads')
+    const response = await getRequest(`/leads?page=${page}&recordsPerPage=${recordsPerPage}`)
     return response as LeadsApiResponse
   } catch (error) {
     console.error('Error getting leads:', error)

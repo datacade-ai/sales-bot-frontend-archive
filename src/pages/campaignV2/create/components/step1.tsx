@@ -48,7 +48,10 @@ interface Step1Props {
 const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
   const theme = useTheme()
 
-  const [companyType, setCompanyType] = useState<string>(campaignData.campaignDetails.productServiceName || '')
+  const [campaignName, setCampaignName] = useState<string>(campaignData.campaign.name || '')
+  const [productService, setProductService] = useState<'product' | 'service'>(
+    campaignData.campaignDetails.productService || 'product'
+  )
   const [customerDescriptions, setCustomerDescriptions] = useState<string[]>(
     campaignData.searchParameters.keywords || []
   )
@@ -57,14 +60,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
       ? campaignData.campaignDetails.personas
       : [{ title: '', jobFunction: [], seniority: [] }]
   )
-  const [employeeRange, setEmployeeRange] = useState<string[]>(
-    campaignData.searchParameters.numEmployeesRange?.minimum && campaignData.searchParameters.numEmployeesRange?.maximum
-      ? [
-          campaignData.searchParameters.numEmployeesRange.minimum.toString(),
-          campaignData.searchParameters.numEmployeesRange.maximum.toString()
-        ]
-      : []
-  )
+  const [employeeRange, setEmployeeRange] = useState<string[]>(campaignData.searchParameters.employeeRange || [])
   const [revenueRange, setRevenueRange] = useState<string[]>([])
   const [targetCountries, setTargetCountries] = useState<string[]>(campaignData.searchParameters.locations || [])
   const [showAdvanced, setShowAdvanced] = useState(false)
@@ -91,21 +87,29 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
   }, [])
 
   useEffect(() => {
+    let numEmployeesRange = { minimum: 0, maximum: 0 }
+    if (employeeRange.length > 0) {
+      const lastRange = employeeRange[employeeRange.length - 1]
+      const [min, max] = lastRange.split('-').map(num => parseInt(num.replace(/\D/g, ''), 10))
+      numEmployeesRange = { minimum: min, maximum: max === 0 ? Infinity : max }
+    }
+
     onUpdate({
+      campaign: {
+        name: campaignName
+      },
       campaignDetails: {
-        productServiceName: companyType,
+        productService: productService,
         personas: personas
       },
       searchParameters: {
         keywords: customerDescriptions,
         locations: targetCountries,
-        numEmployeesRange: {
-          minimum: parseInt(employeeRange[0]) || 0,
-          maximum: parseInt(employeeRange[1]) || 0
-        }
+        employeeRange: employeeRange,
+        numEmployeesRange: numEmployeesRange
       }
     })
-  }, [companyType, customerDescriptions, personas, targetCountries, employeeRange])
+  }, [campaignName, productService, customerDescriptions, personas, targetCountries, employeeRange])
 
   const handleAddPersona = () => {
     setPersonas([...personas, { title: '', jobFunction: [], seniority: [] }])
@@ -137,20 +141,28 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <Box ref={targetCompaniesRef} sx={{ mb: 4 }}>
+        <SectionTitle>Campaign Name</SectionTitle>
+        <TextField
+          fullWidth
+          label='Campaign Name'
+          value={campaignName}
+          onChange={e => setCampaignName(e.target.value)}
+          sx={{ mb: 4 }}
+        />
+
         <SectionTitle>Target Companies</SectionTitle>
 
         <Typography gutterBottom sx={{ mb: 2 }}>
           Which of the following best describes your target companies for this campaign?
         </Typography>
-        <RadioGroup value={companyType} onChange={e => setCompanyType(e.target.value)}>
+        <RadioGroup value={productService} onChange={e => setProductService(e.target.value as 'product' | 'service')}>
           <Grid container spacing={2}>
             {['Services', 'Product'].map(type => (
               <Grid item xs={12} sm={6} key={type}>
                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
                   <FormControlLabel
-                    value={type}
+                    value={type.toLowerCase()}
                     control={<Radio sx={{ display: 'none' }} />}
-                    // centering the boxes in step 1
                     sx={{
                       display: 'flex',
                       justifyContent: 'center'
@@ -159,12 +171,16 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                       <Box
                         sx={{
                           border: '2px solid',
-                          borderColor: companyType === type ? theme.palette.primary.main : theme.palette.grey[300],
+                          borderColor:
+                            productService === type.toLowerCase()
+                              ? theme.palette.primary.main
+                              : theme.palette.grey[300],
                           borderRadius: 2,
                           p: 3,
                           textAlign: 'center',
                           cursor: 'pointer',
-                          bgcolor: companyType === type ? theme.palette.action.hover : 'background.paper',
+                          bgcolor:
+                            productService === type.toLowerCase() ? theme.palette.action.hover : 'background.paper',
                           transition: 'border-color 0.3s, background-color 0.3s',
                           '&:hover': {
                             borderColor: theme.palette.primary.main,
@@ -456,7 +472,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
         <Button variant='outlined' startIcon={<IoSettingsOutline />} onClick={toggleAdvancedSection} disabled>
           Advanced ICP
         </Button>
-        <Chip label={<Typography variant='caption'>Soon</Typography>} sx={{ marginLeft: '10px' }} />
+        <Chip label='soon' sx={{ marginLeft: '10px' }} />
         <Collapse in={showAdvanced}>
           <Box
             sx={{
@@ -470,7 +486,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
             <Typography variant='body1' sx={{ mb: 2, fontWeight: 'bold' }}>
               Advanced Sorcery
             </Typography>
-            <Typography variant='body2' sx={{ mb: 2, backgroundColor: theme.palette.background.default }}>
+            <Typography variant='body2' sx={{ mb: 2 }}>
               Coming Soon
             </Typography>
             <TextField fullWidth label='Magic Control 1' value='Abra Kadabra' disabled sx={{ mb: 2 }} />

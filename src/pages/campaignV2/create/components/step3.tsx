@@ -21,7 +21,6 @@ import { IoAdd, IoClose } from 'react-icons/io5'
 import { Lock } from 'lucide-react'
 import { SelectChangeEvent } from '@mui/material/Select'
 import Chip from 'src/@core/components/mui/chip'
-import { bg } from 'date-fns/locale'
 
 const daysOfWeek = [
   { label: 'Mon', value: 'monday' },
@@ -62,7 +61,7 @@ interface CampaignSettings {
 
 interface Step3Props {
   campaignData: any
-  onUpdate: (data: Partial<{ campaignSettings: CampaignSettings }>) => void
+  onUpdate: (data: Partial<{ campaignSettings: CampaignSettings; campaignDetails: { purpose: string } }>) => void
 }
 
 export const ComingSoonOverlay: React.FC<{ message: string }> = ({ message }) => {
@@ -109,18 +108,21 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
   const [includeHolidays, setIncludeHolidays] = useState(campaignData.campaignSettings.includeHolidays || false)
   const [selectedTimeRange, setSelectedTimeRange] = useState<string>(campaignData.campaignSettings.timeRange || '')
   const [followUps, setFollowUps] = useState<Array<FollowUp>>(campaignData.campaignSettings.followups || [])
+  const [purpose, setPurpose] = useState<string>(campaignData.campaignDetails.purpose || '')
 
   useEffect(() => {
-    // Update the parent component whenever local state changes
     onUpdate({
       campaignSettings: {
         dayOfWeek: selectedDays,
         timeRange: selectedTimeRange,
         includeHolidays: includeHolidays,
         followups: followUps
+      },
+      campaignDetails: {
+        purpose: purpose
       }
     })
-  }, [selectedDays, selectedTimeRange, includeHolidays, followUps])
+  }, [selectedDays, selectedTimeRange, includeHolidays, followUps, purpose])
 
   const handleDayToggle = (day: string) => {
     setSelectedDays(prev => (prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]))
@@ -162,44 +164,20 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
     </Typography>
   )
 
-  //  const ComingSoonOverlay: React.FC<{ message: string }> = ({ message }) => (
-  //   <Box
-  //     sx={{
-  //       position: 'absolute',
-  //       top: 50,
-  //       left: 0,
-  //       right: 0,
-  //       bottom: 0,
-  //       backgroundColor: 'rgba(255, 255, 255, 0.7)',
-  //       display: 'flex',
-  //       alignItems: 'center',
-  //       justifyContent: 'center',
-  //       zIndex: 1
-  //     }}
-  //   >
-  //     <Paper
-  //       elevation={3}
-  //       sx={{
-  //         p: 2,
-  //         display: 'flex',
-  //         alignItems: 'center',
-  //         backgroundColor: theme.palette.primary.main,
-  //         color: theme.palette.primary.contrastText
-  //       }}
-  //     >
-  //       <Box display='flex' alignItems='center'>
-  //         <Lock />
-  //         <Typography variant='body2' color={theme.palette.primary.contrastText} sx={{ ml: 1 }}>
-  //           {message}
-  //         </Typography>
-  //       </Box>
-  //     </Paper>
-  //   </Box>
-  // )
-
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <Box sx={{ mb: 4 }}>
+        <SectionTitle>Campaign Purpose</SectionTitle>
+        <TextField
+          fullWidth
+          label='Campaign Purpose'
+          value={purpose}
+          onChange={e => setPurpose(e.target.value)}
+          multiline
+          rows={4}
+          sx={{ mb: 4 }}
+        />
+
         <SectionTitle>Scheduling</SectionTitle>
 
         <Typography sx={{ mb: 2 }}>Select the days of the week for your campaign schedule:</Typography>

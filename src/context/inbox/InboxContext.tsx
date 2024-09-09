@@ -1,5 +1,10 @@
 import { createContext, useState, ReactNode, useContext, useEffect } from 'react'
-import { getEmailThreadsApi, getEmailsForThreadApi, sendMailApi } from 'src/services/inbox/inbox.service'
+import {
+  getEmailThreadsApi,
+  getEmailsForThreadApi,
+  sendMailApi,
+  EmailMessage as ApiEmailMessage
+} from 'src/services/inbox/inbox.service'
 
 interface InboxValuesType {
   loading: boolean
@@ -22,17 +27,7 @@ interface InboxThreadType {
   lastInteractedAt: string | null
 }
 
-interface EmailMessage {
-  createdAt: string
-  messageId: string
-  isIncoming: boolean
-  body: string
-  thread?: {
-    id: number
-    threadId: string
-    sentTo: string
-  }
-}
+type EmailMessage = ApiEmailMessage
 
 const defaultProvider: InboxValuesType = {
   loading: false,

@@ -1,5 +1,5 @@
 import React from 'react'
-import { DataGrid, GridColDef, GridToolbar, GridPagination } from '@mui/x-data-grid'
+import { DataGrid, GridColDef, GridToolbar, GridPagination, GridPaginationModel } from '@mui/x-data-grid'
 import { useRouter } from 'next/router'
 import { Avatar, Box, Typography } from '@mui/material'
 import { useLeads } from 'src/context/leads/LeadsContext'
@@ -7,12 +7,16 @@ import { useTheme } from '@mui/material/styles'
 
 const LeadGrid: React.FC = () => {
   const router = useRouter() // Using Next.js router to navigate to lead details
-  const { leads, loading } = useLeads() // Accessing leads data and loading state from LeadsContext
+  const { leads, loading, totalRecords, currentPage, recordsPerPage, fetchLeads, setCurrentPage, setRecordsPerPage } =
+    useLeads() // Accessing leads data and loading state from LeadsContext
   const theme = useTheme() // Using Material-UI's theme hook to detect current theme (dark/light)
 
   // Handler function to navigate to a lead's detail page when a row is clicked
   const handleRowClick = (params: { id: any }) => {
-    router.push(`/leads/leadDetails/${params.id}`)
+    router.push({
+      pathname: `/leads/leadDetails/${params.id}`,
+      query: { page: currentPage, recordsPerPage }
+    })
   }
 
   // Defining columns for the DataGrid, including conditional rendering for each lead's avatar and name
@@ -45,6 +49,13 @@ const LeadGrid: React.FC = () => {
       }
     }
   ]
+
+  // Update the paginationModel when it changes
+  const handlePaginationModelChange = (model: GridPaginationModel) => {
+    setCurrentPage(model.page + 1)
+    setRecordsPerPage(model.pageSize)
+    fetchLeads(model.page + 1, model.pageSize)
+  }
 
   // Updated rows mapping to use the new lead structure
   const rows =
@@ -89,13 +100,14 @@ const LeadGrid: React.FC = () => {
           rows={rows}
           columns={columns}
           loading={loading}
-          pagination
-          pageSizeOptions={[10, 50, 100, 200]}
-          initialState={{
-            pagination: {
-              paginationModel: { pageSize: 10, page: 0 }
-            }
+          paginationMode='server'
+          rowCount={totalRecords}
+          paginationModel={{
+            page: currentPage - 1,
+            pageSize: recordsPerPage
           }}
+          onPaginationModelChange={handlePaginationModelChange}
+          pageSizeOptions={[10, 50, 100, 200]}
           onRowClick={handleRowClick} // Navigate to lead details on row click
           sx={{
             // Styles for the DataGrid in both light and dark modes

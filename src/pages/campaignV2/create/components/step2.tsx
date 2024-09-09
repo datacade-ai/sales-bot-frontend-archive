@@ -483,11 +483,6 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
   }
 
   // Handler to delete a persona chip from the selected list
-  // const handleDelete = (index: number, optionToDelete: string) => {
-  //   const newPersonas = keyFeatures[index].personas.filter(option => option !== optionToDelete)
-  //   handleFieldChange(setKeyFeatures, keyFeatures, index, 'personas', newPersonas)
-  // }
-
   const handleDelete = (index: number, optionToDelete: string) => {
     const updatedFeatures = [...keyFeatures]
     const updatedPersonas = updatedFeatures[index].personas.filter(option => option !== optionToDelete)

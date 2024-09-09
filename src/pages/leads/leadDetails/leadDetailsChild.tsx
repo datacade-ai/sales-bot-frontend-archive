@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Box, Typography, Avatar, Link, IconButton, Tooltip, Divider, Card, Grid } from '@mui/material'
 import { styled } from '@mui/material/styles'
 import TimelineDot from '@mui/lab/TimelineDot'
@@ -12,6 +12,7 @@ import { FaLinkedin } from 'react-icons/fa'
 import { IoIosMail } from 'react-icons/io'
 import { useRouter } from 'next/router'
 import { useLeads } from 'src/context/leads/LeadsContext'
+import { LeadResponse } from 'src/services/leads/leads.service'
 
 // Styled Timeline component
 const Timeline = styled(MuiTimeline)<TimelineProps>({
@@ -39,13 +40,26 @@ const Timeline = styled(MuiTimeline)<TimelineProps>({
 const LeadDetailsChild: React.FC = () => {
   const [expanded, setExpanded] = useState<{ [key: number]: boolean }>({})
   const [hovered, setHovered] = useState<{ [key: number]: boolean }>({})
-
   const router = useRouter()
-  const { leads } = useLeads()
-  const { id } = router.query
+  const { id, page, recordsPerPage } = router.query
+  const { leads, fetchLeads } = useLeads()
+  const [lead, setLead] = useState<LeadResponse | null>(null)
 
-  // Find the lead data based on the ID from the URL
-  const lead = leads?.find(lead => lead.id === Number(id))
+  useEffect(() => {
+    const fetchLeadDetails = async () => {
+      if (id && page && recordsPerPage) {
+        await fetchLeads(Number(page), Number(recordsPerPage))
+        const foundLead = leads?.find(l => l.id === Number(id))
+        setLead(foundLead || null)
+      }
+    }
+
+    fetchLeadDetails()
+  }, [id, page, recordsPerPage, fetchLeads, leads])
+
+  if (!lead) {
+    return <Typography variant='h6'>Loading...</Typography>
+  }
 
   const handleExpandClick = (index: number) => {
     setExpanded(prevExpanded => ({
@@ -66,10 +80,6 @@ const LeadDetailsChild: React.FC = () => {
       ...prevHovered,
       [index]: false
     }))
-  }
-
-  if (!lead) {
-    return <Typography variant='h6'>Loading...</Typography>
   }
 
   return (

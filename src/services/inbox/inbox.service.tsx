@@ -67,14 +67,19 @@ export const sendMailApi = async (id: number, payload: SendMailPayload): Promise
   }
 }
 
-interface EmailMessage {
-  createdAt: string
-  messageId: string
+export interface EmailMessage {
   isIncoming: boolean
   body: string
+  createdAt: string
+  messageId: string | number
+  sendFrom: string // Changed from sentFrom to sendFrom to match API response
+  sentTo: string
   thread?: {
     id: number
+    createdAt: string
+    updatedAt: string
     threadId: string
     sentTo: string
+    lastInteractedAt: string
   }
 }

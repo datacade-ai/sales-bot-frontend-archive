@@ -74,7 +74,8 @@ const PendingApprovalList: React.FC = () => {
     updateEmailContent,
     totalPages,
     currentPage,
-    setCurrentPage
+    setCurrentPage,
+    totalRecords
   } = useContext(PendingApprovalContext)
 
   const [emailData, setEmailData] = useState<{
@@ -213,7 +214,7 @@ const PendingApprovalList: React.FC = () => {
   return (
     <Box p={3} style={{ backgroundColor: '#f5f6f8' }}>
       <Typography variant='h4' gutterBottom>
-        Pending Approvals ({pendingEmails.length})
+        Pending Approvals ({totalRecords})
       </Typography>
       {pendingEmails.length > 0 ? (
         pendingEmails.map((email: PendingEmail) => (

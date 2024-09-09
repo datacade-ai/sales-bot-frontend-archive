@@ -1,9 +1,17 @@
 import React from 'react'
-import { Box, Paper, Typography, Divider, Avatar, Chip, useTheme } from '@mui/material'
+import parse, { HTMLReactParserOptions, Element } from 'html-react-parser'
+import DOMPurify from 'dompurify'
+import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider } from '@mui/material'
+import { formatDistanceToNow } from 'date-fns'
 import { motion } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
-import DOMPurify from 'dompurify'
-import { formatDistanceToNow } from 'date-fns'
+import { EmailMessage } from 'src/services/inbox/inbox.service'
+
+const decodeHTMLEntities = (text: string): string => {
+  const textArea = document.createElement('textarea')
+  textArea.innerHTML = text
+  return textArea.value
+}
 
 interface EmailDetailsProps {
   threadId: string
@@ -15,54 +23,75 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
   const theme = useTheme()
 
   const thread = emailThreads.find(t => t.threadId === threadId)
+  const initialMessage = emailData[0]
+
+  const getSenderDisplay = (email: EmailMessage): string => {
+    return email.isIncoming ? initialMessage.sentTo : initialMessage.sendFrom
+  }
+
+  const getReceiverDisplay = (email: EmailMessage): string => {
+    return email.isIncoming ? initialMessage.sendFrom : initialMessage.sentTo
+  }
+
+  const getAvatarLetter = (email: EmailMessage): string => {
+    const senderDisplay = getSenderDisplay(email)
+    return senderDisplay ? senderDisplay.charAt(0).toUpperCase() : '?'
+  }
 
   const sanitizeHtml = (html: string): string => {
     return DOMPurify.sanitize(html)
   }
 
-  const parseEmailBody = (body: string): string => {
+  const parseEmailBody = (body: string, isInitial: boolean): React.ReactNode => {
     if (typeof body !== 'string') {
       console.error('Email body is not a string:', body)
       return ''
     }
 
-    let decodedBody = body
-    try {
-      decodedBody = atob(body)
-    } catch (e) {
-      // If decoding fails, assume it's already decoded
+    let contentToRender: string
+
+    if (isInitial) {
+      contentToRender = body
+    } else {
+      // Extract content before <div class="gmail_quote">
+      const parts = body.split('<div class="gmail_quote">')
+      contentToRender = parts[0]
     }
 
-    const lines = decodedBody.split('\n')
-    let parsedBody = []
-    let isQuotedContent = false
+    // Decode HTML entities
+    contentToRender = decodeHTMLEntities(contentToRender)
 
-    for (const line of lines) {
-      if (line.match(/^On .* wrote:$/) || line.match(/^>/) || isQuotedContent) {
-        isQuotedContent = true
-        continue
+    // Sanitize the HTML content
+    const sanitizedHtml = DOMPurify.sanitize(contentToRender, {
+      ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span'],
+      ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail']
+    })
+
+    // Parse options
+    const options: HTMLReactParserOptions = {
+      replace: domNode => {
+        if (domNode instanceof Element && domNode.attribs) {
+          // Handle links
+          if (domNode.name === 'a' && domNode.attribs.href) {
+            domNode.attribs.target = '_blank'
+            domNode.attribs.rel = 'noopener noreferrer'
+          }
+          // Handle images
+          if (domNode.name === 'img') {
+            return (
+              <img
+                src={domNode.attribs.src}
+                alt={domNode.attribs.alt || ''}
+                style={{ maxWidth: '100%', height: 'auto' }}
+              />
+            )
+          }
+        }
       }
-
-      if (line.match(/^(Regards|Sincerely|Best|Cheers|Thanks)/i)) {
-        break
-      }
-
-      parsedBody.push(line)
     }
 
-    return parsedBody.join('\n').trim()
-  }
-
-  const getSenderDisplay = (email: any) => {
-    if (email.thread?.sentTo) {
-      return email.thread.sentTo
-    }
-    return email.from || 'No sender information'
-  }
-
-  const getAvatarLetter = (email: any) => {
-    const senderDisplay = getSenderDisplay(email)
-    return senderDisplay.charAt(0).toUpperCase()
+    // Parse the sanitized HTML
+    return parse(sanitizedHtml, options)
   }
 
   return (
@@ -83,9 +112,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
           <Box sx={{ mb: 4 }}>
             <Typography variant='h5' fontWeight='bold' sx={{ mb: 2 }}>
               {thread.subject}
-            </Typography>
-            <Typography variant='subtitle1' color='text.secondary' sx={{ mb: 2 }}>
-              {`${thread.firstName} ${thread.lastName} <${thread.email}>`}
             </Typography>
           </Box>
         )}
@@ -117,24 +143,23 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
                 sx={{ ml: 2 }}
               />
             </Box>
-            <Typography
-              variant='body1'
-              component='div'
+            <Typography variant='body2' color='text.secondary' sx={{ mb: 1 }}>
+              To: {getReceiverDisplay(email)}
+            </Typography>
+            <Box
               sx={{
                 mb: 2,
                 p: 2,
                 bgcolor: theme.palette.action.hover,
                 borderRadius: 1,
                 '& a': { color: theme.palette.primary.main, textDecoration: 'none' },
-                '& p': { mt: 1, mb: 1 }
+                '& p': { mt: 1, mb: 1 },
+                '& img': { maxWidth: '100%', height: 'auto' },
+                '& div': { whiteSpace: 'pre-wrap' }
               }}
             >
-              <div
-                dangerouslySetInnerHTML={{
-                  __html: sanitizeHtml(parseEmailBody(email.body))
-                }}
-              />
-            </Typography>
+              {parseEmailBody(email.body, index === 0)}
+            </Box>
             {index < emailData.length - 1 && <Divider sx={{ my: 3 }} />}
           </Box>
         ))}
