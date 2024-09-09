@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { DataGrid, GridColDef, GridToolbar, GridPagination, GridPaginationModel } from '@mui/x-data-grid'
 import { useRouter } from 'next/router'
 import { Avatar, Box, Typography } from '@mui/material'
@@ -10,6 +10,10 @@ const LeadGrid: React.FC = () => {
   const { leads, loading, totalRecords, currentPage, recordsPerPage, fetchLeads, setCurrentPage, setRecordsPerPage } =
     useLeads() // Accessing leads data and loading state from LeadsContext
   const theme = useTheme() // Using Material-UI's theme hook to detect current theme (dark/light)
+
+  useEffect(() => {
+    fetchLeads(currentPage, recordsPerPage)
+  }, []) // Empty dependency array
 
   // Handler function to navigate to a lead's detail page when a row is clicked
   const handleRowClick = (params: { id: any }) => {
@@ -52,9 +56,11 @@ const LeadGrid: React.FC = () => {
 
   // Update the paginationModel when it changes
   const handlePaginationModelChange = (model: GridPaginationModel) => {
-    setCurrentPage(model.page + 1)
-    setRecordsPerPage(model.pageSize)
-    fetchLeads(model.page + 1, model.pageSize)
+    const newPage = model.page + 1
+    const newPageSize = model.pageSize
+    setCurrentPage(newPage)
+    setRecordsPerPage(newPageSize)
+    fetchLeads(newPage, newPageSize)
   }
 
   // Updated rows mapping to use the new lead structure

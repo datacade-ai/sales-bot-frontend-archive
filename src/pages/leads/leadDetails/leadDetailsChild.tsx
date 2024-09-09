@@ -12,7 +12,6 @@ import { FaLinkedin } from 'react-icons/fa'
 import { IoIosMail } from 'react-icons/io'
 import { useRouter } from 'next/router'
 import { useLeads } from 'src/context/leads/LeadsContext'
-import { LeadResponse } from 'src/services/leads/leads.service'
 
 // Styled Timeline component
 const Timeline = styled(MuiTimeline)<TimelineProps>({
@@ -41,25 +40,17 @@ const LeadDetailsChild: React.FC = () => {
   const [expanded, setExpanded] = useState<{ [key: number]: boolean }>({})
   const [hovered, setHovered] = useState<{ [key: number]: boolean }>({})
   const router = useRouter()
-  const { id, page, recordsPerPage } = router.query
-  const { leads, fetchLeads } = useLeads()
-  const [lead, setLead] = useState<LeadResponse | null>(null)
+  const { id } = router.query
+  const { leads, currentPage, recordsPerPage, fetchLeads } = useLeads()
 
   useEffect(() => {
-    const fetchLeadDetails = async () => {
-      if (id && page && recordsPerPage) {
-        await fetchLeads(Number(page), Number(recordsPerPage))
-        const foundLead = leads?.find(l => l.id === Number(id))
-        setLead(foundLead || null)
-      }
+    if (id) {
+      const leadIndex = (currentPage - 1) * recordsPerPage + Number(id) - 1
+      fetchLeads(currentPage, recordsPerPage)
     }
+  }, [id, currentPage, recordsPerPage])
 
-    fetchLeadDetails()
-  }, [id, page, recordsPerPage, fetchLeads, leads])
-
-  if (!lead) {
-    return <Typography variant='h6'>Loading...</Typography>
-  }
+  const lead = leads ? leads.find(lead => lead.id === Number(id)) : null
 
   const handleExpandClick = (index: number) => {
     setExpanded(prevExpanded => ({
@@ -80,6 +71,10 @@ const LeadDetailsChild: React.FC = () => {
       ...prevHovered,
       [index]: false
     }))
+  }
+
+  if (!lead) {
+    return <Typography variant='h6'>Loading...</Typography>
   }
 
   return (
