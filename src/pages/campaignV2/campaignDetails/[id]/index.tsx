@@ -17,9 +17,16 @@ import {
   Avatar,
   CircularProgress
 } from '@mui/material'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, MotionProps } from 'framer-motion'
 import { Rocket, Flag, Settings, CheckCircle, Users, Briefcase, TrendingUp } from 'lucide-react'
 import { getCampaignsV2, CampaignV2 } from 'src/services/campaignV2/campaignV2.service'
+import { CardProps } from '@mui/material'
+
+// Add this type definition
+type MotionCardProps = CardProps & MotionProps
+
+// Update the AnimatedCard definition
+const AnimatedCard = motion<MotionCardProps>(Card as React.ComponentType<MotionCardProps>)
 
 interface TabPanelProps {
   children?: React.ReactNode
