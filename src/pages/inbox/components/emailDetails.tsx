@@ -1,9 +1,9 @@
 import React from 'react'
-import { Box, Paper, Typography, Divider, Avatar, Chip } from '@mui/material'
+import { Box, Paper, Typography, Divider, Avatar, Chip, useTheme } from '@mui/material'
 import { motion } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
 import DOMPurify from 'dompurify'
-// import { Mail as MailIcon } from '@mui/icons-material'
+import { formatDistanceToNow } from 'date-fns'
 
 interface EmailDetailsProps {
   threadId: string
@@ -11,7 +11,10 @@ interface EmailDetailsProps {
 }
 
 const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
-  const { emailData } = useInbox()
+  const { emailData, emailThreads } = useInbox()
+  const theme = useTheme()
+
+  const thread = emailThreads.find(t => t.threadId === threadId)
 
   const sanitizeHtml = (html: string): string => {
     return DOMPurify.sanitize(html)
@@ -23,7 +26,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
       return ''
     }
 
-    // Decode the base64 content if necessary
     let decodedBody = body
     try {
       decodedBody = atob(body)
@@ -31,50 +33,88 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
       // If decoding fails, assume it's already decoded
     }
 
-    // Split the body into lines
     const lines = decodedBody.split('\n')
     let parsedBody = []
     let isQuotedContent = false
 
     for (const line of lines) {
-      // Check for the start of quoted content
       if (line.match(/^On .* wrote:$/) || line.match(/^>/) || isQuotedContent) {
         isQuotedContent = true
         continue
       }
 
-      // Check for signature-like lines
       if (line.match(/^(Regards|Sincerely|Best|Cheers|Thanks)/i)) {
         break
       }
 
-      // Add non-quoted lines to our parsed body
       parsedBody.push(line)
     }
 
     return parsedBody.join('\n').trim()
   }
 
+  const getSenderDisplay = (email: any) => {
+    if (email.thread?.sentTo) {
+      return email.thread.sentTo
+    }
+    return email.from || 'No sender information'
+  }
+
+  const getAvatarLetter = (email: any) => {
+    const senderDisplay = getSenderDisplay(email)
+    return senderDisplay.charAt(0).toUpperCase()
+  }
+
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-      <Paper elevation={3} sx={{ p: 4, mb: 3, maxWidth: 800, mx: 'auto', borderRadius: 2 }}>
+      <Paper
+        elevation={3}
+        sx={{
+          p: 4,
+          mb: 3,
+          maxWidth: 800,
+          mx: 'auto',
+          borderRadius: 2,
+          bgcolor: theme.palette.background.paper,
+          color: theme.palette.text.primary
+        }}
+      >
+        {thread && (
+          <Box sx={{ mb: 4 }}>
+            <Typography variant='h5' fontWeight='bold' sx={{ mb: 2 }}>
+              {thread.subject}
+            </Typography>
+            <Typography variant='subtitle1' color='text.secondary' sx={{ mb: 2 }}>
+              {`${thread.firstName} ${thread.lastName} <${thread.email}>`}
+            </Typography>
+          </Box>
+        )}
         {emailData.map((email, index) => (
           <Box key={email.messageId} sx={{ mb: 4 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-              <Avatar sx={{ bgcolor: 'primary.main', mr: 2 }}>{/* <MailIcon /> */}</Avatar>
-              <Box>
-                <Typography variant='h6' fontWeight='bold'>
-                  {email.thread?.sentTo || 'Unknown Sender'}
+              <Avatar
+                sx={{
+                  bgcolor: theme.palette.primary.main,
+                  mr: 2,
+                  width: 48,
+                  height: 48
+                }}
+              >
+                {getAvatarLetter(email)}
+              </Avatar>
+              <Box sx={{ flexGrow: 1 }}>
+                <Typography variant='subtitle1' fontWeight='bold'>
+                  {getSenderDisplay(email)}
                 </Typography>
                 <Typography variant='caption' color='text.secondary'>
-                  {new Date(email.createdAt).toLocaleString()}
+                  {formatDistanceToNow(new Date(email.createdAt), { addSuffix: true })}
                 </Typography>
               </Box>
               <Chip
                 label={email.isIncoming ? 'Received' : 'Sent'}
                 color={email.isIncoming ? 'primary' : 'secondary'}
                 size='small'
-                sx={{ ml: 'auto' }}
+                sx={{ ml: 2 }}
               />
             </Box>
             <Typography
@@ -83,9 +123,9 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
               sx={{
                 mb: 2,
                 p: 2,
-                bgcolor: 'background.paper',
+                bgcolor: theme.palette.action.hover,
                 borderRadius: 1,
-                '& a': { color: 'primary.main', textDecoration: 'none' },
+                '& a': { color: theme.palette.primary.main, textDecoration: 'none' },
                 '& p': { mt: 1, mb: 1 }
               }}
             >

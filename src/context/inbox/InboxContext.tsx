@@ -19,6 +19,7 @@ interface InboxThreadType {
   lastName: string
   photoURL: string
   email: string
+  lastInteractedAt: string | null
 }
 
 interface EmailMessage {
@@ -67,9 +68,24 @@ const InboxProvider = ({ children }: Props) => {
           firstName: thread.generatedMessage?.lead?.firstName || '',
           lastName: thread.generatedMessage?.lead?.lastName || '',
           photoURL: thread.generatedMessage?.lead?.photoURL || '',
-          email: thread.generatedMessage?.lead?.email || ''
+          email: thread.generatedMessage?.lead?.email || '',
+          lastInteractedAt: thread.lastInteractedAt
         }))
-        setEmailThreads(threads)
+
+        // Sort threads based on lastInteractedAt and createdAt
+        const sortedThreads = threads.sort((a, b) => {
+          if (a.lastInteractedAt && b.lastInteractedAt) {
+            return new Date(b.lastInteractedAt).getTime() - new Date(a.lastInteractedAt).getTime()
+          } else if (a.lastInteractedAt) {
+            return -1
+          } else if (b.lastInteractedAt) {
+            return 1
+          } else {
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          }
+        })
+
+        setEmailThreads(sortedThreads)
       }
     } catch (error) {
       console.error('Error fetching email threads:', error)

@@ -45,7 +45,7 @@ const LeadDetailsChild: React.FC = () => {
   const { id } = router.query
 
   // Find the lead data based on the ID from the URL
-  const lead = leads?.find(lead => lead.leads_id === Number(id))
+  const lead = leads?.find(lead => lead.id === Number(id))
 
   const handleExpandClick = (index: number) => {
     setExpanded(prevExpanded => ({
@@ -77,25 +77,25 @@ const LeadDetailsChild: React.FC = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           <Avatar
-            src={lead.leads_photo_url || '/path-to-image/profile.png'}
-            alt={lead.leads_first_name}
+            src={lead.photoURL || '/path-to-image/profile.png'}
+            alt={lead.firstName}
             sx={{ width: 60, height: 60, marginRight: 2 }}
           />
           <Box sx={{ display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               <Typography variant='h5' component='h2' sx={{ marginRight: 2 }}>
-                {`${lead.leads_first_name} ${lead.leads_last_name}`}
+                {`${lead.firstName} ${lead.lastName}`}
               </Typography>
               <Typography
                 variant='body2'
                 color='#6F42C1'
                 sx={{ backgroundColor: '#F6F3FB', padding: '5px 10px', borderRadius: 2 }}
               >
-                {lead.leads_headline || 'Not Engaged'}
+                {lead.headline || 'Not Engaged'}
               </Typography>
             </Box>
             <Typography variant='body2' color='textSecondary'>
-              {lead.leads_title} at {lead.recipientCompany_name}
+              {lead.title} at {lead.companyName}
             </Typography>
           </Box>
         </Box>
@@ -103,15 +103,15 @@ const LeadDetailsChild: React.FC = () => {
       <Divider sx={{ margin: '30px' }} />
       <Box sx={{ padding: 3, backgroundColor: '#F6F3FB', borderRadius: 2, marginBottom: '30px' }}>
         <Box sx={{ display: 'flex', gap: 3 }}>
-          <Link href={`mailto:${lead.leads_email}`} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link href={`mailto:${lead.email}`} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
             <Tooltip title='Email'>
               <IconButton>
                 <MdEmail />
               </IconButton>
             </Tooltip>
-            {lead.leads_email}
+            {lead.email}
           </Link>
-          {lead.leads_phone_numbers?.map((phone, index) => (
+          {lead.phoneNumbers?.map((phone, index) => (
             <Link key={index} href={`tel:${phone}`} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
               <Tooltip title='Phone'>
                 <IconButton>
@@ -121,15 +121,15 @@ const LeadDetailsChild: React.FC = () => {
               {phone}
             </Link>
           ))}
-          <Link href={lead.recipientCompany_website} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link href={lead.website} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
             <Tooltip title='Website'>
               <IconButton>
                 <MdLanguage />
               </IconButton>
             </Tooltip>
-            {lead.recipientCompany_website}
+            {lead.website}
           </Link>
-          <Link href={lead.leads_linkedin_url} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link href={lead.linkedinURL} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
             <Tooltip title='LinkedIn'>
               <IconButton>
                 <FaLinkedin />
@@ -152,12 +152,12 @@ const LeadDetailsChild: React.FC = () => {
                 <Typography variant='body2'>
                   <strong>Name</strong>
                 </Typography>
-                <Typography variant='body2'>{lead.recipientCompany_name}</Typography>
+                <Typography variant='body2'>{lead.companyName}</Typography>
                 <Box sx={{ marginTop: 2 }}>
                   <Typography variant='body2'>
                     <strong>LinkedIn</strong>
                   </Typography>
-                  <Typography variant='body2'>{lead.recipientCompany_linkedin_url}</Typography>
+                  <Typography variant='body2'>{lead.recipientCompanyLinkedinURL}</Typography>
                 </Box>
               </Box>
 
@@ -167,7 +167,7 @@ const LeadDetailsChild: React.FC = () => {
                   <Typography variant='body2'>
                     <strong>Website</strong>
                   </Typography>
-                  <Typography variant='body2'>{lead.recipientCompany_website}</Typography>
+                  <Typography variant='body2'>{lead.website}</Typography>
                 </Box>
                 <Box>
                   <Typography variant='body2'>
@@ -233,11 +233,11 @@ const LeadDetailsChild: React.FC = () => {
           <Box sx={{ paddingY: 4 }}>
             <Typography variant='h6'>Experience</Typography>
             <Timeline>
-              {lead.leadEmploymentHistory_employment.map((job, index) => (
+              {lead.employmentHistory.map((job, index) => (
                 <TimelineItem key={index}>
                   <TimelineSeparator>
                     <TimelineDot sx={{ color: 'primary' }} />
-                    {index < lead.leadEmploymentHistory_employment.length - 1 && <TimelineConnector />}
+                    {index < lead.employmentHistory.length - 1 && <TimelineConnector />}
                   </TimelineSeparator>
                   <TimelineContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -267,7 +267,7 @@ const LeadDetailsChild: React.FC = () => {
 
           <Timeline>
             {/* Timeline items from email history or other data */}
-            {lead.leadEmploymentHistory_employment.map((job, index) => (
+            {lead.employmentHistory.map((job, index) => (
               <TimelineItem
                 key={index}
                 onMouseEnter={() => handleMouseEnter(index)}

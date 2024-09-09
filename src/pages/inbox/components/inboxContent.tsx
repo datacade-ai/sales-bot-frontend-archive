@@ -1,14 +1,15 @@
-// src/components/inboxContent.tsx
 import React, { useState } from 'react'
-import { Box, Typography, Tabs, Tab, Divider, CardHeader, Chip } from '@mui/material'
+import { Box, Typography, Tabs, Tab, CardHeader, useTheme } from '@mui/material'
 import EmailList from './emailList'
 import EmailDetails from './emailDetails'
 import { useInbox } from 'src/context/inbox/InboxContext'
 import { AtSign, Linkedin } from 'lucide-react'
+
 const InboxContent: React.FC = () => {
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
   const [tabIndex, setTabIndex] = useState(0)
   const { emailData, fetchEmailsForThread, emailThreads } = useInbox()
+  const theme = useTheme() // Dark mode
 
   const handleSelectThread = (threadId: string) => {
     setSelectedThreadId(threadId)
@@ -23,22 +24,27 @@ const InboxContent: React.FC = () => {
     setTabIndex(newValue)
   }
 
-  const selectedEmailDetail = selectedThreadId && emailData.length > 0 ? emailData : null
-
   return (
-    <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden', bgcolor: '#f5f7fa' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        height: '100%',
+        overflow: 'hidden',
+        bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'white'
+      }}
+    >
       <Box
         sx={{
-          width: '350px',
+          width: { xs: '100%', sm: '350px' },
           borderRight: '1px solid #e0e0e0',
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: 'white'
+          bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.main : 'white'
         }}
       >
         <CardHeader
           title={
-            <Typography variant='h6' fontWeight='bold'>
+            <Typography variant='h6' fontWeight='bold' sx={{ paddingLeft: '125px' }}>
               Inbox
             </Typography>
           }
@@ -48,7 +54,10 @@ const InboxContent: React.FC = () => {
           value={tabIndex}
           onChange={handleTabChange}
           variant='fullWidth'
-          sx={{ borderBottom: '1px solid #e0e0e0' }}
+          sx={{
+            borderBottom: '1px solid #e0e0e0',
+            backgroundColor: theme.palette.mode === 'dark' ? theme.palette.customColors.main : '#f9f9f9'
+          }}
         >
           <Tab icon={<AtSign size={16} />} iconPosition='start' label='Emails' sx={{ textTransform: 'none' }} />
           <Tab icon={<Linkedin size={16} />} iconPosition='start' label='LinkedIn' sx={{ textTransform: 'none' }} />
@@ -63,7 +72,15 @@ const InboxContent: React.FC = () => {
         </Box>
       </Box>
 
-      <Box sx={{ flexGrow: 1, p: 3, overflowY: 'auto', bgcolor: 'white' }}>
+      <Box
+        sx={{
+          flexGrow: 1,
+          p: { xs: 2, md: 3 },
+          // marginBottom: '10px',
+          overflowY: 'auto',
+          bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'white'
+        }}
+      >
         {selectedThreadId ? (
           <EmailDetails threadId={selectedThreadId} onClose={handleCloseEmailDetails} />
         ) : (

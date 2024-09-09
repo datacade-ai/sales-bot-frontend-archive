@@ -1,13 +1,19 @@
 import React from 'react'
-import { List, ListItem, ListItemText, ListItemAvatar, Avatar, Typography, Box } from '@mui/material'
-import { format } from 'date-fns'
+import {
+  List,
+  ListItem,
+  ListItemText,
+  ListItemAvatar,
+  Avatar,
+  Typography,
+  Box,
+  useTheme,
+  useMediaQuery
+} from '@mui/material'
 import { motion } from 'framer-motion'
+import { formatDistanceToNow } from 'date-fns'
 
-type EmailListProps = {
-  threads: InboxThreadType[]
-  onSelect: (threadId: string) => void
-}
-
+// Update the InboxThreadType interface to match the actual data structure
 interface InboxThreadType {
   createdAt: string
   threadId: string
@@ -16,56 +22,103 @@ interface InboxThreadType {
   lastName: string
   photoURL: string
   email: string
+  lastInteractedAt: string | null
+}
+
+type EmailListProps = {
+  threads: InboxThreadType[]
+  onSelect: (threadId: string) => void
 }
 
 const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
+
+  const sortedThreads = [...threads].sort((a, b) => {
+    const dateA = new Date(a.lastInteractedAt || a.createdAt)
+    const dateB = new Date(b.lastInteractedAt || b.createdAt)
+    return dateB.getTime() - dateA.getTime()
+  })
+
   return (
-    <List sx={{ p: 2, bgcolor: '#f9f9f9', width: '400px' }}>
-      {threads.map((thread, index) => (
+    <List
+      sx={{
+        p: 2,
+        bgcolor: theme.palette.background.paper,
+        width: '100%',
+        color: theme.palette.text.primary,
+        height: '100vh',
+        overflowY: 'auto',
+        '&::-webkit-scrollbar': {
+          width: '8px'
+        },
+        '&::-webkit-scrollbar-thumb': {
+          backgroundColor: theme.palette.primary.main,
+          borderRadius: '4px'
+        },
+        '&::-webkit-scrollbar-thumb:hover': {
+          backgroundColor: theme.palette.primary.dark
+        }
+      }}
+    >
+      {sortedThreads.map((thread, index) => (
         <motion.div
           key={thread.threadId}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: index * 0.1 }}
+          transition={{ duration: 0.3, delay: index * 0.05 }}
         >
           <ListItem
             button
             onClick={() => onSelect(thread.threadId)}
             sx={{
-              borderBottom: '1px solid #e0e0e0',
-              '&:hover': { bgcolor: '#f0f0f0' },
+              borderBottom: `1px solid ${theme.palette.divider}`,
+              '&:hover': {
+                bgcolor: theme.palette.action.hover
+              },
               p: 2,
               transition: 'background-color 0.2s',
               borderRadius: '8px',
               my: 1,
-              boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+              boxShadow: theme.shadows[1]
             }}
           >
             <ListItemAvatar>
               <Avatar src={thread.photoURL} sx={{ width: 48, height: 48, mr: 2 }}>
-                {thread.firstName ? thread.firstName.charAt(0).toUpperCase() : '?'}
+                {thread.firstName.charAt(0).toUpperCase()}
               </Avatar>
             </ListItemAvatar>
             <ListItemText
               primary={
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant='subtitle1' fontWeight='medium'>
-                    {thread.firstName && thread.lastName
-                      ? `${thread.firstName} ${thread.lastName}`
-                      : thread.email || 'Unknown'}
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    mb: 1,
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight='medium' sx={{ mr: 2 }}>
+                    {`${thread.firstName} ${thread.lastName}`}
                   </Typography>
-                  <Typography variant='caption' color='textSecondary'>
-                    {thread.createdAt ? format(new Date(thread.createdAt), 'MMM d') : 'N/A'}
+                  <Typography variant='caption' color='text.secondary'>
+                    {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), { addSuffix: true })}
                   </Typography>
                 </Box>
               }
               secondary={
                 <Typography
                   variant='body2'
-                  color='textSecondary'
-                  sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  color='text.secondary'
+                  sx={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    maxWidth: isMobile ? '100%' : '70%'
+                  }}
                 >
-                  {thread.subject || 'No subject'}
+                  {thread.subject}
                 </Typography>
               }
             />

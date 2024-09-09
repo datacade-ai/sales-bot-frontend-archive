@@ -81,7 +81,6 @@ const PendingApprovalList: React.FC = () => {
     [key: number]: {
       subject: string
       body: EditorState
-      followups: EditorState[]
       isEdited: boolean
     }
   }>({})
@@ -102,14 +101,10 @@ const PendingApprovalList: React.FC = () => {
 
       for (const email of pendingEmails) {
         const initialEditorState = await htmlToEditorState(email.body || '')
-        const followupEditorStates = await Promise.all(
-          email.followups.map(followup => htmlToEditorState(followup.body || ''))
-        )
 
         initialData[email.id] = {
           subject: email.subject || '',
           body: initialEditorState,
-          followups: followupEditorStates,
           isEdited: false
         }
       }
@@ -172,14 +167,12 @@ const PendingApprovalList: React.FC = () => {
     }))
   }
 
-  const handleEditorChange = (emailId: number, tabIndex: number, editorState: EditorState) => {
+  const handleEditorChange = (emailId: number, editorState: EditorState) => {
     setEmailData(prevData => ({
       ...prevData,
       [emailId]: {
         ...prevData[emailId],
-        ...(tabIndex === 0
-          ? { body: editorState }
-          : { followups: prevData[emailId].followups.map((f, i) => (i === tabIndex - 1 ? editorState : f)) }),
+        body: editorState,
         isEdited: true
       }
     }))
@@ -196,8 +189,11 @@ const PendingApprovalList: React.FC = () => {
   const getEditorContent = (email: PendingEmail, tabIndex: number) => {
     if (tabIndex === 0) {
       return emailData[email.id]?.body || EditorState.createEmpty()
-    } else if (emailData[email.id]?.followups[tabIndex - 1]) {
-      return emailData[email.id].followups[tabIndex - 1]
+    } else if (email.followups[tabIndex - 1]) {
+      const html = email.followups[tabIndex - 1].body
+      const blocksFromHTML = convertFromHTML(html)
+      const contentState = ContentState.createFromBlockArray(blocksFromHTML.contentBlocks, blocksFromHTML.entityMap)
+      return EditorState.createWithContent(contentState)
     }
     return EditorState.createEmpty()
   }
@@ -273,8 +269,9 @@ const PendingApprovalList: React.FC = () => {
                         <ReactDraftWysiwyg
                           editorState={getEditorContent(email, activeTab)}
                           onEditorStateChange={(editorState: EditorState) =>
-                            handleEditorChange(email.id, activeTab, editorState)
+                            activeTab === 0 && handleEditorChange(email.id, editorState)
                           }
+                          readOnly={activeTab !== 0}
                           toolbarClassName='toolbarClassName'
                           wrapperClassName='wrapperClassName'
                           editorClassName='editorClassName'

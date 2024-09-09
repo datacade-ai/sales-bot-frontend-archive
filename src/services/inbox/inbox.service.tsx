@@ -4,6 +4,7 @@ import { getRequest, postRequest } from '../axiosWrapper'
 interface EmailThread {
   createdAt: string
   threadId: string
+  lastInteractedAt: string | null
   generatedMessage: {
     subject: string
     lead: {
@@ -12,7 +13,7 @@ interface EmailThread {
       photoURL: string
       email: string
     }
-  }
+  } | null
 }
 
 // Updated function to fetch email threads

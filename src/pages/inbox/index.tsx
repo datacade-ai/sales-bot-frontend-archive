@@ -6,7 +6,7 @@ import InboxContent from './components/inboxContent'
 
 const Inbox: React.FC = () => {
   return (
-    <Card sx={{ height: '100vh', overflow: 'hidden' }}>
+    <Card sx={{ height: 'auto', overflow: 'hidden' }}>
       <CssBaseline />
       <InboxProvider>
         <InboxContent />

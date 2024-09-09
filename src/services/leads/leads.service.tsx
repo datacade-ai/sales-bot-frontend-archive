@@ -53,33 +53,33 @@ export interface RecipientCompany {
 
 export interface LeadResponse {
   createdAt: string | number | Date
-  leads_id: number
-  leads_first_name: string
-  leads_last_name: string
-  leads_linkedin_url: string
-  leads_title: string
-  leads_photo_url: string
-  leads_twitter_url: string | null
-  leads_github_url: string | null
-  leads_facebook_url: string | null
-  leads_headline: string
-  leads_email: string
-  leads_state: string | null
-  leads_city: string | null
-  leads_country: string
-  leads_phone_numbers: string[]
-  recipientCompany_name: string
-  recipientCompany_website: string
-  recipientCompany_linkedin_url: string
-  recipientCompany_facebook_url: string | null
-  recipientCompany_twitter_url: string | null
-  recipientCompany_phone_numbers: string[]
-  recipientCompany_logo_url: string
-  recipientCompany_primary_domain: string
-  leadEducationHistory_education: any | null
-  leadEmploymentHistory_employment: LeadEmploymentHistoryItem[]
-  campaign_id: number
+  id: number
+  firstName: string
+  lastName: string
+  linkedinURL: string
+  title: string
+  photoURL: string
+  twitterURL: string | null
+  githubURL: string | null
+  facebookURL: string | null
+  headline: string
+  email: string
+  state: string | null
+  city: string | null
+  country: string
+  phoneNumbers: string[]
+  companyName: string
+  website: string
+  recipientCompanyLinkedinURL: string
+  recipientCompanyFacebookURL: string | null
+  recipientCompanyTwitterURL: string | null
+  recipientCompanyPhoneNumbers: string[]
+  logoURL: string
+  primaryDomain: string
+  educationHistory: any | null
+  employmentHistory: LeadEmploymentHistoryItem[]
   talkingPoints: any | null
+  campaignId: number | null
 }
 
 export interface LeadsApiResponse {

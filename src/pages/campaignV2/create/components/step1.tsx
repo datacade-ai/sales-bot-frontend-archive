@@ -150,6 +150,11 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   <FormControlLabel
                     value={type}
                     control={<Radio sx={{ display: 'none' }} />}
+                    // centering the boxes in step 1
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'center'
+                    }}
                     label={
                       <Box
                         sx={{
@@ -465,7 +470,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
             <Typography variant='body1' sx={{ mb: 2, fontWeight: 'bold' }}>
               Advanced Sorcery
             </Typography>
-            <Typography variant='body2' sx={{ mb: 2 }}>
+            <Typography variant='body2' sx={{ mb: 2, backgroundColor: theme.palette.background.default }}>
               Coming Soon
             </Typography>
             <TextField fullWidth label='Magic Control 1' value='Abra Kadabra' disabled sx={{ mb: 2 }} />

@@ -6,14 +6,16 @@ import { useLeads } from 'src/context/leads/LeadsContext'
 import { useTheme } from '@mui/material/styles'
 
 const LeadGrid: React.FC = () => {
-  const router = useRouter()
-  const { leads, loading } = useLeads()
-  const theme = useTheme()
+  const router = useRouter() // Using Next.js router to navigate to lead details
+  const { leads, loading } = useLeads() // Accessing leads data and loading state from LeadsContext
+  const theme = useTheme() // Using Material-UI's theme hook to detect current theme (dark/light)
 
+  // Handler function to navigate to a lead's detail page when a row is clicked
   const handleRowClick = (params: { id: any }) => {
     router.push(`/leads/leadDetails/${params.id}`)
   }
 
+  // Defining columns for the DataGrid, including conditional rendering for each lead's avatar and name
   const columns: GridColDef[] = [
     {
       field: 'name',
@@ -33,18 +35,27 @@ const LeadGrid: React.FC = () => {
     },
     { field: 'company', headerName: 'Company', flex: 1 },
     { field: 'headline', headerName: 'Headline', flex: 1 },
-    { field: 'lastContact', headerName: 'Last Contact', flex: 1 }
+    {
+      field: 'lastContact',
+      headerName: 'Last Contact',
+      flex: 1,
+      renderCell: params => {
+        const date = new Date(params.value)
+        return isNaN(date.getTime()) ? 'To be contacted' : date.toLocaleString()
+      }
+    }
   ]
 
+  // Updated rows mapping to use the new lead structure
   const rows =
     leads?.map(lead => ({
-      id: lead.leads_id, // Use leads_id as the unique ID
-      name: `${lead.leads_first_name} ${lead.leads_last_name}`,
-      company: lead.recipientCompany_name,
-      headline: lead.leads_headline,
-      lastContact: new Date(lead.createdAt).toLocaleString(),
-      photoURL: lead.leads_photo_url,
-      title: lead.leads_title
+      id: lead.id,
+      name: `${lead.firstName} ${lead.lastName}`,
+      company: lead.companyName,
+      headline: lead.headline,
+      lastContact: lead.createdAt,
+      photoURL: lead.photoURL,
+      title: lead.title
     })) || []
 
   return (
@@ -53,13 +64,18 @@ const LeadGrid: React.FC = () => {
         height: 700,
         width: '100%',
         padding: '20px',
-        backgroundColor: '#fff',
+        backgroundColor:
+          theme.palette.mode === 'dark'
+            ? theme.palette.customColors.darkPaperBg
+            : theme.palette.customColors.lightPaperBg, // Adjust background color for dark mode
+        color: theme.palette.mode === 'dark' ? theme.palette.customColors.dark : theme.palette.customColors.light, // Adjust text color for dark mode
         borderRadius: 2,
         boxShadow: 'none',
         display: 'flex',
         flexDirection: 'column'
       }}
     >
+      {/* Title and description of the leads table */}
       <Typography variant='h6' gutterBottom>
         Leads
       </Typography>
@@ -67,6 +83,7 @@ const LeadGrid: React.FC = () => {
         Manage your leads efficiently
       </Typography>
 
+      {/* DataGrid for displaying the leads with pagination and toolbar */}
       <Box sx={{ flexGrow: 1, marginBottom: '20px' }}>
         <DataGrid
           rows={rows}
@@ -79,18 +96,27 @@ const LeadGrid: React.FC = () => {
               paginationModel: { pageSize: 10, page: 0 }
             }
           }}
-          onRowClick={handleRowClick}
+          onRowClick={handleRowClick} // Navigate to lead details on row click
           sx={{
+            // Styles for the DataGrid in both light and dark modes
             '& .MuiDataGrid-columnHeaders': {
-              backgroundColor: '#F6F3FB',
-              color: '#6F42C1',
+              // backgroundColor: theme.palette.mode === 'dark' ? '#434464' : '#F6F3FB', // Dark mode header color
+              backgroundColor:
+                theme.palette.mode === 'dark'
+                  ? theme.palette.customColors.darkPaperBg
+                  : theme.palette.customColors.lightPaperBg, // Dark mode header color
+              color: theme.palette.mode === 'dark' ? theme.palette.customColors.dark : theme.palette.customColors.light,
               fontWeight: 'bold'
             },
             '& .MuiDataGrid-cell': {
-              padding: '16px'
+              padding: '16px', // Padding for cells
+              color: theme.palette.mode === 'dark' ? theme.palette.customColors.dark : theme.palette.customColors.light // Adjust cell text color for dark mode
             },
             '& .MuiDataGrid-row:hover': {
-              backgroundColor: '#F3F3F3'
+              backgroundColor:
+                theme.palette.mode === 'dark'
+                  ? theme.palette.customColors.darkPaperBg
+                  : theme.palette.customColors.lightPaperBg // Hover effect in dark mode
             },
             '& .MuiDataGrid-virtualScroller': {
               overflowY: 'auto',
@@ -107,8 +133,8 @@ const LeadGrid: React.FC = () => {
             }
           }}
           components={{
-            Pagination: GridPagination,
-            Toolbar: GridToolbar
+            Pagination: GridPagination, // Using GridPagination for pagination
+            Toolbar: GridToolbar // Adding GridToolbar to the DataGrid
           }}
           componentsProps={{
             toolbar: {

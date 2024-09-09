@@ -21,6 +21,7 @@ import { IoAdd, IoClose } from 'react-icons/io5'
 import { Lock } from 'lucide-react'
 import { SelectChangeEvent } from '@mui/material/Select'
 import Chip from 'src/@core/components/mui/chip'
+import { bg } from 'date-fns/locale'
 
 const daysOfWeek = [
   { label: 'Mon', value: 'monday' },
@@ -62,6 +63,44 @@ interface CampaignSettings {
 interface Step3Props {
   campaignData: any
   onUpdate: (data: Partial<{ campaignSettings: CampaignSettings }>) => void
+}
+
+export const ComingSoonOverlay: React.FC<{ message: string }> = ({ message }) => {
+  const theme = useTheme()
+  return (
+    <Box
+      sx={{
+        position: 'absolute',
+        top: 50,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(255, 255, 255, 0.7)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 5
+      }}
+    >
+      <Paper
+        elevation={3}
+        sx={{
+          p: 2,
+          display: 'flex',
+          alignItems: 'center',
+          backgroundColor: theme.palette.primary.main,
+          color: theme.palette.primary.contrastText
+        }}
+      >
+        <Box display='flex' alignItems='center'>
+          <Lock />
+          <Typography variant='body2' color={theme.palette.primary.contrastText} sx={{ ml: 1, p: '8px' }}>
+            {message}
+          </Typography>
+        </Box>
+      </Paper>
+    </Box>
+  )
 }
 
 const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
@@ -123,39 +162,40 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
     </Typography>
   )
 
-  const ComingSoonOverlay: React.FC<{ message: string }> = ({ message }) => (
-    <Box
-      sx={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(255, 255, 255, 0.7)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1
-      }}
-    >
-      <Paper
-        elevation={3}
-        sx={{
-          p: 2,
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: theme.palette.grey[100]
-        }}
-      >
-        <Box display='flex' alignItems='center'>
-          <Lock />
-          <Typography variant='body2' color='text.secondary' sx={{ ml: 1 }}>
-            {message}
-          </Typography>
-        </Box>
-      </Paper>
-    </Box>
-  )
+  //  const ComingSoonOverlay: React.FC<{ message: string }> = ({ message }) => (
+  //   <Box
+  //     sx={{
+  //       position: 'absolute',
+  //       top: 50,
+  //       left: 0,
+  //       right: 0,
+  //       bottom: 0,
+  //       backgroundColor: 'rgba(255, 255, 255, 0.7)',
+  //       display: 'flex',
+  //       alignItems: 'center',
+  //       justifyContent: 'center',
+  //       zIndex: 1
+  //     }}
+  //   >
+  //     <Paper
+  //       elevation={3}
+  //       sx={{
+  //         p: 2,
+  //         display: 'flex',
+  //         alignItems: 'center',
+  //         backgroundColor: theme.palette.primary.main,
+  //         color: theme.palette.primary.contrastText
+  //       }}
+  //     >
+  //       <Box display='flex' alignItems='center'>
+  //         <Lock />
+  //         <Typography variant='body2' color={theme.palette.primary.contrastText} sx={{ ml: 1 }}>
+  //           {message}
+  //         </Typography>
+  //       </Box>
+  //     </Paper>
+  //   </Box>
+  // )
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
@@ -236,10 +276,10 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
           />
         </FormGroup>
 
-        <Box sx={{ mb: 4, position: 'relative' }}>
+        <Box sx={{ mb: 0, position: 'relative' }}>
           <SectionTitle>Follow-up Schedule</SectionTitle>
 
-          <Box sx={{ position: 'relative', minHeight: '150px' }}>
+          <Box sx={{ position: 'relative', minHeight: '0px' }}>
             <AnimatePresence>
               {followUps.map((followUp, index) => (
                 <motion.div
@@ -351,10 +391,11 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                 onClick={handleAddFollowUp}
                 variant='outlined'
                 sx={{
-                  mt: 2,
+                  mt: 1,
                   borderRadius: theme.shape.borderRadius,
                   borderColor: theme.palette.primary.main,
                   color: theme.palette.primary.main,
+                  mb: 3,
                   '&:hover': {
                     borderColor: theme.palette.primary.dark,
                     color: theme.palette.primary.dark
@@ -372,6 +413,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
             <FormControlLabel
               control={<Checkbox disabled checked={false} color='primary' />}
               label='Exclude selected leads'
+              sx={{ filter: 'blur(2px)', opacity: 0.6 }}
             />
           </Tooltip>
           <ComingSoonOverlay message='Coming Soon' />
