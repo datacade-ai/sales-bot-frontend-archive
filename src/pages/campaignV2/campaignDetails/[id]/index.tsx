@@ -17,16 +17,23 @@ import {
   Avatar,
   CircularProgress
 } from '@mui/material'
+import { forwardRef } from 'react'
 import { motion, AnimatePresence, MotionProps } from 'framer-motion'
 import { Rocket, Flag, Settings, CheckCircle, Users, Briefcase, TrendingUp } from 'lucide-react'
 import { getCampaignsV2, CampaignV2 } from 'src/services/campaignV2/campaignV2.service'
 import { CardProps } from '@mui/material'
 
-// Add this type definition
+// Update the MotionCardProps type
 type MotionCardProps = CardProps & MotionProps
 
+// Create a forwarded Card component
+const ForwardedCard = forwardRef<HTMLDivElement, CardProps>((props, ref) => <Card {...props} ref={ref} />)
+
+// Set the display name
+ForwardedCard.displayName = 'ForwardedCard'
+
 // Update the AnimatedCard definition
-const AnimatedCard = motion<MotionCardProps>(Card as React.ComponentType<MotionCardProps>)
+const AnimatedCard = motion(ForwardedCard)
 
 interface TabPanelProps {
   children?: React.ReactNode
@@ -121,8 +128,6 @@ const CampaignDetails: React.FC = () => {
     { label: 'Settings', icon: <Settings size={20} /> },
     { label: 'Approach', icon: <TrendingUp size={20} /> }
   ]
-
-  const AnimatedCard = motion(Card)
 
   if (loading) {
     return (
