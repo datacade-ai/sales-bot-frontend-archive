@@ -155,13 +155,16 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
         <Typography gutterBottom sx={{ mb: 2 }}>
           Which of the following best describes your target companies for this campaign?
         </Typography>
-        <RadioGroup value={productService} onChange={e => setProductService(e.target.value as 'product' | 'service')}>
+        <RadioGroup value={productService} onChange={(e) => setProductService(e.target.value as 'product' | 'service')}>
           <Grid container spacing={2}>
-            {['Services', 'Product'].map(type => (
-              <Grid item xs={12} sm={6} key={type}>
+            {[
+              { label: 'Services', value: 'service' },
+              { label: 'Product', value: 'product' }
+            ].map((option) => (
+              <Grid item xs={12} sm={6} key={option.label}>
                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
                   <FormControlLabel
-                    value={type.toLowerCase()}
+                    value={option.value}
                     control={<Radio sx={{ display: 'none' }} />}
                     sx={{
                       display: 'flex',
@@ -172,7 +175,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                         sx={{
                           border: '2px solid',
                           borderColor:
-                            productService === type.toLowerCase()
+                            productService === option.value
                               ? theme.palette.primary.main
                               : theme.palette.grey[300],
                           borderRadius: 2,
@@ -180,7 +183,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                           textAlign: 'center',
                           cursor: 'pointer',
                           bgcolor:
-                            productService === type.toLowerCase() ? theme.palette.action.hover : 'background.paper',
+                            productService === option.value ? theme.palette.action.hover : 'background.paper',
                           transition: 'border-color 0.3s, background-color 0.3s',
                           '&:hover': {
                             borderColor: theme.palette.primary.main,
@@ -189,10 +192,10 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                         }}
                       >
                         <Typography variant='h6' sx={{ fontWeight: 'bold' }}>
-                          {type}
+                          {option.label}
                         </Typography>
                         <Typography variant='body2' color='text.secondary'>
-                          {type === 'Services' ? 'Web Development, Agencies' : 'Software Companies, FMCG'}
+                          {option.label === 'Services' ? 'Web Development, Agencies' : 'Software Companies, FMCG'}
                         </Typography>
                       </Box>
                     }
