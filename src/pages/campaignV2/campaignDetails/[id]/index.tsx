@@ -155,7 +155,7 @@ const CampaignDetails: React.FC = () => {
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6}>
             <Typography variant='subtitle1'>Company Type:</Typography>
-            <Chip label={campaign.campaignDetails?.targetCompanyProductService || 'N/A'} color='primary' />
+            <Chip label={campaign.campaignDetails?.productService || 'N/A'} color='primary' />
           </Grid>
           <Grid item xs={12} sm={6}>
             <Typography variant='subtitle1'>Industry:</Typography>
