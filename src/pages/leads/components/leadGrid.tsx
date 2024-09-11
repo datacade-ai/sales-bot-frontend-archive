@@ -12,14 +12,26 @@ const LeadGrid: React.FC = () => {
 
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
     page: 0,
-    pageSize: 10,
+    pageSize: 10
   })
 
   const [rows, setRows] = useState<any[]>([])
 
   useEffect(() => {
-    fetchLeads(paginationModel.page + 1, paginationModel.pageSize)
-  }, [paginationModel])
+    // Read pagination from URL when component mounts or URL changes
+    const { page, pageSize } = router.query
+    if (page && pageSize) {
+      const newPage = parseInt(page as string)
+      const newPageSize = parseInt(pageSize as string)
+      setPaginationModel({
+        page: newPage - 1,
+        pageSize: newPageSize
+      })
+      fetchLeads(newPage, newPageSize)
+    } else {
+      fetchLeads(paginationModel.page + 1, paginationModel.pageSize)
+    }
+  }, [router.isReady])
 
   useEffect(() => {
     if (leads) {
@@ -78,6 +90,17 @@ const LeadGrid: React.FC = () => {
   // Update the paginationModel when it changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
     setPaginationModel(newModel)
+    fetchLeads(newModel.page + 1, newModel.pageSize)
+
+    // Update URL with pagination parameters
+    router.push(
+      {
+        pathname: router.pathname,
+        query: { ...router.query, page: newModel.page + 1, pageSize: newModel.pageSize }
+      },
+      undefined,
+      { shallow: true }
+    )
   }
 
   return (
