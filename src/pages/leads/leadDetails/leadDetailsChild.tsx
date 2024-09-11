@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Box, Typography, Avatar, Link, IconButton, Tooltip, Divider, Card, Grid } from '@mui/material'
 import { styled } from '@mui/material/styles'
 import TimelineDot from '@mui/lab/TimelineDot'
@@ -12,6 +12,7 @@ import { FaLinkedin } from 'react-icons/fa'
 import { IoIosMail } from 'react-icons/io'
 import { useRouter } from 'next/router'
 import { useLeads } from 'src/context/leads/LeadsContext'
+import { LeadResponse } from 'src/services/leads/leads.service'
 
 // Styled Timeline component
 const Timeline = styled(MuiTimeline)<TimelineProps>({
@@ -37,20 +38,37 @@ const Timeline = styled(MuiTimeline)<TimelineProps>({
 })
 
 const LeadDetailsChild: React.FC = () => {
+  const [lead, setLead] = useState<LeadResponse | null>(null)
   const [expanded, setExpanded] = useState<{ [key: number]: boolean }>({})
   const [hovered, setHovered] = useState<{ [key: number]: boolean }>({})
+  
   const router = useRouter()
-  const { id } = router.query
-  const { leads, currentPage, recordsPerPage, fetchLeads } = useLeads()
+  const { id, page, recordsPerPage } = router.query
+  const { findLeadById, fetchLeads } = useLeads()
+  
+  const fetchedRef = useRef(false)
+
+  const fetchLead = useCallback(async () => {
+    if (id && page && recordsPerPage && !fetchedRef.current) {
+      const pageNumber = parseInt(page as string, 10)
+      const recordsNumber = parseInt(recordsPerPage as string, 10)
+      
+      await fetchLeads(pageNumber, recordsNumber)
+      const fetchedLead = await findLeadById(parseInt(id as string, 10), pageNumber, recordsNumber)
+      setLead(fetchedLead)
+      fetchedRef.current = true
+    }
+  }, [id, page, recordsPerPage, fetchLeads, findLeadById])
 
   useEffect(() => {
-    if (id) {
-      const leadIndex = (currentPage - 1) * recordsPerPage + Number(id) - 1
-      fetchLeads(currentPage, recordsPerPage)
+    if (router.isReady) {
+      fetchLead()
     }
-  }, [id, currentPage, recordsPerPage])
+  }, [router.isReady, fetchLead])
 
-  const lead = leads ? leads.find(lead => lead.id === Number(id)) : null
+  if (!lead) {
+    return <Typography variant='h6'>Loading...</Typography>
+  }
 
   const handleExpandClick = (index: number) => {
     setExpanded(prevExpanded => ({
@@ -71,10 +89,6 @@ const LeadDetailsChild: React.FC = () => {
       ...prevHovered,
       [index]: false
     }))
-  }
-
-  if (!lead) {
-    return <Typography variant='h6'>Loading...</Typography>
   }
 
   return (
@@ -108,7 +122,12 @@ const LeadDetailsChild: React.FC = () => {
       <Divider sx={{ margin: '30px' }} />
       <Box sx={{ padding: 3, backgroundColor: '#F6F3FB', borderRadius: 2, marginBottom: '30px' }}>
         <Box sx={{ display: 'flex', gap: 3 }}>
-          <Link href={`mailto:${lead.email}`} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link 
+            href={`mailto:${lead.email}`} 
+            sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Tooltip title='Email'>
               <IconButton>
                 <MdEmail />
@@ -117,7 +136,13 @@ const LeadDetailsChild: React.FC = () => {
             {lead.email}
           </Link>
           {lead.phoneNumbers?.map((phone, index) => (
-            <Link key={index} href={`tel:${phone}`} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+            <Link 
+              key={index} 
+              href={`tel:${phone}`} 
+              sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Tooltip title='Phone'>
                 <IconButton>
                   <MdPhone />
@@ -126,7 +151,12 @@ const LeadDetailsChild: React.FC = () => {
               {phone}
             </Link>
           ))}
-          <Link href={lead.website} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link 
+            href={lead.website} 
+            sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Tooltip title='Website'>
               <IconButton>
                 <MdLanguage />
@@ -134,7 +164,12 @@ const LeadDetailsChild: React.FC = () => {
             </Tooltip>
             {lead.website}
           </Link>
-          <Link href={lead.linkedinURL} sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}>
+          <Link 
+            href={lead.linkedinURL} 
+            sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <Tooltip title='LinkedIn'>
               <IconButton>
                 <FaLinkedin />

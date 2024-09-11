@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { DataGrid, GridColDef, GridToolbar, GridPagination, GridPaginationModel } from '@mui/x-data-grid'
 import { useRouter } from 'next/router'
 import { Avatar, Box, Typography } from '@mui/material'
@@ -7,19 +7,40 @@ import { useTheme } from '@mui/material/styles'
 
 const LeadGrid: React.FC = () => {
   const router = useRouter() // Using Next.js router to navigate to lead details
-  const { leads, loading, totalRecords, currentPage, recordsPerPage, fetchLeads, setCurrentPage, setRecordsPerPage } =
-    useLeads() // Accessing leads data and loading state from LeadsContext
+  const { leads, loading, totalRecords, fetchLeads } = useLeads() // Accessing leads data and loading state from LeadsContext
   const theme = useTheme() // Using Material-UI's theme hook to detect current theme (dark/light)
 
+  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
+    page: 0,
+    pageSize: 10,
+  })
+
+  const [rows, setRows] = useState<any[]>([])
+
   useEffect(() => {
-    fetchLeads(currentPage, recordsPerPage)
-  }, []) // Empty dependency array
+    fetchLeads(paginationModel.page + 1, paginationModel.pageSize)
+  }, [paginationModel])
+
+  useEffect(() => {
+    if (leads) {
+      const updatedRows = leads.map(lead => ({
+        id: lead.id,
+        name: `${lead.firstName} ${lead.lastName}`,
+        company: lead.companyName,
+        headline: lead.headline,
+        lastContact: lead.createdAt,
+        photoURL: lead.photoURL,
+        title: lead.title
+      }))
+      setRows(updatedRows)
+    }
+  }, [leads])
 
   // Handler function to navigate to a lead's detail page when a row is clicked
   const handleRowClick = (params: { id: any }) => {
     router.push({
       pathname: `/leads/leadDetails/${params.id}`,
-      query: { page: currentPage, recordsPerPage }
+      query: { page: paginationModel.page + 1, recordsPerPage: paginationModel.pageSize }
     })
   }
 
@@ -55,25 +76,9 @@ const LeadGrid: React.FC = () => {
   ]
 
   // Update the paginationModel when it changes
-  const handlePaginationModelChange = (model: GridPaginationModel) => {
-    const newPage = model.page + 1
-    const newPageSize = model.pageSize
-    setCurrentPage(newPage)
-    setRecordsPerPage(newPageSize)
-    fetchLeads(newPage, newPageSize)
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel)
   }
-
-  // Updated rows mapping to use the new lead structure
-  const rows =
-    leads?.map(lead => ({
-      id: lead.id,
-      name: `${lead.firstName} ${lead.lastName}`,
-      company: lead.companyName,
-      headline: lead.headline,
-      lastContact: lead.createdAt,
-      photoURL: lead.photoURL,
-      title: lead.title
-    })) || []
 
   return (
     <Box
@@ -108,10 +113,7 @@ const LeadGrid: React.FC = () => {
           loading={loading}
           paginationMode='server'
           rowCount={totalRecords}
-          paginationModel={{
-            page: currentPage - 1,
-            pageSize: recordsPerPage
-          }}
+          paginationModel={paginationModel}
           onPaginationModelChange={handlePaginationModelChange}
           pageSizeOptions={[10, 50, 100, 200]}
           onRowClick={handleRowClick} // Navigate to lead details on row click
