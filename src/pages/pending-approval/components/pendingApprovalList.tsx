@@ -156,6 +156,7 @@ const PendingApprovalList: React.FC = () => {
 
       await scheduleEmail(emailId, htmlBody, subject, isEdited, updatedFollowups)
       console.log(`Email with ID ${emailId} scheduled successfully`)
+      console.log(emailData[emailId])
       await fetchPendingEmails(currentPage, 10)
     } catch (err) {
       console.error(`Failed to schedule email with ID ${emailId}:`, err)
