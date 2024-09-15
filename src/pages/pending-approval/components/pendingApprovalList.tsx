@@ -24,9 +24,10 @@ import {
   Tab,
   ButtonGroup,
   Menu,
-  MenuItem
+  MenuItem,
+  IconButton
 } from '@mui/material'
-import { SendHorizontal } from 'lucide-react'
+import { Trash2, CalendarClock, SendHorizonal, Building2, MapPin } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
 import { PendingEmail } from 'src/services/pending-approval/pendingApproval.service'
 import { EditorState, convertToRaw, ContentState, convertFromHTML } from 'draft-js'
@@ -34,6 +35,7 @@ import draftToHtml from 'draftjs-to-html'
 import dynamic from 'next/dynamic'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useTheme } from '@mui/material/styles'
 
 // Dynamically import the React Draft Wysiwyg editor to avoid SSR issues
 const ReactDraftWysiwyg = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), {
@@ -83,11 +85,21 @@ const PendingApprovalList: React.FC = () => {
       subject: string
       body: EditorState
       isEdited: boolean
+      followups: {
+        [key: number]: {
+          subject: string
+          body: EditorState
+          isEdited: boolean
+        }
+      }
     }
   }>({})
   const [dialogOpen, setDialogOpen] = useState(false)
   const [emailIdToSend, setEmailIdToSend] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<number>(0)
+  const [discardDialogOpen, setDiscardDialogOpen] = useState<boolean>(false)
+  const [emailIdToDiscard, setEmailIdToDiscard] = useState<number | null>(null)
+  const theme = useTheme()
 
   useEffect(() => {
     const fetchData = async () => {
@@ -106,8 +118,19 @@ const PendingApprovalList: React.FC = () => {
         initialData[email.id] = {
           subject: email.subject || '',
           body: initialEditorState,
-          isEdited: false
+          isEdited: false,
+          followups: {}
         }
+
+        email.followups.forEach((followup, index) => {
+          initialData[email.id].followups[index + 1] = {
+            subject: followup.subject,
+            body: EditorState.createWithContent(
+              ContentState.createFromBlockArray(convertFromHTML(followup.body).contentBlocks)
+            ),
+            isEdited: false
+          }
+        })
       }
 
       setEmailData(initialData)
@@ -120,9 +143,18 @@ const PendingApprovalList: React.FC = () => {
 
   const handleSmartSchedule = async (emailId: number) => {
     try {
-      const { subject, body, isEdited } = emailData[emailId]
+      const { subject, body, isEdited, followups } = emailData[emailId]
       const htmlBody = convertDraftToHtml(body)
-      await scheduleEmail(emailId, htmlBody, subject, isEdited)
+
+      const updatedFollowups = Object.entries(followups)
+        .filter(([, data]) => data.isEdited)
+        .map(([id, data]) => ({
+          followupId: Number(id),
+          subject: data.subject,
+          body: convertDraftToHtml(data.body)
+        }))
+
+      await scheduleEmail(emailId, htmlBody, subject, isEdited, updatedFollowups)
       console.log(`Email with ID ${emailId} scheduled successfully`)
       await fetchPendingEmails(currentPage, 10)
     } catch (err) {
@@ -157,24 +189,61 @@ const PendingApprovalList: React.FC = () => {
     }
   }
 
-  const handleInputChange = (emailId: number, field: 'subject' | 'body', value: string | EditorState) => {
-    setEmailData(prevData => ({
-      ...prevData,
-      [emailId]: {
-        ...prevData[emailId],
-        [field]: value,
-        isEdited: true
+  const handleInputChange = (
+    emailId: number,
+    field: 'subject' | 'body',
+    value: string | EditorState,
+    followupId?: number
+  ) => {
+    setEmailData(prevData => {
+      if (followupId !== undefined) {
+        return {
+          ...prevData,
+          [emailId]: {
+            ...prevData[emailId],
+            followups: {
+              ...prevData[emailId].followups,
+              [followupId]: {
+                ...prevData[emailId].followups[followupId],
+                [field]: value,
+                isEdited: true
+              }
+            }
+          }
+        }
+      } else {
+        return {
+          ...prevData,
+          [emailId]: {
+            ...prevData[emailId],
+            [field]: value,
+            isEdited: true
+          }
+        }
       }
-    }))
+    })
   }
 
-  const handleEditorChange = (emailId: number, editorState: EditorState) => {
+  const handleEditorChange = (emailId: number, editorState: EditorState, followupId?: number) => {
     setEmailData(prevData => ({
       ...prevData,
       [emailId]: {
         ...prevData[emailId],
-        body: editorState,
-        isEdited: true
+        ...(followupId !== undefined
+          ? {
+              followups: {
+                ...prevData[emailId].followups,
+                [followupId]: {
+                  ...prevData[emailId].followups[followupId],
+                  body: editorState,
+                  isEdited: true
+                }
+              }
+            }
+          : {
+              body: editorState,
+              isEdited: true
+            })
       }
     }))
   }
@@ -190,11 +259,8 @@ const PendingApprovalList: React.FC = () => {
   const getEditorContent = (email: PendingEmail, tabIndex: number) => {
     if (tabIndex === 0) {
       return emailData[email.id]?.body || EditorState.createEmpty()
-    } else if (email.followups[tabIndex - 1]) {
-      const html = email.followups[tabIndex - 1].body
-      const blocksFromHTML = convertFromHTML(html)
-      const contentState = ContentState.createFromBlockArray(blocksFromHTML.contentBlocks, blocksFromHTML.entityMap)
-      return EditorState.createWithContent(contentState)
+    } else if (emailData[email.id]?.followups[tabIndex]) {
+      return emailData[email.id].followups[tabIndex].body
     }
     return EditorState.createEmpty()
   }
@@ -206,6 +272,27 @@ const PendingApprovalList: React.FC = () => {
       return email.followups[tabIndex - 1].subject
     }
     return ''
+  }
+
+  const handleOpenDiscardDialog = (emailId: number) => {
+    setEmailIdToDiscard(emailId)
+    setDiscardDialogOpen(true)
+  }
+
+  const handleDiscardLead = () => {
+    if (emailIdToDiscard !== null) {
+      console.log(`Discard lead for email ID: ${emailIdToDiscard}`)
+    }
+    setDiscardDialogOpen(false)
+    setEmailIdToDiscard(null)
+  }
+
+  const handleDiscardTargetCompany = () => {
+    if (emailIdToDiscard !== null) {
+      console.log(`Discard target company for email ID: ${emailIdToDiscard}`)
+    }
+    setDiscardDialogOpen(false)
+    setEmailIdToDiscard(null)
   }
 
   if (loading) return <Typography>Loading...</Typography>
@@ -242,6 +329,14 @@ const PendingApprovalList: React.FC = () => {
                           }}
                         />
                       </Typography>
+                      {/* <IconButton      //uncomment here to add the component for discard
+                        onClick={() => handleOpenDiscardDialog(email.id)}
+                        color='error'
+                        size='small'
+                        aria-label='discard'
+                      >
+                        <Trash2 size={20} />
+                      </IconButton> */}
                     </Box>
                     <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef' }} />
                     <Tabs value={activeTab} onChange={handleTabChange} aria-label='email tabs'>
@@ -261,18 +356,24 @@ const PendingApprovalList: React.FC = () => {
                           variant='outlined'
                           label='Subject'
                           value={getSubject(email, activeTab)}
-                          onChange={e => handleInputChange(email.id, 'subject', e.target.value)}
+                          onChange={e =>
+                            handleInputChange(
+                              email.id,
+                              'subject',
+                              e.target.value,
+                              activeTab === 0 ? undefined : activeTab
+                            )
+                          }
                           fullWidth
                           margin='normal'
                           sx={{ marginBottom: '16px' }}
-                          disabled={activeTab !== 0}
                         />
                         <ReactDraftWysiwyg
                           editorState={getEditorContent(email, activeTab)}
                           onEditorStateChange={(editorState: EditorState) =>
-                            activeTab === 0 && handleEditorChange(email.id, editorState)
+                            handleEditorChange(email.id, editorState, activeTab === 0 ? undefined : activeTab)
                           }
-                          readOnly={activeTab !== 0}
+                          readOnly={false}
                           toolbarClassName='toolbarClassName'
                           wrapperClassName='wrapperClassName'
                           editorClassName='editorClassName'
@@ -326,8 +427,13 @@ const PendingApprovalList: React.FC = () => {
                       }}
                     >
                       <ButtonGroup variant='contained' aria-label='email actions'>
-                        <Button onClick={() => handleSmartSchedule(email.id)}>Smart Schedule</Button>
-                        <Button onClick={() => handleOpenDialog(email.id)}>Send Now</Button>
+                        <Button onClick={() => handleSmartSchedule(email.id)} startIcon={<CalendarClock size={20} />}>
+                          Smart Schedule
+                        </Button>
+                        <Button
+                          onClick={() => handleOpenDialog(email.id)}
+                          startIcon={<SendHorizonal size={20} />}
+                        ></Button>
                       </ButtonGroup>
                     </Box>
                   </Box>
@@ -338,10 +444,12 @@ const PendingApprovalList: React.FC = () => {
                     style={{
                       padding: '16px',
                       borderRadius: '8px',
-                      background: '#f9f6fd',
+                      background: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : '#f9f6fd',
                       border: '1px solid #e8deef',
                       marginTop: '35px',
-                      height: '550px'
+                      height: '550px',
+                      display: 'flex',
+                      flexDirection: 'column'
                     }}
                   >
                     <Box display='flex' alignItems='center' mb={2}>
@@ -360,35 +468,69 @@ const PendingApprovalList: React.FC = () => {
                       </Box>
                     </Box>
                     <Divider style={{ margin: '16px 0', backgroundColor: '#e8deef' }} />
-                    <Chip
-                      label={`Company: ${email.recipientCompany.name}`}
-                      variant='outlined'
-                      sx={{ marginBottom: '8px', fontWeight: 'bold' }}
-                    />
-                    <Chip
-                      label={`Location: ${email.lead.city}, ${email.lead.state}, ${email.lead.country}`}
-                      variant='outlined'
-                      sx={{ marginBottom: '8px', fontWeight: 'bold' }}
-                    />
-                    {email.talkingPoints && email.talkingPoints.length > 0 && (
-                      <>
-                        <Typography variant='h6' gutterBottom>
-                          Talking Points
-                        </Typography>
-                        <List>
-                          {email.talkingPoints.map((point, index) => (
-                            <ListItem key={index} disablePadding>
-                              <ListItemText
-                                primary={point.heading}
-                                secondary={point.body}
-                                primaryTypographyProps={{ variant: 'subtitle2', color: 'primary' }}
-                                secondaryTypographyProps={{ variant: 'body2' }}
-                              />
-                            </ListItem>
-                          ))}
-                        </List>
-                      </>
-                    )}
+                    <Box
+                      sx={{
+                        overflowY: 'auto',
+                        flexGrow: 1,
+                        paddingRight: '12px', // Reduced padding
+                        marginRight: '-12px', // Adjusted margin
+                        '&::-webkit-scrollbar': {
+                          width: '6px', // Reduced width
+                          backgroundColor: 'transparent' // Transparent background
+                        },
+                        '&::-webkit-scrollbar-track': {
+                          backgroundColor:
+                            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                          borderRadius: '3px', // Border radius for the track (gutter)
+                          margin: '4px 0' // Add some margin to top and bottom
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          backgroundColor: theme.palette.primary.main,
+                          borderRadius: '3px', // Matching border radius for the thumb
+                          '&:hover': {
+                            backgroundColor: theme.palette.primary.dark
+                          }
+                        }
+                      }}
+                    >
+                      <Box sx={{ paddingRight: '8px' }}>
+                        {' '}
+                        {/* Slightly reduced padding for content */}
+                        <Chip
+                          icon={<Building2 size={16} />}
+                          label={` ${email.recipientCompany.name}`}
+                          variant='outlined'
+                          color='primary'
+                          sx={{ marginBottom: '8px', maxWidth: '100%' }}
+                        />
+                        <Chip
+                          icon={<MapPin size={16} />}
+                          label={` ${email.lead.city}, ${email.lead.state}, ${email.lead.country}`}
+                          variant='outlined'
+                          color='primary'
+                          sx={{ marginBottom: '8px', maxWidth: '100%' }}
+                        />
+                        {email.talkingPoints && email.talkingPoints.length > 0 && (
+                          <>
+                            <Typography variant='h6' gutterBottom>
+                              Talking Points
+                            </Typography>
+                            <List>
+                              {email.talkingPoints.map((point, index) => (
+                                <ListItem key={index} disablePadding>
+                                  <ListItemText
+                                    primary={point.heading}
+                                    secondary={point.body}
+                                    primaryTypographyProps={{ variant: 'subtitle2', color: 'primary' }}
+                                    secondaryTypographyProps={{ variant: 'body2' }}
+                                  />
+                                </ListItem>
+                              ))}
+                            </List>
+                          </>
+                        )}
+                      </Box>
+                    </Box>
                   </Paper>
                 </Grid>
               </Grid>
@@ -435,6 +577,29 @@ const PendingApprovalList: React.FC = () => {
           </Button>
           <Button onClick={handleSendNow} color='primary'>
             Confirm Send Now
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={discardDialogOpen}
+        onClose={() => setDiscardDialogOpen(false)}
+        aria-labelledby='discard-dialog-title'
+        aria-describedby='discard-dialog-description'
+      >
+        <DialogTitle id='discard-dialog-title'>Discard Options</DialogTitle>
+        <DialogContent>
+          <DialogContentText id='discard-dialog-description'>Choose an option to discard:</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDiscardDialogOpen(false)} color='primary'>
+            Cancel
+          </Button>
+          <Button onClick={handleDiscardLead} color='error' startIcon={<Trash2 size={16} />}>
+            Discard Lead
+          </Button>
+          <Button onClick={handleDiscardTargetCompany} color='error' startIcon={<Trash2 size={16} />}>
+            Discard Target Company
           </Button>
         </DialogActions>
       </Dialog>

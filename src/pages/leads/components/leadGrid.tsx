@@ -1,21 +1,28 @@
 import React, { useEffect, useState } from 'react'
-import { DataGrid, GridColDef, GridToolbar, GridPagination, GridPaginationModel } from '@mui/x-data-grid'
+import {
+  DataGrid,
+  GridColDef,
+  GridToolbar,
+  GridPagination,
+  GridPaginationModel,
+  GridRenderCellParams,
+  GridValueGetterParams
+} from '@mui/x-data-grid'
 import { useRouter } from 'next/router'
 import { Avatar, Box, Typography } from '@mui/material'
 import { useLeads } from 'src/context/leads/LeadsContext'
 import { useTheme } from '@mui/material/styles'
+import { LeadListItem } from 'src/services/leads/leads.service'
 
 const LeadGrid: React.FC = () => {
   const router = useRouter() // Using Next.js router to navigate to lead details
-  const { leads, loading, totalRecords, fetchLeads } = useLeads() // Accessing leads data and loading state from LeadsContext
+  const { leads, loading, totalRecords, fetchLeadsList } = useLeads() // Accessing leads data and loading state from LeadsContext
   const theme = useTheme() // Using Material-UI's theme hook to detect current theme (dark/light)
 
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
     page: 0,
     pageSize: 10
   })
-
-  const [rows, setRows] = useState<any[]>([])
 
   useEffect(() => {
     // Read pagination from URL when component mounts or URL changes
@@ -27,26 +34,13 @@ const LeadGrid: React.FC = () => {
         page: newPage - 1,
         pageSize: newPageSize
       })
-      fetchLeads(newPage, newPageSize)
+      fetchLeadsList(newPage, newPageSize)
     } else {
-      fetchLeads(paginationModel.page + 1, paginationModel.pageSize)
+      fetchLeadsList(paginationModel.page + 1, paginationModel.pageSize)
     }
   }, [router.isReady])
 
-  useEffect(() => {
-    if (leads) {
-      const updatedRows = leads.map(lead => ({
-        id: lead.id,
-        name: `${lead.firstName} ${lead.lastName}`,
-        company: lead.companyName,
-        headline: lead.headline,
-        lastContact: lead.createdAt,
-        photoURL: lead.photoURL,
-        title: lead.title
-      }))
-      setRows(updatedRows)
-    }
-  }, [leads])
+  // No need for the useEffect that was mapping leads to rows, as we'll use the leads directly
 
   // Handler function to navigate to a lead's detail page when a row is clicked
   const handleRowClick = (params: { id: any }) => {
@@ -56,33 +50,47 @@ const LeadGrid: React.FC = () => {
     })
   }
 
-  // Defining columns for the DataGrid, including conditional rendering for each lead's avatar and name
+  // Updated columns definition
   const columns: GridColDef[] = [
     {
       field: 'name',
       headerName: 'Name',
       flex: 1,
-      renderCell: params => (
+      valueGetter: (params: GridValueGetterParams<LeadListItem>) => `${params.row.firstName} ${params.row.lastName}`,
+      renderCell: (params: GridRenderCellParams<LeadListItem>) => (
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Avatar src={params.row.photoURL || '/path-to-image/profile.png'} sx={{ marginRight: 2 }} />
-          <Box>
-            <Typography variant='body2'>{params.value}</Typography>
-            <Typography variant='caption' color='textSecondary'>
-              {params.row.title}
-            </Typography>
-          </Box>
+          <Avatar sx={{ marginRight: 2 }}>
+            {params.row.firstName.charAt(0)}
+            {params.row.lastName.charAt(0)}
+          </Avatar>
+          <Typography variant='body2'>{params.value}</Typography>
         </Box>
       )
     },
-    { field: 'company', headerName: 'Company', flex: 1 },
-    { field: 'headline', headerName: 'Headline', flex: 1 },
     {
-      field: 'lastContact',
-      headerName: 'Last Contact',
+      field: 'companyName',
+      headerName: 'Company',
+      flex: 1
+    },
+    {
+      field: 'email',
+      headerName: 'Email',
+      flex: 1
+    },
+    {
+      field: 'lastCommunication',
+      headerName: 'Last Communication',
       flex: 1,
-      renderCell: params => {
-        const date = new Date(params.value)
-        return isNaN(date.getTime()) ? 'To be contacted' : date.toLocaleString()
+      renderCell: (params: GridRenderCellParams<LeadListItem>) => {
+        return params.value ? new Date(params.value).toLocaleString() : 'Not contacted'
+      }
+    },
+    {
+      field: 'campaignName',
+      headerName: 'Campaign',
+      flex: 1,
+      renderCell: (params: GridRenderCellParams<LeadListItem>) => {
+        return params.value || 'No Campaign'
       }
     }
   ]
@@ -90,7 +98,7 @@ const LeadGrid: React.FC = () => {
   // Update the paginationModel when it changes
   const handlePaginationModelChange = (newModel: GridPaginationModel) => {
     setPaginationModel(newModel)
-    fetchLeads(newModel.page + 1, newModel.pageSize)
+    fetchLeadsList(newModel.page + 1, newModel.pageSize)
 
     // Update URL with pagination parameters
     router.push(
@@ -131,7 +139,7 @@ const LeadGrid: React.FC = () => {
       {/* DataGrid for displaying the leads with pagination and toolbar */}
       <Box sx={{ flexGrow: 1, marginBottom: '20px' }}>
         <DataGrid
-          rows={rows}
+          rows={leads || []}
           columns={columns}
           loading={loading}
           paginationMode='server'
@@ -139,7 +147,8 @@ const LeadGrid: React.FC = () => {
           paginationModel={paginationModel}
           onPaginationModelChange={handlePaginationModelChange}
           pageSizeOptions={[10, 50, 100, 200]}
-          onRowClick={handleRowClick} // Navigate to lead details on row click
+          onRowClick={handleRowClick}
+          getRowId={(row: LeadListItem) => row.leadId}
           sx={{
             // Styles for the DataGrid in both light and dark modes
             '& .MuiDataGrid-columnHeaders': {

@@ -1,5 +1,22 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { Box, Typography, Avatar, Link, IconButton, Tooltip, Divider, Card, Grid } from '@mui/material'
+import React, { useState, useEffect, useCallback } from 'react'
+import {
+  Box,
+  Typography,
+  Avatar,
+  Link,
+  IconButton,
+  Tooltip,
+  Divider,
+  Card,
+  Grid,
+  Button,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  FormControlLabel,
+  Checkbox
+} from '@mui/material'
 import { styled } from '@mui/material/styles'
 import TimelineDot from '@mui/lab/TimelineDot'
 import TimelineItem from '@mui/lab/TimelineItem'
@@ -12,7 +29,7 @@ import { FaLinkedin } from 'react-icons/fa'
 import { IoIosMail } from 'react-icons/io'
 import { useRouter } from 'next/router'
 import { useLeads } from 'src/context/leads/LeadsContext'
-import { LeadResponse } from 'src/services/leads/leads.service'
+import { LeadResponse, DiscardReason } from 'src/services/leads/leads.service'
 
 // Styled Timeline component
 const Timeline = styled(MuiTimeline)<TimelineProps>({
@@ -41,32 +58,27 @@ const LeadDetailsChild: React.FC = () => {
   const [lead, setLead] = useState<LeadResponse | null>(null)
   const [expanded, setExpanded] = useState<{ [key: number]: boolean }>({})
   const [hovered, setHovered] = useState<{ [key: number]: boolean }>({})
-  
+  const [openDiscardDialog, setOpenDiscardDialog] = useState(false)
+  const [discardReason, setDiscardReason] = useState<DiscardReason | null>(null)
+
   const router = useRouter()
-  const { id, page, recordsPerPage } = router.query
-  const { findLeadById, fetchLeads } = useLeads()
-  
-  const fetchedRef = useRef(false)
+  const { id } = router.query
+  const { fetchLeadById, loading, discardLeadById } = useLeads()
 
   const fetchLead = useCallback(async () => {
-    if (id && page && recordsPerPage && !fetchedRef.current) {
-      const pageNumber = parseInt(page as string, 10)
-      const recordsNumber = parseInt(recordsPerPage as string, 10)
-      
-      await fetchLeads(pageNumber, recordsNumber)
-      const fetchedLead = await findLeadById(parseInt(id as string, 10), pageNumber, recordsNumber)
+    if (id && !loading) {
+      const fetchedLead = await fetchLeadById(parseInt(id as string, 10))
       setLead(fetchedLead)
-      fetchedRef.current = true
     }
-  }, [id, page, recordsPerPage, fetchLeads, findLeadById])
+  }, [id, fetchLeadById, loading])
 
   useEffect(() => {
     if (router.isReady) {
       fetchLead()
     }
-  }, [router.isReady, fetchLead])
+  }, [router.isReady])
 
-  if (!lead) {
+  if (loading || !lead) {
     return <Typography variant='h6'>Loading...</Typography>
   }
 
@@ -91,15 +103,45 @@ const LeadDetailsChild: React.FC = () => {
     }))
   }
 
+  const handleOpenDiscardDialog = () => {
+    setOpenDiscardDialog(true)
+  }
+
+  const handleCloseDiscardDialog = () => {
+    setOpenDiscardDialog(false)
+    setDiscardReason(null)
+  }
+
+  const handleConfirmDiscard = async () => {
+    if (id && discardReason) {
+      try {
+        await discardLeadById(parseInt(id as string, 10), discardReason)
+        // Optionally, you can redirect the user or show a success message
+        router.push('/leads') // Redirect to leads list page
+      } catch (error) {
+        console.error('Error discarding lead:', error)
+        // Optionally, show an error message to the user
+      }
+    }
+    handleCloseDiscardDialog()
+  }
+
+  const handleDiscardReasonChange = (reason: DiscardReason) => {
+    setDiscardReason(reason)
+  }
+
   return (
     <Card sx={{ padding: '40px', backgroundColor: '#fff' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           <Avatar
-            src={lead.photoURL || '/path-to-image/profile.png'}
-            alt={lead.firstName}
+            src={lead.photoURL || undefined}
+            alt={`${lead.firstName} ${lead.lastName}`}
             sx={{ width: 60, height: 60, marginRight: 2 }}
-          />
+          >
+            {lead.firstName.charAt(0)}
+            {lead.lastName.charAt(0)}
+          </Avatar>
           <Box sx={{ display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               <Typography variant='h5' component='h2' sx={{ marginRight: 2 }}>
@@ -118,15 +160,18 @@ const LeadDetailsChild: React.FC = () => {
             </Typography>
           </Box>
         </Box>
+        <Button variant='outlined' color='error' onClick={handleOpenDiscardDialog} sx={{ marginLeft: 2 }}>
+          Discard
+        </Button>
       </Box>
       <Divider sx={{ margin: '30px' }} />
       <Box sx={{ padding: 3, backgroundColor: '#F6F3FB', borderRadius: 2, marginBottom: '30px' }}>
         <Box sx={{ display: 'flex', gap: 3 }}>
-          <Link 
-            href={`mailto:${lead.email}`} 
+          <Link
+            href={`mailto:${lead.email}`}
             sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}
-            target="_blank"
-            rel="noopener noreferrer"
+            target='_blank'
+            rel='noopener noreferrer'
           >
             <Tooltip title='Email'>
               <IconButton>
@@ -136,12 +181,12 @@ const LeadDetailsChild: React.FC = () => {
             {lead.email}
           </Link>
           {lead.phoneNumbers?.map((phone, index) => (
-            <Link 
-              key={index} 
-              href={`tel:${phone}`} 
+            <Link
+              key={index}
+              href={`tel:${phone}`}
               sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}
-              target="_blank"
-              rel="noopener noreferrer"
+              target='_blank'
+              rel='noopener noreferrer'
             >
               <Tooltip title='Phone'>
                 <IconButton>
@@ -151,11 +196,11 @@ const LeadDetailsChild: React.FC = () => {
               {phone}
             </Link>
           ))}
-          <Link 
-            href={lead.website} 
+          <Link
+            href={lead.website}
             sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}
-            target="_blank"
-            rel="noopener noreferrer"
+            target='_blank'
+            rel='noopener noreferrer'
           >
             <Tooltip title='Website'>
               <IconButton>
@@ -164,11 +209,11 @@ const LeadDetailsChild: React.FC = () => {
             </Tooltip>
             {lead.website}
           </Link>
-          <Link 
-            href={lead.linkedinURL} 
+          <Link
+            href={lead.linkedinURL}
             sx={{ display: 'flex', alignItems: 'center', color: '#6F42C1' }}
-            target="_blank"
-            rel="noopener noreferrer"
+            target='_blank'
+            rel='noopener noreferrer'
           >
             <Tooltip title='LinkedIn'>
               <IconButton>
@@ -209,22 +254,11 @@ const LeadDetailsChild: React.FC = () => {
                   </Typography>
                   <Typography variant='body2'>{lead.website}</Typography>
                 </Box>
-                <Box>
-                  <Typography variant='body2'>
-                    <strong>Employee Count</strong>
-                  </Typography>
-                  <Typography variant='body2'>1000-10,000</Typography>
-                </Box>
+                {/* Note: Employee count is not available in the new data structure */}
               </Box>
             </Box>
 
-            {/* Industry */}
-            <Box>
-              <Typography variant='body2'>
-                <strong>Industry</strong>
-              </Typography>
-              <Typography variant='body2'>Software & Technology</Typography>
-            </Box>
+            {/* Industry - Note: This information is not available in the new data structure */}
           </Box>
 
           {/* Highlights Section */}
@@ -233,39 +267,16 @@ const LeadDetailsChild: React.FC = () => {
               Highlights
             </Typography>
             <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
-                  <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
-                    Talking point title here
-                  </Typography>
-                  <Typography variant='body2'>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</Typography>
-                </Box>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
-                  <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
-                    Talking point title here
-                  </Typography>
-                  <Typography variant='body2'>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</Typography>
-                </Box>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
-                  <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
-                    Talking point title here
-                  </Typography>
-                  <Typography variant='body2'>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</Typography>
-                </Box>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
-                  <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
-                    Talking point title here
-                  </Typography>
-                  <Typography variant='body2'>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</Typography>
-                </Box>
-              </Grid>
-              {/* Add more highlight items as needed */}
+              {lead.talkingPoints?.map((point, index) => (
+                <Grid item xs={12} sm={6} key={index}>
+                  <Box sx={{ backgroundColor: '#F6F3FB', padding: 2, borderRadius: 2 }}>
+                    <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
+                      {point.heading}
+                    </Typography>
+                    <Typography variant='body2'>{point.body}</Typography>
+                  </Box>
+                </Grid>
+              ))}
             </Grid>
           </Box>
 
@@ -273,11 +284,11 @@ const LeadDetailsChild: React.FC = () => {
           <Box sx={{ paddingY: 4 }}>
             <Typography variant='h6'>Experience</Typography>
             <Timeline>
-              {lead.employmentHistory.map((job, index) => (
+              {lead.employmentHistory?.map((job, index) => (
                 <TimelineItem key={index}>
                   <TimelineSeparator>
                     <TimelineDot sx={{ color: 'primary' }} />
-                    {index < lead.employmentHistory.length - 1 && <TimelineConnector />}
+                    {index < (lead.employmentHistory?.length || 0) - 1 && <TimelineConnector />}
                   </TimelineSeparator>
                   <TimelineContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -306,8 +317,7 @@ const LeadDetailsChild: React.FC = () => {
           </Typography>
 
           <Timeline>
-            {/* Timeline items from email history or other data */}
-            {lead.employmentHistory.map((job, index) => (
+            {lead.employmentHistory?.map((job, index) => (
               <TimelineItem
                 key={index}
                 onMouseEnter={() => handleMouseEnter(index)}
@@ -325,7 +335,8 @@ const LeadDetailsChild: React.FC = () => {
                       {job.title}
                     </Typography>
                     <Typography variant='caption' color='textSecondary'>
-                      {new Date(job.start_date).toLocaleDateString()} - {job.end_date || 'Present'}
+                      {new Date(job.start_date).toLocaleDateString()} -{' '}
+                      {job.end_date ? new Date(job.end_date).toLocaleDateString() : 'Present'}
                     </Typography>
                   </Box>
                   <Box
@@ -344,6 +355,45 @@ const LeadDetailsChild: React.FC = () => {
           </Timeline>
         </Box>
       </Box>
+
+      <Dialog open={openDiscardDialog} onClose={handleCloseDiscardDialog}>
+        <DialogTitle>Discard Options</DialogTitle>
+        <DialogContent>
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={discardReason === DiscardReason.INVALID_LEAD}
+                onChange={() => handleDiscardReasonChange(DiscardReason.INVALID_LEAD)}
+              />
+            }
+            label='Invalid Lead'
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={discardReason === DiscardReason.INVALID_COMPANY}
+                onChange={() => handleDiscardReasonChange(DiscardReason.INVALID_COMPANY)}
+              />
+            }
+            label='Invalid Company'
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={discardReason === DiscardReason.INVALID_LEAD_AND_COMPANY}
+                onChange={() => handleDiscardReasonChange(DiscardReason.INVALID_LEAD_AND_COMPANY)}
+              />
+            }
+            label='Invalid Lead and Company'
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCloseDiscardDialog}>Cancel</Button>
+          <Button onClick={handleConfirmDiscard} color='error' disabled={!discardReason}>
+            Confirm Discard
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Card>
   )
 }

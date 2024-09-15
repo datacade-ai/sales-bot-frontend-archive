@@ -1,4 +1,4 @@
-import { getRequest } from '../axiosWrapper'
+import { getRequest, postRequest } from '../axiosWrapper'
 
 export interface LeadEmploymentHistoryItem {
   id: string
@@ -51,6 +51,11 @@ export interface RecipientCompany {
   primary_domain: string
 }
 
+interface TalkingPoint {
+  heading: string
+  body: string
+}
+
 export interface LeadResponse {
   createdAt: string | number | Date
   id: number
@@ -78,24 +83,60 @@ export interface LeadResponse {
   primaryDomain: string
   educationHistory: any | null
   employmentHistory: LeadEmploymentHistoryItem[]
-  talkingPoints: any | null
+  talkingPoints: TalkingPoint[]
   campaignId: number | null
 }
 
-export interface LeadsApiResponse {
+export interface LeadListItem {
+  isDiscarded: boolean
+  leadId: number
+  firstName: string
+  lastName: string
+  email: string
+  companyName: string
+  campaignName: string | null
+  lastCommunication: string | null
+}
+
+export interface LeadsListApiResponse {
   totalRecords: number
   totalPages: number
   currentPage: number
   recordsOnPage: number
-  content: LeadResponse[]
+  content: LeadListItem[]
 }
 
-export const getLeads = async (page: number = 1, recordsPerPage: number = 10): Promise<LeadsApiResponse> => {
+export const getLeadsList = async (page: number = 1, recordsPerPage: number = 10): Promise<LeadsListApiResponse> => {
   try {
     const response = await getRequest(`/leads?page=${page}&recordsPerPage=${recordsPerPage}`)
-    return response as LeadsApiResponse
+    return response as LeadsListApiResponse
   } catch (error) {
-    console.error('Error getting leads:', error)
+    console.error('Error getting leads list:', error)
+    throw error
+  }
+}
+
+export const getLeadById = async (leadId: number): Promise<LeadResponse> => {
+  try {
+    const response = await getRequest(`/leads?leadId=${leadId}`)
+    return response.content as LeadResponse
+  } catch (error) {
+    console.error('Error getting lead by ID:', error)
+    throw error
+  }
+}
+
+export enum DiscardReason {
+  INVALID_LEAD = 'Invalid Lead',
+  INVALID_COMPANY = 'Invalid Company',
+  INVALID_LEAD_AND_COMPANY = 'Invalid Lead and Company'
+}
+
+export const discardLead = async (leadId: number, reasonForDiscard: DiscardReason): Promise<void> => {
+  try {
+    await postRequest('/leads/discard', { leadId, reasonForDiscard })
+  } catch (error) {
+    console.error('Error discarding lead:', error)
     throw error
   }
 }
