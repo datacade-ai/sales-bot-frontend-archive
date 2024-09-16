@@ -87,6 +87,7 @@ const PendingApprovalList: React.FC = () => {
       isEdited: boolean
       followups: {
         [key: number]: {
+          id: number
           subject: string
           body: EditorState
           isEdited: boolean
@@ -122,8 +123,9 @@ const PendingApprovalList: React.FC = () => {
           followups: {}
         }
 
-        email.followups.forEach((followup, index) => {
-          initialData[email.id].followups[index + 1] = {
+        email.followups.forEach(followup => {
+          initialData[email.id].followups[followup.id] = {
+            id: followup.id,
             subject: followup.subject,
             body: EditorState.createWithContent(
               ContentState.createFromBlockArray(convertFromHTML(followup.body).contentBlocks)
@@ -148,15 +150,14 @@ const PendingApprovalList: React.FC = () => {
 
       const updatedFollowups = Object.entries(followups)
         .filter(([, data]) => data.isEdited)
-        .map(([id, data]) => ({
-          followupId: Number(id),
+        .map(([, data]) => ({
+          followupId: data.id,
           subject: data.subject,
           body: convertDraftToHtml(data.body)
         }))
 
       await scheduleEmail(emailId, htmlBody, subject, isEdited, updatedFollowups)
       console.log(`Email with ID ${emailId} scheduled successfully`)
-      console.log(emailData[emailId])
       await fetchPendingEmails(currentPage, 10)
     } catch (err) {
       console.error(`Failed to schedule email with ID ${emailId}:`, err)
@@ -171,11 +172,19 @@ const PendingApprovalList: React.FC = () => {
   const handleSendNow = async () => {
     if (emailIdToSend !== null) {
       try {
-        const { subject, body, isEdited } = emailData[emailIdToSend]
+        const { subject, body, isEdited, followups } = emailData[emailIdToSend]
         const htmlBody = convertDraftToHtml(body)
         const email = pendingEmails.find(email => email.id === emailIdToSend)
         if (email) {
-          await sendEmailNow(email.lead.email, htmlBody, subject, emailIdToSend, isEdited)
+          const updatedFollowups = Object.entries(followups)
+            .filter(([, data]) => data.isEdited)
+            .map(([, data]) => ({
+              followupId: data.id,
+              subject: data.subject,
+              body: convertDraftToHtml(data.body)
+            }))
+
+          await sendEmailNow(email.lead.email, htmlBody, subject, emailIdToSend, isEdited, updatedFollowups)
           console.log(`Email with ID ${emailIdToSend} sent successfully`)
           await fetchPendingEmails(currentPage, 10)
         } else {
@@ -260,8 +269,9 @@ const PendingApprovalList: React.FC = () => {
   const getEditorContent = (email: PendingEmail, tabIndex: number) => {
     if (tabIndex === 0) {
       return emailData[email.id]?.body || EditorState.createEmpty()
-    } else if (emailData[email.id]?.followups[tabIndex]) {
-      return emailData[email.id].followups[tabIndex].body
+    } else if (email.followups[tabIndex - 1]) {
+      const followupId = email.followups[tabIndex - 1].id
+      return emailData[email.id]?.followups[followupId]?.body || EditorState.createEmpty()
     }
     return EditorState.createEmpty()
   }
@@ -270,7 +280,8 @@ const PendingApprovalList: React.FC = () => {
     if (tabIndex === 0) {
       return emailData[email.id]?.subject || ''
     } else if (email.followups[tabIndex - 1]) {
-      return email.followups[tabIndex - 1].subject
+      const followupId = email.followups[tabIndex - 1].id
+      return emailData[email.id]?.followups[followupId]?.subject || ''
     }
     return ''
   }
@@ -362,7 +373,7 @@ const PendingApprovalList: React.FC = () => {
                               email.id,
                               'subject',
                               e.target.value,
-                              activeTab === 0 ? undefined : activeTab
+                              activeTab === 0 ? undefined : email.followups[activeTab - 1].id
                             )
                           }
                           fullWidth
@@ -372,7 +383,11 @@ const PendingApprovalList: React.FC = () => {
                         <ReactDraftWysiwyg
                           editorState={getEditorContent(email, activeTab)}
                           onEditorStateChange={(editorState: EditorState) =>
-                            handleEditorChange(email.id, editorState, activeTab === 0 ? undefined : activeTab)
+                            handleEditorChange(
+                              email.id,
+                              editorState,
+                              activeTab === 0 ? undefined : email.followups[activeTab - 1].id
+                            )
                           }
                           readOnly={false}
                           toolbarClassName='toolbarClassName'
