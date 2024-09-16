@@ -9,9 +9,7 @@ import {
   StepLabel,
   Stepper,
   Typography,
-  useMediaQuery,
-  Alert, // Import Alert component
-  AlertTitle // Import AlertTitle for styled titles in Alert
+  useMediaQuery
 } from '@mui/material'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Step1 from './step1'
@@ -20,22 +18,20 @@ import Step3 from './step3'
 import Step4 from './step4'
 import { createCampaign } from 'src/services/campaignV2/campaignV2.service'
 import { useTheme } from '@mui/material/styles'
-import { useRouter } from 'next/router'
 
 const steps = ['Campaign Details', 'Set Offer', 'Settings', 'Review & Submit']
 
 const CreateCampaignForm: React.FC = () => {
-  const router = useRouter()
-  const theme = useTheme()
+  const theme = useTheme() // Get the global theme
   const [activeStep, setActiveStep] = useState(0)
   const [campaignData, setCampaignData] = useState({
-    campaign: { name: '' },
+    campaign: { name: '' }, // Initialize with an empty name
     campaignDetails: {
       personas: [],
       productServiceDescription: '',
-      purpose: '',
+      purpose: '', // Add purpose field
       productServiceName: '',
-      productService: 'product',
+      productService: 'product', // Initialize with 'product'
       approach: 'direct',
       targetCompanyProductService: 'product',
       pricePerYearUSD: 1,
@@ -52,7 +48,12 @@ const CreateCampaignForm: React.FC = () => {
       emailSendTime: '',
       timezone: ''
     },
-    searchParameters: { keywords: [], locations: [], leadPerCompany: 0, numEmployeesRange: { minimum: 0, maximum: 0 } }
+    searchParameters: {
+      keywords: [],
+      locations: [],
+      leadPerCompany: 0,
+      numEmployeesRange: { minimum: 0, maximum: 0 }
+    }
   })
 
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
@@ -109,7 +110,7 @@ const CreateCampaignForm: React.FC = () => {
     const campaignDetails = {
       personas: personas,
       productServiceDescription: data.campaignDetails.productServiceDescription,
-      purpose: data.campaignDetails.purpose,
+      purpose: data.campaignDetails.purpose, // Include purpose in the payload
       productServiceName: data.campaignDetails.productServiceName,
       productService: data.campaignDetails.productService,
       approach: data.campaignDetails.approach,
@@ -146,9 +147,13 @@ const CreateCampaignForm: React.FC = () => {
       keywords: data.searchParameters.keywords,
       locations: data.searchParameters.locations,
       leadPerCompany: data.searchParameters.leadPerCompany,
-      numEmployeesRange: { minimum: 0, maximum: 0 }
+      numEmployeesRange: {
+        minimum: 0,
+        maximum: 0
+      }
     }
 
+    // Handle employee range
     if (data.searchParameters.employeeRange && data.searchParameters.employeeRange.length > 0) {
       const rangeString = data.searchParameters.employeeRange[data.searchParameters.employeeRange.length - 1]
       const [min, max] = rangeString.split('-').map((num: string) => parseInt(num.replace(/\D/g, ''), 10))
@@ -164,22 +169,16 @@ const CreateCampaignForm: React.FC = () => {
     }
   }
 
-  const [created, setCreated] = useState<boolean | null>(null) // Track success or failure
-
   const handleSubmit = async () => {
     try {
       const transformedPayload = transformToRequiredPayload(campaignData)
       const response = await createCampaign(transformedPayload)
       if (response.success) {
         console.log('Campaign created successfully')
-        setCreated(true)
-        router.push('/campaignV2/')
       } else {
-        setCreated(false)
         console.error('Failed to create campaign')
       }
     } catch (error) {
-      setCreated(false)
       console.error('Error creating campaign:', error)
     }
   }
@@ -200,7 +199,6 @@ const CreateCampaignForm: React.FC = () => {
               Create Your Campaign
             </Typography>
           </CardContent>
-
           <CardContent sx={{ p: 4 }}>
             <Stepper
               activeStep={activeStep}
@@ -214,20 +212,6 @@ const CreateCampaignForm: React.FC = () => {
                 </Step>
               ))}
             </Stepper>
-
-            {created === true && (
-              <Alert severity='success' sx={{ mb: 2 }}>
-                <AlertTitle>Success</AlertTitle>
-                Campaign has been created successfully!
-              </Alert>
-            )}
-
-            {created === false && (
-              <Alert severity='error' sx={{ mb: 2 }}>
-                <AlertTitle>Error</AlertTitle>
-                There was an error creating the campaign. Please try again.
-              </Alert>
-            )}
 
             {activeStep === 0 && <Step1 campaignData={campaignData} onUpdate={handleDataUpdate} />}
             {activeStep === 1 && <Step2 campaignData={campaignData} onUpdate={handleDataUpdate} />}

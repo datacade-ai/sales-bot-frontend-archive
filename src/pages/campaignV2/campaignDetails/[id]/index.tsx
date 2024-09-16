@@ -22,10 +22,6 @@ import { motion, AnimatePresence, MotionProps } from 'framer-motion'
 import { Rocket, Flag, Settings, CheckCircle, Users, Briefcase, TrendingUp } from 'lucide-react'
 import { getCampaignsV2, CampaignV2 } from 'src/services/campaignV2/campaignV2.service'
 import { CardProps } from '@mui/material'
-import IdealCustomerProfile from './components/IdealCustomerProfile'
-import SetOffer from './components/SetOffer'
-import SettingsID from './components/SettingsID'
-import Approach from './components/Approch'
 
 // Update the MotionCardProps type
 type MotionCardProps = CardProps & MotionProps
@@ -88,7 +84,6 @@ interface CampaignData {
   sampleEmail: string
 }
 
-// CampaignDetails Component
 const CampaignDetails: React.FC = () => {
   const theme = useTheme()
   const [value, setValue] = useState(0)
@@ -146,6 +141,222 @@ const CampaignDetails: React.FC = () => {
     return <Typography>Campaign not found</Typography>
   }
 
+  const renderIdealCustomerProfile = () => (
+    <AnimatedCard
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      sx={{ mb: 3 }}
+    >
+      <CardContent>
+        <Typography variant='h4' color='primary' gutterBottom>
+          Target Companies
+        </Typography>
+        <Grid container spacing={2}>
+          <Grid item xs={12} sm={6}>
+            <Typography variant='subtitle1'>Company Type:</Typography>
+            <Chip label={campaign.campaignDetails?.productService || 'N/A'} color='primary' />
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <Typography variant='subtitle1'>Industry:</Typography>
+            {campaign.searchParameters?.keywords?.map((keyword, index) => (
+              <Chip key={index} label={keyword} sx={{ m: 0.5 }} />
+            )) || <Chip label='No keywords' sx={{ m: 0.5 }} />}
+          </Grid>
+        </Grid>
+        <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
+          Personas
+        </Typography>
+        {campaign.campaignDetails?.personas?.length > 0 ? (
+          campaign.campaignDetails.personas.map((persona, index) => (
+            <Box key={index} sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
+              <Avatar sx={{ bgcolor: theme.palette.primary.main, mr: 2 }}>{persona.name?.charAt(0) || 'N/A'}</Avatar>
+              <Box>
+                <Typography variant='subtitle1'>{persona.name || 'Unnamed'}</Typography>
+                <Typography variant='body2'>Job Functions: {persona.function?.join(', ') || 'N/A'}</Typography>
+                <Typography variant='body2'>Seniority: {persona.seniority?.join(', ') || 'N/A'}</Typography>
+              </Box>
+            </Box>
+          ))
+        ) : (
+          <Typography>No personas defined</Typography>
+        )}
+      </CardContent>
+    </AnimatedCard>
+  )
+
+  const renderSetOffer = () => (
+    <AnimatedCard
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      sx={{ mb: 3 }}
+    >
+      <CardContent>
+        <Typography variant='h4' color='primary'>
+          {campaign.campaignDetails?.productServiceName || 'N/A'}
+        </Typography>
+        <Typography variant='body1' paragraph>
+          {campaign.campaignDetails?.productServiceDescription || 'No description available'}
+        </Typography>
+
+        <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
+          Key Features
+        </Typography>
+        <List>
+          {campaign.campaignDetails?.keyFeatures?.length > 0 ? (
+            campaign.campaignDetails.keyFeatures.map((feature, index) => (
+              <ListItem key={index}>
+                <ListItemIcon>
+                  <CheckCircle color={theme.palette.success.main} size={20} />
+                </ListItemIcon>
+                <ListItemText primary={feature} />
+              </ListItem>
+            ))
+          ) : (
+            <ListItem>
+              <ListItemText primary='No key features defined' />
+            </ListItem>
+          )}
+        </List>
+
+        <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
+          Pain Points
+        </Typography>
+        <List>
+          {campaign.campaignDetails?.painPoints?.length > 0 ? (
+            campaign.campaignDetails.painPoints.map((point, index) => (
+              <ListItem key={index}>
+                <ListItemIcon>
+                  <Flag color={theme.palette.error.main} size={20} />
+                </ListItemIcon>
+                <ListItemText primary={point} />
+              </ListItem>
+            ))
+          ) : (
+            <ListItem>
+              <ListItemText primary='No pain points defined' />
+            </ListItem>
+          )}
+        </List>
+
+        <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
+          Proof Points
+        </Typography>
+        <List>
+          {campaign.campaignDetails?.proofPoints?.length > 0 ? (
+            campaign.campaignDetails.proofPoints.map((proof, index) => (
+              <ListItem key={index}>
+                <ListItemIcon>
+                  <Rocket color={theme.palette.info.main} size={20} />
+                </ListItemIcon>
+                <ListItemText primary={proof} />
+              </ListItem>
+            ))
+          ) : (
+            <ListItem>
+              <ListItemText primary='No proof points defined' />
+            </ListItem>
+          )}
+        </List>
+      </CardContent>
+    </AnimatedCard>
+  )
+
+  const renderSettings = () => {
+    const dayMapping: { [key: string]: string } = {
+      '1': 'Monday',
+      '2': 'Tuesday',
+      '3': 'Wednesday',
+      '4': 'Thursday',
+      '5': 'Friday',
+      '6': 'Saturday',
+      '7': 'Sunday'
+    }
+
+    return (
+      <AnimatedCard
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        sx={{ mb: 3 }}
+      >
+        <CardContent>
+          <Typography variant='h4' color='primary' gutterBottom>
+            Campaign Schedule
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={6}>
+              <Typography variant='subtitle1'>Days:</Typography>
+              {campaign.campaignSettings?.dayOfWeek?.map((day, index) => (
+                <Chip key={index} label={dayMapping[day] || day} sx={{ m: 0.5 }} color='primary' variant='outlined' />
+              )) || <Chip label='No days set' sx={{ m: 0.5 }} color='primary' variant='outlined' />}
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <Typography variant='subtitle1'>Time Ranges:</Typography>
+              <Chip
+                label={`${campaign.campaignSettings?._allowSendingFrom || 'N/A'} - ${
+                  campaign.campaignSettings?._allowSendingTo || 'N/A'
+                }`}
+                sx={{ m: 0.5 }}
+                color='secondary'
+                variant='outlined'
+              />
+            </Grid>
+          </Grid>
+
+          <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
+            Follow-up Schedule
+          </Typography>
+          <List>
+            {campaign.campaignSettings?.followups?.length > 0 ? (
+              campaign.campaignSettings.followups.map((followup, index) => (
+                <ListItem key={index}>
+                  <ListItemIcon>
+                    <Flag color={theme.palette.warning.main} size={20} />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={`Follow-up ${followup.order}`}
+                    secondary={`After ${followup.daysAfter} days`}
+                  />
+                </ListItem>
+              ))
+            ) : (
+              <ListItem>
+                <ListItemText primary='No follow-ups defined' />
+              </ListItem>
+            )}
+          </List>
+        </CardContent>
+      </AnimatedCard>
+    )
+  }
+
+  const renderApproach = () => (
+    <AnimatedCard
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      sx={{ mb: 3 }}
+    >
+      <CardContent>
+        <Typography variant='h4' color='primary' gutterBottom>
+          Email Approach
+        </Typography>
+        <Chip label={campaign.campaignDetails?.approach || 'N/A'} color='primary' sx={{ mb: 2 }} />
+
+        <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
+          Purpose
+        </Typography>
+        <Card variant='outlined' sx={{ bgcolor: theme.palette.grey[50], p: 2 }}>
+          <Typography variant='body2' sx={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
+            {campaign.campaignDetails?.purpose || 'No purpose defined'}
+          </Typography>
+        </Card>
+      </CardContent>
+    </AnimatedCard>
+  )
+
   return (
     <Box sx={{ width: '100%', bgcolor: 'background.paper', borderRadius: 2, overflow: 'hidden', boxShadow: 3 }}>
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
@@ -176,16 +387,16 @@ const CampaignDetails: React.FC = () => {
         </Tabs>
       </Box>
       <TabPanel value={value} index={0}>
-        <IdealCustomerProfile campaign={campaign} />
+        {renderIdealCustomerProfile()}
       </TabPanel>
       <TabPanel value={value} index={1}>
-        <SetOffer campaign={campaign} />
+        {renderSetOffer()}
       </TabPanel>
       <TabPanel value={value} index={2}>
-        <SettingsID campaign={campaign} />
+        {renderSettings()}
       </TabPanel>
       <TabPanel value={value} index={3}>
-        <Approach campaign={campaign} />
+        {renderApproach()}
       </TabPanel>
     </Box>
   )

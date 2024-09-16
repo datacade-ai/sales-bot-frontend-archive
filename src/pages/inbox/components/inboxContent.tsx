@@ -44,7 +44,7 @@ const InboxContent: React.FC = () => {
       >
         <CardHeader
           title={
-            <Typography variant='h6' fontWeight='bold' sx={{ paddingLeft: '40%' }}>
+            <Typography variant='h6' fontWeight='bold' sx={{ paddingLeft: '125px' }}>
               Inbox
             </Typography>
           }

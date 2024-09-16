@@ -59,7 +59,7 @@ const LeadGrid: React.FC = () => {
       valueGetter: (params: GridValueGetterParams<LeadListItem>) => `${params.row.firstName} ${params.row.lastName}`,
       renderCell: (params: GridRenderCellParams<LeadListItem>) => (
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Avatar src={params.row.photoURL ?? ''} sx={{ marginRight: 2 }}>
+          <Avatar sx={{ marginRight: 2 }}>
             {params.row.firstName.charAt(0)}
             {params.row.lastName.charAt(0)}
           </Avatar>

@@ -96,7 +96,6 @@ export interface LeadListItem {
   companyName: string
   campaignName: string | null
   lastCommunication: string | null
-  photoURL: string | null
 }
 
 export interface LeadsListApiResponse {
