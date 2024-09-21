@@ -92,24 +92,32 @@ export interface LeadListItem {
   leadId: number
   firstName: string
   lastName: string
+  photoURL: string | null
   email: string
   companyName: string
   campaignName: string | null
   lastCommunication: string | null
-  photoURL: string | null
 }
 
 export interface LeadsListApiResponse {
-  totalRecords: number
-  totalPages: number
-  currentPage: number
-  recordsOnPage: number
-  content: LeadListItem[]
+  data: LeadListItem[]
+  meta: {
+    itemsPerPage: number
+    totalItems: number
+    currentPage: number
+    totalPages: number
+    sortBy: [string, string][]
+  }
+  links: {
+    current: string
+    next: string | null
+    last: string
+  }
 }
 
-export const getLeadsList = async (page: number = 1, recordsPerPage: number = 10): Promise<LeadsListApiResponse> => {
+export const getLeadsList = async (page: number = 1, limit: number = 10): Promise<LeadsListApiResponse> => {
   try {
-    const response = await getRequest(`/leads?page=${page}&recordsPerPage=${recordsPerPage}`)
+    const response = await getRequest(`/leads?page=${page}&limit=${limit}`)
     return response as LeadsListApiResponse
   } catch (error) {
     console.error('Error getting leads list:', error)
@@ -117,9 +125,9 @@ export const getLeadsList = async (page: number = 1, recordsPerPage: number = 10
   }
 }
 
-export const getLeadById = async (leadId: number): Promise<LeadResponse> => {
+export const getLeadById = async (id: number): Promise<LeadResponse> => {
   try {
-    const response = await getRequest(`/leads?leadId=${leadId}`)
+    const response = await getRequest(`/leads/?leadId=${id}`)
     return response.content as LeadResponse
   } catch (error) {
     console.error('Error getting lead by ID:', error)

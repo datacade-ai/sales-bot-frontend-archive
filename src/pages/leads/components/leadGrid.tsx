@@ -26,10 +26,10 @@ const LeadGrid: React.FC = () => {
 
   useEffect(() => {
     // Read pagination from URL when component mounts or URL changes
-    const { page, pageSize } = router.query
-    if (page && pageSize) {
+    const { page, limit } = router.query
+    if (page && limit) {
       const newPage = parseInt(page as string)
-      const newPageSize = parseInt(pageSize as string)
+      const newPageSize = parseInt(limit as string)
       setPaginationModel({
         page: newPage - 1,
         pageSize: newPageSize
@@ -104,7 +104,7 @@ const LeadGrid: React.FC = () => {
     router.push(
       {
         pathname: router.pathname,
-        query: { ...router.query, page: newModel.page + 1, pageSize: newModel.pageSize }
+        query: { ...router.query, page: newModel.page + 1, limit: newModel.pageSize }
       },
       undefined,
       { shallow: true }

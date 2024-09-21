@@ -25,17 +25,25 @@ import {
   ButtonGroup,
   Menu,
   MenuItem,
-  IconButton
+  IconButton,
+  TypographyProps,
+  Radio,
+  RadioGroup,
+  FormControlLabel,
+  FormControl,
+  FormLabel
 } from '@mui/material'
-import { Trash2, CalendarClock, SendHorizonal, Building2, MapPin } from 'lucide-react'
+import { Trash2, CalendarClock, SendHorizonal, Building2, MapPin, X } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
-import { PendingEmail } from 'src/services/pending-approval/pendingApproval.service'
+import { PendingEmail, DiscardReason } from 'src/services/pending-approval/pendingApproval.service'
 import { EditorState, convertToRaw, ContentState, convertFromHTML } from 'draft-js'
 import draftToHtml from 'draftjs-to-html'
 import dynamic from 'next/dynamic'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, MotionProps } from 'framer-motion'
 import { useTheme } from '@mui/material/styles'
+import { useRouter } from 'next/router'
+import Link from 'next/link'
 
 // Dynamically import the React Draft Wysiwyg editor to avoid SSR issues
 const ReactDraftWysiwyg = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), {
@@ -66,6 +74,7 @@ const htmlToEditorState = async (html: string): Promise<EditorState> => {
 }
 
 const PendingApprovalList: React.FC = () => {
+  const router = useRouter()
   const {
     pendingEmails,
     loading,
@@ -77,7 +86,8 @@ const PendingApprovalList: React.FC = () => {
     totalPages,
     currentPage,
     setCurrentPage,
-    totalRecords
+    totalRecords,
+    discardEmail
   } = useContext(PendingApprovalContext)
 
   const [emailData, setEmailData] = useState<{
@@ -99,7 +109,8 @@ const PendingApprovalList: React.FC = () => {
   const [emailIdToSend, setEmailIdToSend] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<number>(0)
   const [discardDialogOpen, setDiscardDialogOpen] = useState<boolean>(false)
-  const [emailIdToDiscard, setEmailIdToDiscard] = useState<number | null>(null)
+  const [leadIdToDiscard, setLeadIdToDiscard] = useState<number | null>(null)
+  const [discardReason, setDiscardReason] = useState<DiscardReason | null>(null)
   const theme = useTheme()
 
   useEffect(() => {
@@ -142,6 +153,51 @@ const PendingApprovalList: React.FC = () => {
       initializeEmailData()
     }
   }, [pendingEmails])
+
+  const handleLeadClick = (leadId: number) => {
+    router.push(`/leads/leadDetails/${leadId}`)
+  }
+  const nameVariants = {
+    initial: {
+      scale: 1,
+      color: theme.palette.text.primary
+    },
+    hover: {
+      scale: 1.05,
+      color: '#825AC9',
+      transition: {
+        duration: 0.3,
+        ease: 'easeInOut'
+      }
+    }
+  }
+
+  const handleOpenDiscardDialog = (event: React.MouseEvent, leadId: number) => {
+    event.stopPropagation() // Prevent triggering the lead click event
+    setLeadIdToDiscard(leadId)
+    setDiscardDialogOpen(true)
+    setDiscardReason(null) // Reset the reason when opening the dialog
+  }
+
+  const handleDiscardReasonChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setDiscardReason(event.target.value as DiscardReason)
+  }
+
+  const handleConfirmDiscard = async () => {
+    if (leadIdToDiscard !== null && discardReason !== null) {
+      try {
+        await discardEmail(leadIdToDiscard, discardReason)
+        console.log(`Lead with ID ${leadIdToDiscard} discarded successfully`)
+        await fetchPendingEmails(currentPage, 10)
+      } catch (error) {
+        console.error('Failed to discard lead:', error)
+      } finally {
+        setDiscardDialogOpen(false)
+        setLeadIdToDiscard(null)
+        setDiscardReason(null)
+      }
+    }
+  }
 
   const handleSmartSchedule = async (emailId: number) => {
     try {
@@ -286,27 +342,6 @@ const PendingApprovalList: React.FC = () => {
     return ''
   }
 
-  const handleOpenDiscardDialog = (emailId: number) => {
-    setEmailIdToDiscard(emailId)
-    setDiscardDialogOpen(true)
-  }
-
-  const handleDiscardLead = () => {
-    if (emailIdToDiscard !== null) {
-      console.log(`Discard lead for email ID: ${emailIdToDiscard}`)
-    }
-    setDiscardDialogOpen(false)
-    setEmailIdToDiscard(null)
-  }
-
-  const handleDiscardTargetCompany = () => {
-    if (emailIdToDiscard !== null) {
-      console.log(`Discard target company for email ID: ${emailIdToDiscard}`)
-    }
-    setDiscardDialogOpen(false)
-    setEmailIdToDiscard(null)
-  }
-
   if (loading) return <Typography>Loading...</Typography>
   if (error) return <Typography>{error}</Typography>
 
@@ -341,14 +376,6 @@ const PendingApprovalList: React.FC = () => {
                           }}
                         />
                       </Typography>
-                      {/* <IconButton      //uncomment here to add the component for discard
-                        onClick={() => handleOpenDiscardDialog(email.id)}
-                        color='error'
-                        size='small'
-                        aria-label='discard'
-                      >
-                        <Trash2 size={20} />
-                      </IconButton> */}
                     </Box>
                     <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef' }} />
                     <Tabs value={activeTab} onChange={handleTabChange} aria-label='email tabs'>
@@ -414,18 +441,7 @@ const PendingApprovalList: React.FC = () => {
                             }
                           }}
                           toolbar={{
-                            options: [
-                              'inline',
-                              'blockType',
-                              'list',
-                              'textAlign',
-                              'link',
-                              'embedded',
-                              'emoji',
-                              'image',
-                              'remove',
-                              'history'
-                            ]
+                            options: ['textAlign', 'link']
                           }}
                         />
                       </motion.div>
@@ -465,7 +481,8 @@ const PendingApprovalList: React.FC = () => {
                       marginTop: '35px',
                       height: '550px',
                       display: 'flex',
-                      flexDirection: 'column'
+                      flexDirection: 'column',
+                      position: 'relative'
                     }}
                   >
                     <Box display='flex' alignItems='center' mb={2}>
@@ -475,13 +492,38 @@ const PendingApprovalList: React.FC = () => {
                         style={{ marginRight: '16px', width: '60px', height: '60px' }}
                       />
                       <Box>
-                        <Typography variant='h6' gutterBottom>
-                          {`${email.lead.firstName} ${email.lead.lastName}`}
-                        </Typography>
-                        <Typography variant='subtitle1' gutterBottom>
+                        <motion.div variants={nameVariants} initial='initial' whileHover='hover'>
+                          <Typography
+                            variant='subtitle1'
+                            onClick={() => handleLeadClick(email.leadId)}
+                            style={{ cursor: 'pointer', display: 'inline-block' }}
+                          >
+                            {`${email.lead.firstName} ${email.lead.lastName}`}
+                          </Typography>
+                        </motion.div>
+                        <Typography variant='body2' gutterBottom>
                           {email.lead.title}
                         </Typography>
                       </Box>
+                    </Box>
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        top: '16px',
+                        right: '16px',
+                        cursor: 'pointer',
+                        '& svg': {
+                          transition: 'transform 0.3s, color 0.3s',
+                          color: theme.palette.text.secondary
+                        },
+                        '&:hover svg': {
+                          transform: 'rotate(90deg)',
+                          color: theme.palette.error.main
+                        }
+                      }}
+                      onClick={event => handleOpenDiscardDialog(event, email.leadId)}
+                    >
+                      <X size={18} />
                     </Box>
                     <Divider style={{ margin: '16px 0', backgroundColor: '#e8deef' }} />
                     <Box
@@ -605,17 +647,30 @@ const PendingApprovalList: React.FC = () => {
       >
         <DialogTitle id='discard-dialog-title'>Discard Options</DialogTitle>
         <DialogContent>
-          <DialogContentText id='discard-dialog-description'>Choose an option to discard:</DialogContentText>
+          <FormControl component='fieldset'>
+            <FormLabel component='legend'>Choose a reason to discard:</FormLabel>
+            <RadioGroup
+              aria-label='discard-reason'
+              name='discard-reason'
+              value={discardReason}
+              onChange={handleDiscardReasonChange}
+            >
+              <FormControlLabel value={DiscardReason.INVALID_LEAD} control={<Radio />} label='Invalid Lead' />
+              <FormControlLabel value={DiscardReason.INVALID_COMPANY} control={<Radio />} label='Invalid Company' />
+              <FormControlLabel
+                value={DiscardReason.INVALID_LEAD_AND_COMPANY}
+                control={<Radio />}
+                label='Invalid Lead and Company'
+              />
+            </RadioGroup>
+          </FormControl>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDiscardDialogOpen(false)} color='primary'>
             Cancel
           </Button>
-          <Button onClick={handleDiscardLead} color='error' startIcon={<Trash2 size={16} />}>
-            Discard Lead
-          </Button>
-          <Button onClick={handleDiscardTargetCompany} color='error' startIcon={<Trash2 size={16} />}>
-            Discard Target Company
+          <Button onClick={handleConfirmDiscard} color='error' disabled={!discardReason}>
+            Confirm Discard
           </Button>
         </DialogActions>
       </Dialog>
