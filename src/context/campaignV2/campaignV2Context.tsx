@@ -5,8 +5,8 @@ import { createCampaign, getCampaignsV2, CampaignV2 } from 'src/services/campaig
 
 interface Persona {
   name: string
-  jobTitles: string[]
-  function: string[]
+  jobTitles: string[] // Changed from jobFunction to jobTitles
+  function: string[] // Keep this if it's still needed, otherwise you can remove it
   seniority: string[]
   painPointsMapping: number[]
   keyFeaturesMapping: number[]
@@ -34,12 +34,12 @@ interface FollowUp {
 }
 
 interface CampaignSettings {
-  _allowSendingFrom: string
-  _allowSendingTo: string
+  allowSendingFrom: string
+  allowSendingTo: string
   followups: FollowUp[]
   dayOfWeek: number[]
-  emailSendTime: string // Added
-  timezone: string // Added
+  emailSendTime: string
+  timezone: string
 }
 
 interface NumEmployeesRange {
@@ -88,8 +88,8 @@ const defaultCampaignData: CreateCampaignPayload = {
     proofPoints: []
   },
   campaignSettings: {
-    _allowSendingFrom: '',
-    _allowSendingTo: '',
+    allowSendingFrom: '',
+    allowSendingTo: '',
     followups: [],
     dayOfWeek: [],
     emailSendTime: '',

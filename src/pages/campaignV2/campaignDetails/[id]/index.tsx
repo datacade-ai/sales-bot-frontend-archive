@@ -295,8 +295,8 @@ const CampaignDetails: React.FC = () => {
             <Grid item xs={12} sm={6}>
               <Typography variant='subtitle1'>Time Ranges:</Typography>
               <Chip
-                label={`${campaign.campaignSettings?._allowSendingFrom || 'N/A'} - ${
-                  campaign.campaignSettings?._allowSendingTo || 'N/A'
+                label={`${campaign.campaignSettings?.allowSendingFrom || 'N/A'} - ${
+                  campaign.campaignSettings?.allowSendingTo || 'N/A'
                 }`}
                 sx={{ m: 0.5 }}
                 color='secondary'

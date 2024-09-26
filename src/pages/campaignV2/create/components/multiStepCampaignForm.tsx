@@ -18,6 +18,8 @@ import Step3 from './step3'
 import Step4 from './step4'
 import { createCampaign } from 'src/services/campaignV2/campaignV2.service'
 import { useTheme } from '@mui/material/styles'
+import { CreateCampaignPayload } from 'src/services/campaignV2/campaignV2.service'
+import { CampaignSettings } from 'src/services/campaignV2/campaignV2.service'
 
 const steps = ['Campaign Details', 'Set Offer', 'Settings', 'Review & Submit']
 
@@ -36,15 +38,15 @@ const CreateCampaignForm: React.FC = () => {
       targetCompanyProductService: 'product',
       pricePerYearUSD: 1,
       jobTitles: [],
-      painPoints: [],
-      keyFeatures: [],
-      proofPoints: []
+      painPoints: [{ point: '', personas: [] }], // Initialize with one pain point
+      keyFeatures: [{ feature: '', personas: [] }], // Initialize with one key feature
+      proofPoints: [{ proof: '', personas: [] }] // Initialize with one proof point
     },
     campaignSettings: {
       _allowSendingFrom: '',
       _allowSendingTo: '',
       followups: [],
-      dayOfWeek: [],
+      dayOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], // Initialize with default days
       emailSendTime: '',
       timezone: ''
     },
@@ -80,11 +82,11 @@ const CreateCampaignForm: React.FC = () => {
     }))
   }
 
-  const transformToRequiredPayload = (data: any) => {
+  const transformToRequiredPayload = (data: any): CreateCampaignPayload => {
     const personas = data.campaignDetails.personas.map((persona: any, index: number) => ({
       name: persona.title,
-      jobTitles: [],
-      function: persona.jobFunction,
+      jobTitles: persona.jobFunction, // Changed from jobFunction to jobTitles
+      function: [], // Keep this empty or remove if not needed
       seniority: persona.seniority,
       painPointsMapping: data.campaignDetails.painPoints
         .map((painPoint: any, i: number) => (painPoint.personas.includes(persona.title) ? i : -1))
@@ -122,12 +124,12 @@ const CreateCampaignForm: React.FC = () => {
       proofPoints: data.campaignDetails.proofPoints.map((pp: any) => pp.proof)
     }
 
-    const campaignSettings = {
-      _allowSendingFrom: timeRange.from,
-      _allowSendingTo: timeRange.to,
+    const campaignSettings: CampaignSettings = {
+      allowSendingFrom: data.campaignSettings.allowSendingFrom || '',
+      allowSendingTo: data.campaignSettings.allowSendingTo || '',
       followups: data.campaignSettings.followups.map((f: any, i: number) => ({
         order: i + 1,
-        daysAfter: f.type
+        daysAfter: f.type === 'custom' ? parseInt(f.customValue, 10) : parseInt(f.type, 10)
       })),
       dayOfWeek: data.campaignSettings.dayOfWeek.map((day: string) => {
         const dayMap: { [key: string]: number } = {
@@ -140,7 +142,9 @@ const CreateCampaignForm: React.FC = () => {
           sunday: 7
         }
         return dayMap[day]
-      })
+      }),
+      emailSendTime: data.campaignSettings.emailSendTime || '',
+      timezone: data.campaignSettings.timezone || ''
     }
 
     const searchParameters = {
@@ -150,20 +154,35 @@ const CreateCampaignForm: React.FC = () => {
       numEmployeesRange: {
         minimum: 0,
         maximum: 0
+      },
+      revenueRange: {
+        minimum: 0,
+        maximum: 0
       }
     }
 
     // Handle employee range
-    if (data.searchParameters.employeeRange && data.searchParameters.employeeRange.length > 0) {
-      const rangeString = data.searchParameters.employeeRange[data.searchParameters.employeeRange.length - 1]
-      const [min, max] = rangeString.split('-').map((num: string) => parseInt(num.replace(/\D/g, ''), 10))
-      searchParameters.numEmployeesRange.minimum = min
-      searchParameters.numEmployeesRange.maximum = max
+    if (data.searchParameters.employeeRange && data.searchParameters.employeeRange.length === 2) {
+      const [min, max] = data.searchParameters.employeeRange
+      searchParameters.numEmployeesRange.minimum = parseInt(min.replace(/\D/g, ''), 10)
+      searchParameters.numEmployeesRange.maximum = max.includes('+') ? Infinity : parseInt(max.replace(/\D/g, ''), 10)
+    }
+
+    // Handle revenue range
+    if (data.searchParameters.revenueRange && data.searchParameters.revenueRange.length === 2) {
+      const [min, max] = data.searchParameters.revenueRange
+      searchParameters.revenueRange.minimum = parseInt(min.replace(/\D/g, ''), 10) * 1000000 // Convert to full amount
+      searchParameters.revenueRange.maximum = max.includes('+')
+        ? Infinity
+        : parseInt(max.replace(/\D/g, ''), 10) * 1000000
     }
 
     return {
       campaign: data.campaign,
-      campaignDetails: campaignDetails,
+      campaignDetails: {
+        ...campaignDetails,
+        purpose: data.campaignDetails.purpose // Include purpose from Step3
+      },
       campaignSettings: campaignSettings,
       searchParameters: searchParameters
     }

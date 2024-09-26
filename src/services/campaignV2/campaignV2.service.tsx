@@ -3,8 +3,8 @@ import { postRequest, getRequest } from '../axiosWrapper'
 // TypeScript interfaces for the payload structure
 interface Persona {
   name: string
-  jobTitles: string[]
-  function: string[]
+  jobTitles: string[] // Changed from jobFunction to jobTitles
+  function: string[] // Keep this if it's still needed, otherwise you can remove it
   seniority: string[]
   painPointsMapping: number[]
   keyFeaturesMapping: number[]
@@ -31,13 +31,13 @@ interface FollowUp {
   daysAfter: number
 }
 
-interface CampaignSettings {
-  _allowSendingFrom: string
-  _allowSendingTo: string
+export interface CampaignSettings {
+  allowSendingFrom: string
+  allowSendingTo: string
   followups: FollowUp[]
   dayOfWeek: number[]
-  emailSendTime?: string
-  timezone?: string
+  emailSendTime: string
+  timezone: string
 }
 
 interface NumEmployeesRange {
@@ -52,7 +52,7 @@ interface SearchParameters {
   numEmployeesRange: NumEmployeesRange
 }
 
-interface CreateCampaignPayload {
+export interface CreateCampaignPayload {
   campaign: {
     name: string
   }

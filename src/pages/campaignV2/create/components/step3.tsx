@@ -1,50 +1,37 @@
 import React, { useState, useEffect } from 'react'
 import {
-  Typography,
   Box,
-  FormControlLabel,
-  Checkbox,
-  FormGroup,
+  Paper,
+  Typography,
+  TextField,
   Grid,
+  Chip,
   Button,
+  IconButton,
+  FormControl,
   Select,
   MenuItem,
-  FormControl,
-  useTheme,
-  Paper,
-  IconButton,
-  TextField,
-  Tooltip
+  FormControlLabel,
+  Checkbox,
+  Tooltip,
+  SelectChangeEvent,
+  Popover,
+  List,
+  ListItem,
+  ListItemButton
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import { motion, AnimatePresence } from 'framer-motion'
-import { IoAdd, IoClose } from 'react-icons/io5'
-import { Lock } from 'lucide-react'
-import { SelectChangeEvent } from '@mui/material/Select'
-import Chip from 'src/@core/components/mui/chip'
+import { IoAdd, IoClose, IoTimeOutline } from 'react-icons/io5'
 
 const daysOfWeek = [
-  { label: 'Mon', value: 'monday' },
-  { label: 'Tue', value: 'tuesday' },
-  { label: 'Wed', value: 'wednesday' },
-  { label: 'Thu', value: 'thursday' },
-  { label: 'Fri', value: 'friday' },
-  { label: 'Sat', value: 'saturday' },
-  { label: 'Sun', value: 'sunday' }
-]
-
-const timeRanges = [
-  { label: '8am to 11am', value: '8am-11am' },
-  { label: '11am to 2pm', value: '11am-2pm' },
-  { label: '2pm to 5pm', value: '2pm-5pm' },
-  { label: '5pm to 8pm', value: '5pm-8pm' },
-  { label: '8pm to 11pm', value: '8pm-11pm' }
-]
-
-const followUpOptions = [
-  { label: 'After 1 day', value: 1 },
-  { label: 'After 3 days', value: 3 },
-  { label: 'After 7 days', value: 7 },
-  { label: 'After 14 days', value: 14 }
+  { label: 'Monday', value: 'monday' },
+  { label: 'Tuesday', value: 'tuesday' },
+  { label: 'Wednesday', value: 'wednesday' },
+  { label: 'Thursday', value: 'thursday' },
+  { label: 'Friday', value: 'friday' },
+  { label: 'Saturday', value: 'saturday' },
+  { label: 'Sunday', value: 'sunday' }
 ]
 
 interface FollowUp {
@@ -52,69 +39,44 @@ interface FollowUp {
   customValue: string
 }
 
-interface CampaignSettings {
-  dayOfWeek: string[]
-  timeRange: string
-  includeHolidays: boolean
-  followups: FollowUp[]
-}
-
 interface Step3Props {
   campaignData: any
-  onUpdate: (data: Partial<{ campaignSettings: CampaignSettings; campaignDetails: { purpose: string } }>) => void
-}
-
-export const ComingSoonOverlay: React.FC<{ message: string }> = ({ message }) => {
-  const theme = useTheme()
-  return (
-    <Box
-      sx={{
-        position: 'absolute',
-        top: 50,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(255, 255, 255, 0.7)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 5
-      }}
-    >
-      <Paper
-        elevation={3}
-        sx={{
-          p: 2,
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: theme.palette.primary.main,
-          color: theme.palette.primary.contrastText
-        }}
-      >
-        <Box display='flex' alignItems='center'>
-          <Lock />
-          <Typography variant='body2' color={theme.palette.primary.contrastText} sx={{ ml: 1, p: '8px' }}>
-            {message}
-          </Typography>
-        </Box>
-      </Paper>
-    </Box>
-  )
+  onUpdate: (data: Partial<any>) => void
 }
 
 const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
   const theme = useTheme()
-  const [selectedDays, setSelectedDays] = useState<string[]>(campaignData.campaignSettings.dayOfWeek || [])
-  const [includeHolidays, setIncludeHolidays] = useState(campaignData.campaignSettings.includeHolidays || false)
-  const [selectedTimeRange, setSelectedTimeRange] = useState<string>(campaignData.campaignSettings.timeRange || '')
-  const [followUps, setFollowUps] = useState<Array<FollowUp>>(campaignData.campaignSettings.followups || [])
-  const [purpose, setPurpose] = useState<string>(campaignData.campaignDetails.purpose || '')
+  const [selectedDays, setSelectedDays] = useState<string[]>(
+    campaignData.campaignSettings?.dayOfWeek || ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+  )
+  const [includeHolidays, setIncludeHolidays] = useState(campaignData.campaignSettings?.includeHolidays || false)
+  const [selectedTimeRangeStart, setSelectedTimeRangeStart] = useState<Date | null>(
+    campaignData.campaignSettings?.timeRangeStart
+      ? new Date(`1970-01-01T${campaignData.campaignSettings.timeRangeStart}:00`)
+      : null
+  )
+  const [selectedTimeRangeEnd, setSelectedTimeRangeEnd] = useState<Date | null>(
+    campaignData.campaignSettings?.timeRangeEnd
+      ? new Date(`1970-01-01T${campaignData.campaignSettings.timeRangeEnd}:00`)
+      : null
+  )
+  const [followUps, setFollowUps] = useState<Array<FollowUp>>(
+    campaignData.campaignSettings?.followups && campaignData.campaignSettings.followups.length > 0
+      ? campaignData.campaignSettings.followups
+      : [
+          { type: 1, customValue: '' },
+          { type: 3, customValue: '' }
+        ]
+  )
+  const [purpose, setPurpose] = useState<string>(campaignData.campaignDetails?.purpose || '')
 
   useEffect(() => {
+    // Update parent component with current state
     onUpdate({
       campaignSettings: {
         dayOfWeek: selectedDays,
-        timeRange: selectedTimeRange,
+        allowSendingFrom: selectedTimeRangeStart ? selectedTimeRangeStart.toTimeString().slice(0, 5) : '',
+        allowSendingTo: selectedTimeRangeEnd ? selectedTimeRangeEnd.toTimeString().slice(0, 5) : '',
         includeHolidays: includeHolidays,
         followups: followUps
       },
@@ -122,14 +84,18 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
         purpose: purpose
       }
     })
-  }, [selectedDays, selectedTimeRange, includeHolidays, followUps, purpose])
+  }, [selectedDays, selectedTimeRangeStart, selectedTimeRangeEnd, includeHolidays, followUps, purpose])
 
   const handleDayToggle = (day: string) => {
     setSelectedDays(prev => (prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]))
   }
 
-  const handleTimeRangeChange = (event: SelectChangeEvent<string>) => {
-    setSelectedTimeRange(event.target.value as string)
+  const handleTimeRangeStartChange = (date: Date | null) => {
+    setSelectedTimeRangeStart(date)
+  }
+
+  const handleTimeRangeEndChange = (date: Date | null) => {
+    setSelectedTimeRangeEnd(date)
   }
 
   const handleAddFollowUp = () => {
@@ -164,6 +130,212 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
     </Typography>
   )
 
+  const followUpOptions = [
+    { label: 'After 1 day', value: 1 },
+    { label: 'After 3 days', value: 3 },
+    { label: 'After 7 days', value: 7 },
+    { label: 'After 14 days', value: 14 }
+  ]
+
+  const DigitalClock = ({
+    value,
+    onChange,
+    label
+  }: {
+    value: Date | null
+    onChange: (date: Date | null) => void
+    label: string
+  }) => {
+    const theme = useTheme()
+    const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
+    const [tempTime, setTempTime] = useState<string>(value ? value.toTimeString().slice(0, 5) : '')
+    const [tempPeriod, setTempPeriod] = useState<'AM' | 'PM'>(value && value.getHours() >= 12 ? 'PM' : 'AM')
+
+    useEffect(() => {
+      if (value) {
+        setTempTime(value.toTimeString().slice(0, 5))
+        setTempPeriod(value.getHours() >= 12 ? 'PM' : 'AM')
+      }
+    }, [value])
+
+    const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+      setAnchorEl(event.currentTarget)
+    }
+
+    const handleClose = () => {
+      setAnchorEl(null)
+    }
+
+    const handleTimeChange = (newTime: string) => {
+      setTempTime(newTime)
+    }
+
+    const handlePeriodChange = (newPeriod: 'AM' | 'PM') => {
+      setTempPeriod(newPeriod)
+    }
+
+    const handleApply = () => {
+      const [hours, minutes] = tempTime.split(':')
+      let newHours = parseInt(hours)
+      if (tempPeriod === 'PM' && newHours !== 12) {
+        newHours += 12
+      } else if (tempPeriod === 'AM' && newHours === 12) {
+        newHours = 0
+      }
+      const newDate = new Date()
+      newDate.setHours(newHours, parseInt(minutes))
+      onChange(newDate)
+      handleClose()
+    }
+
+    const open = Boolean(anchorEl)
+
+    const timePickerAnimation = {
+      initial: { opacity: 0, scale: 0.9 },
+      animate: { opacity: 1, scale: 1 },
+      exit: { opacity: 0, scale: 0.9 },
+      transition: { duration: 0.2 }
+    }
+
+    return (
+      <Box>
+        <Typography variant='subtitle2' sx={{ mb: 1 }}>
+          {label}
+        </Typography>
+        <Button
+          variant='outlined'
+          onClick={handleClick}
+          startIcon={<IoTimeOutline />}
+          sx={{
+            borderColor: theme.palette.primary.main,
+            color: theme.palette.primary.main,
+            '&:hover': {
+              borderColor: theme.palette.primary.light,
+              backgroundColor: theme.palette.primary.light + '10'
+            }
+          }}
+        >
+          {value ? value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'SELECT TIME'}
+        </Button>
+        <Popover
+          open={open}
+          anchorEl={anchorEl}
+          onClose={handleClose}
+          anchorOrigin={{
+            vertical: 'bottom',
+            horizontal: 'left'
+          }}
+          transformOrigin={{
+            vertical: 'top',
+            horizontal: 'left'
+          }}
+        >
+          <AnimatePresence>
+            <motion.div {...timePickerAnimation}>
+              <Box
+                sx={{
+                  p: 2,
+                  width: 280,
+                  bgcolor: theme.palette.background.paper,
+                  maxHeight: 300,
+                  overflowY: 'auto',
+                  '&::-webkit-scrollbar': {
+                    width: '8px'
+                  },
+                  '&::-webkit-scrollbar-thumb': {
+                    backgroundColor: theme.palette.primary.main,
+                    borderRadius: '4px'
+                  },
+                  '&::-webkit-scrollbar-thumb:hover': {
+                    backgroundColor: theme.palette.primary.dark
+                  }
+                }}
+              >
+                <Grid container spacing={2} alignItems='center'>
+                  <Grid item xs={12}>
+                    <TextField
+                      fullWidth
+                      type='time'
+                      value={tempTime}
+                      onChange={e => handleTimeChange(e.target.value)}
+                      InputProps={{
+                        sx: {
+                          '& input': {
+                            color: theme.palette.primary.main,
+                            fontWeight: 'bold',
+                            fontSize: '1.2rem',
+                            textAlign: 'center'
+                          }
+                        }
+                      }}
+                    />
+                  </Grid>
+                  <Grid item xs={12}>
+                    <Grid container spacing={1}>
+                      <Grid item xs={6}>
+                        <Button
+                          fullWidth
+                          variant={tempPeriod === 'AM' ? 'contained' : 'outlined'}
+                          onClick={() => handlePeriodChange('AM')}
+                          sx={{
+                            bgcolor: tempPeriod === 'AM' ? theme.palette.primary.main : 'transparent',
+                            color:
+                              tempPeriod === 'AM' ? theme.palette.primary.contrastText : theme.palette.primary.main,
+                            '&:hover': {
+                              bgcolor:
+                                tempPeriod === 'AM' ? theme.palette.primary.dark : theme.palette.primary.light + '20'
+                            }
+                          }}
+                        >
+                          AM
+                        </Button>
+                      </Grid>
+                      <Grid item xs={6}>
+                        <Button
+                          fullWidth
+                          variant={tempPeriod === 'PM' ? 'contained' : 'outlined'}
+                          onClick={() => handlePeriodChange('PM')}
+                          sx={{
+                            bgcolor: tempPeriod === 'PM' ? theme.palette.primary.main : 'transparent',
+                            color:
+                              tempPeriod === 'PM' ? theme.palette.primary.contrastText : theme.palette.primary.main,
+                            '&:hover': {
+                              bgcolor:
+                                tempPeriod === 'PM' ? theme.palette.primary.dark : theme.palette.primary.light + '20'
+                            }
+                          }}
+                        >
+                          PM
+                        </Button>
+                      </Grid>
+                    </Grid>
+                  </Grid>
+                  <Grid item xs={12}>
+                    <Button
+                      fullWidth
+                      variant='contained'
+                      onClick={handleApply}
+                      sx={{
+                        mt: 2,
+                        bgcolor: theme.palette.primary.main,
+                        color: theme.palette.primary.contrastText,
+                        '&:hover': {
+                          bgcolor: theme.palette.primary.dark
+                        }
+                      }}
+                    >
+                      Apply
+                    </Button>
+                  </Grid>
+                </Grid>
+              </Box>
+            </motion.div>
+          </AnimatePresence>
+        </Popover>
+      </Box>
+    )
+  }
+
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <Box sx={{ mb: 4 }}>
@@ -190,6 +362,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                   label={day.label}
                   clickable
                   onClick={() => handleDayToggle(day.value)}
+                  color={selectedDays.includes(day.value) ? 'primary' : 'default'}
                   sx={{
                     borderColor: theme.palette.primary.main,
                     color: selectedDays.includes(day.value)
@@ -212,47 +385,22 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
 
         <Typography sx={{ mb: 2 }}>Select time ranges:</Typography>
 
-        <FormControl fullWidth sx={{ mb: 3 }}>
-          <Select
-            value={selectedTimeRange}
-            onChange={handleTimeRangeChange}
-            displayEmpty
-            sx={{
-              color: theme.palette.primary.main,
-              '& .MuiOutlinedInput-notchedOutline': {
-                borderColor: theme.palette.primary.main
-              },
-              '&:hover .MuiOutlinedInput-notchedOutline': {
-                borderColor: theme.palette.primary.main
-              },
-              '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                borderColor: theme.palette.primary.main
-              }
-            }}
-          >
-            <MenuItem value='' disabled>
-              Select a time range
-            </MenuItem>
-            {timeRanges.map(range => (
-              <MenuItem key={range.value} value={range.value}>
-                {range.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <FormGroup sx={{ mb: 4 }}>
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={includeHolidays}
-                onChange={() => setIncludeHolidays((prev: any) => !prev)}
-                color='primary'
-              />
-            }
-            label='Include public holidays in schedule'
-          />
-        </FormGroup>
+        <Grid container spacing={2} sx={{ mb: 3 }}>
+          <Grid item xs={12} md={6}>
+            <DigitalClock
+              value={selectedTimeRangeStart}
+              onChange={newValue => setSelectedTimeRangeStart(newValue)}
+              label='Start Time'
+            />
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <DigitalClock
+              value={selectedTimeRangeEnd}
+              onChange={newValue => setSelectedTimeRangeEnd(newValue)}
+              label='End Time'
+            />
+          </Grid>
+        </Grid>
 
         <Box sx={{ mb: 0, position: 'relative' }}>
           <SectionTitle>Follow-up Schedule</SectionTitle>
@@ -273,16 +421,33 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                   }}
                 >
                   <Paper
-                    elevation={3}
+                    elevation={1}
                     sx={{
                       p: 2,
                       mb: 2,
                       display: 'flex',
                       alignItems: 'center',
-                      background: theme.palette.primary.main,
-                      color: theme.palette.primary.contrastText,
+                      background: theme.palette.background.paper,
+                      color: theme.palette.text.primary,
                       position: 'relative',
-                      overflow: 'hidden'
+                      overflow: 'hidden',
+                      borderRadius: 2,
+                      boxShadow: theme.shadows[1],
+                      '&::before': {
+                        content: '""',
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        borderRadius: 'inherit',
+                        padding: '2px',
+                        background: `linear-gradient(45deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                        WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                        WebkitMaskComposite: 'xor',
+                        maskComposite: 'exclude',
+                        pointerEvents: 'none'
+                      }
                     }}
                   >
                     <Typography variant='body1' sx={{ flexGrow: 1, zIndex: 1 }}>
@@ -293,15 +458,15 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                         value={followUp.type}
                         onChange={e => handleFollowUpChange(index, e.target.value as number | 'custom')}
                         sx={{
-                          color: theme.palette.primary.contrastText,
+                          color: theme.palette.text.primary,
                           '& .MuiOutlinedInput-notchedOutline': {
-                            borderColor: theme.palette.primary.contrastText
+                            borderColor: theme.palette.primary.main
                           },
                           '&:hover .MuiOutlinedInput-notchedOutline': {
-                            borderColor: theme.palette.primary.contrastText
+                            borderColor: theme.palette.primary.light
                           },
                           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                            borderColor: theme.palette.primary.contrastText
+                            borderColor: theme.palette.primary.main
                           }
                         }}
                       >
@@ -320,13 +485,13 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                         sx={{
                           width: 80,
                           mr: 2,
-                          input: { color: theme.palette.primary.contrastText },
+                          input: { color: theme.palette.text.primary },
                           '& .MuiOutlinedInput-notchedOutline': {
-                            borderColor: theme.palette.primary.contrastText
+                            borderColor: theme.palette.primary.main
                           }
                         }}
                         InputProps={{
-                          endAdornment: <Typography sx={{ color: theme.palette.primary.contrastText }}>days</Typography>
+                          endAdornment: <Typography sx={{ color: theme.palette.text.primary }}>days</Typography>
                         }}
                       />
                     )}
@@ -349,41 +514,11 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
             </AnimatePresence>
           </Box>
 
-          <motion.div
-            initial={false}
-            animate={{
-              y: followUps.length ? 20 : 0,
-              opacity: followUps.length < 2 ? 1 : 0,
-              scale: followUps.length < 2 ? 1 : 0.8
-            }}
-            transition={{
-              duration: 0.3,
-              type: 'spring',
-              stiffness: 500,
-              damping: 25
-            }}
-          >
-            {followUps.length < 2 && (
-              <Button
-                startIcon={<IoAdd />}
-                onClick={handleAddFollowUp}
-                variant='outlined'
-                sx={{
-                  mt: 1,
-                  borderRadius: theme.shape.borderRadius,
-                  borderColor: theme.palette.primary.main,
-                  color: theme.palette.primary.main,
-                  mb: 3,
-                  '&:hover': {
-                    borderColor: theme.palette.primary.dark,
-                    color: theme.palette.primary.dark
-                  }
-                }}
-              >
-                Add Follow-Up
-              </Button>
-            )}
-          </motion.div>
+          {followUps.length < 2 && (
+            <Button startIcon={<IoAdd />} onClick={handleAddFollowUp} variant='outlined' color='primary' sx={{ mt: 2 }}>
+              Add Follow-up
+            </Button>
+          )}
         </Box>
 
         <Box sx={{ position: 'relative', mb: 2 }}>
@@ -394,7 +529,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
               sx={{ filter: 'blur(2px)', opacity: 0.6 }}
             />
           </Tooltip>
-          <ComingSoonOverlay message='Coming Soon' />
+          {/* <ComingSoonOverlay message='Coming Soon' /> */}
         </Box>
       </Box>
     </motion.div>
