@@ -87,6 +87,7 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
+
         padding: '16px',
         boxSizing: 'border-box',
         cursor: 'pointer',

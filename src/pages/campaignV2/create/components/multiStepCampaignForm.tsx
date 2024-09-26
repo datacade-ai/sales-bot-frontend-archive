@@ -18,6 +18,7 @@ import Step3 from './step3'
 import Step4 from './step4'
 import { createCampaign } from 'src/services/campaignV2/campaignV2.service'
 import { useTheme } from '@mui/material/styles'
+import { useRouter } from 'next/router'
 import { CreateCampaignPayload } from 'src/services/campaignV2/campaignV2.service'
 import { CampaignSettings } from 'src/services/campaignV2/campaignV2.service'
 
@@ -188,6 +189,7 @@ const CreateCampaignForm: React.FC = () => {
     }
   }
 
+  const router = useRouter()
   const handleSubmit = async () => {
     try {
       const transformedPayload = transformToRequiredPayload(campaignData)
@@ -199,6 +201,8 @@ const CreateCampaignForm: React.FC = () => {
       }
     } catch (error) {
       console.error('Error creating campaign:', error)
+    } finally {
+      router.push('/campaignV2')
     }
   }
 

@@ -1,3 +1,5 @@
+// PendingApprovalList.tsx
+
 import React, { useContext, useEffect, useState } from 'react'
 import {
   Avatar,
@@ -10,7 +12,6 @@ import {
   Box,
   Paper,
   Divider,
-  TextField,
   Dialog,
   DialogActions,
   DialogContent,
@@ -20,8 +21,6 @@ import {
   ListItem,
   ListItemText,
   Pagination,
-  Tabs,
-  Tab,
   ButtonGroup,
   Menu,
   MenuItem,
@@ -45,10 +44,10 @@ import { useTheme } from '@mui/material/styles'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 
-// Dynamically import the React Draft Wysiwyg editor to avoid SSR issues
-const ReactDraftWysiwyg = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), {
-  ssr: false
-})
+import NavTabs from './navTabs' // Adjust the import path as necessary
+
+// Dynamically import html-to-draftjs to avoid SSR issues
+const htmlToDraft = typeof window === 'object' && require('html-to-draftjs').default
 
 // Utility to convert Draft.js content to HTML
 const convertDraftToHtml = (editorState: EditorState): string => {
@@ -56,20 +55,13 @@ const convertDraftToHtml = (editorState: EditorState): string => {
   return draftToHtml(rawContentState)
 }
 
-// Utility to convert HTML to Draft.js EditorState (conditionally import `html-to-draftjs`)
-const htmlToEditorState = async (html: string): Promise<EditorState> => {
-  if (typeof window === 'undefined') {
-    return EditorState.createEmpty()
-  }
-
-  const { default: htmlToDraft } = await import('html-to-draftjs')
+// Utility to convert HTML to Draft.js EditorState
+const htmlToEditorState = (html: string): EditorState => {
   const contentBlock = htmlToDraft(html)
-
   if (contentBlock) {
     const contentState = ContentState.createFromBlockArray(contentBlock.contentBlocks)
     return EditorState.createWithContent(contentState)
   }
-
   return EditorState.createEmpty()
 }
 
@@ -82,7 +74,6 @@ const PendingApprovalList: React.FC = () => {
     scheduleEmail,
     fetchPendingEmails,
     sendEmailNow,
-    updateEmailContent,
     totalPages,
     currentPage,
     setCurrentPage,
@@ -107,25 +98,34 @@ const PendingApprovalList: React.FC = () => {
   }>({})
   const [dialogOpen, setDialogOpen] = useState(false)
   const [emailIdToSend, setEmailIdToSend] = useState<number | null>(null)
-  const [activeTab, setActiveTab] = useState<number>(0)
   const [discardDialogOpen, setDiscardDialogOpen] = useState<boolean>(false)
   const [leadIdToDiscard, setLeadIdToDiscard] = useState<number | null>(null)
   const [discardReason, setDiscardReason] = useState<DiscardReason | null>(null)
   const theme = useTheme()
 
-  useEffect(() => {
-    const fetchData = async () => {
-      await fetchPendingEmails(currentPage, 10)
-    }
-    fetchData()
-  }, [currentPage])
+  // New state to check if the component is mounted on the client side
+  const [isClient, setIsClient] = useState(false)
 
   useEffect(() => {
-    const initializeEmailData = async () => {
+    // This will run only after the component has mounted on the client side
+    setIsClient(true)
+  }, [])
+
+  useEffect(() => {
+    if (isClient) {
+      const fetchData = async () => {
+        await fetchPendingEmails(currentPage, 10)
+      }
+      fetchData()
+    }
+  }, [currentPage, isClient])
+
+  useEffect(() => {
+    const initializeEmailData = () => {
       const initialData: typeof emailData = {}
 
-      for (const email of pendingEmails) {
-        const initialEditorState = await htmlToEditorState(email.body || '')
+      pendingEmails.forEach(email => {
+        const initialEditorState = htmlToEditorState(email.body || '')
 
         initialData[email.id] = {
           subject: email.subject || '',
@@ -135,16 +135,15 @@ const PendingApprovalList: React.FC = () => {
         }
 
         email.followups.forEach(followup => {
+          const followupEditorState = htmlToEditorState(followup.body || '')
           initialData[email.id].followups[followup.id] = {
             id: followup.id,
-            subject: followup.subject,
-            body: EditorState.createWithContent(
-              ContentState.createFromBlockArray(convertFromHTML(followup.body).contentBlocks)
-            ),
+            subject: followup.subject || '',
+            body: followupEditorState,
             isEdited: false
           }
         })
-      }
+      })
 
       setEmailData(initialData)
     }
@@ -204,9 +203,9 @@ const PendingApprovalList: React.FC = () => {
       const { subject, body, isEdited, followups } = emailData[emailId]
       const htmlBody = convertDraftToHtml(body)
 
-      const updatedFollowups = Object.entries(followups)
-        .filter(([, data]) => data.isEdited)
-        .map(([, data]) => ({
+      const updatedFollowups = Object.values(followups)
+        .filter(data => data.isEdited)
+        .map(data => ({
           followupId: data.id,
           subject: data.subject,
           body: convertDraftToHtml(data.body)
@@ -232,9 +231,9 @@ const PendingApprovalList: React.FC = () => {
         const htmlBody = convertDraftToHtml(body)
         const email = pendingEmails.find(email => email.id === emailIdToSend)
         if (email) {
-          const updatedFollowups = Object.entries(followups)
-            .filter(([, data]) => data.isEdited)
-            .map(([, data]) => ({
+          const updatedFollowups = Object.values(followups)
+            .filter(data => data.isEdited)
+            .map(data => ({
               followupId: data.id,
               subject: data.subject,
               body: convertDraftToHtml(data.body)
@@ -318,35 +317,19 @@ const PendingApprovalList: React.FC = () => {
     setCurrentPage(value)
   }
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
-    setActiveTab(newValue)
-  }
-
-  const getEditorContent = (email: PendingEmail, tabIndex: number) => {
-    if (tabIndex === 0) {
-      return emailData[email.id]?.body || EditorState.createEmpty()
-    } else if (email.followups[tabIndex - 1]) {
-      const followupId = email.followups[tabIndex - 1].id
-      return emailData[email.id]?.followups[followupId]?.body || EditorState.createEmpty()
-    }
-    return EditorState.createEmpty()
-  }
-
-  const getSubject = (email: PendingEmail, tabIndex: number) => {
-    if (tabIndex === 0) {
-      return emailData[email.id]?.subject || ''
-    } else if (email.followups[tabIndex - 1]) {
-      const followupId = email.followups[tabIndex - 1].id
-      return emailData[email.id]?.followups[followupId]?.subject || ''
-    }
-    return ''
-  }
-
   if (loading) return <Typography>Loading...</Typography>
-  if (error) return <Typography>{error}</Typography>
+  if (error) return <Typography>Error: {error}</Typography>
 
   return (
-    <Box p={3} style={{ backgroundColor: '#f5f6f8' }}>
+    <Box
+      p={3}
+      style={{
+        backgroundColor:
+          theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.background.paper,
+
+        borderRadius: '10px'
+      }}
+    >
       <Typography variant='h4' gutterBottom>
         Pending Approvals ({totalRecords})
       </Typography>
@@ -370,83 +353,31 @@ const PendingApprovalList: React.FC = () => {
                           label={email.lead.email}
                           style={{
                             fontSize: '12px',
-                            backgroundColor: '#eae7ed',
-                            color: '#515966',
+                            backgroundColor: theme.palette.mode === 'dark' ? '#eae7ed' : '#eae7ed',
+                            // backgroundColor: theme.palette.mode === 'dark' ? 'red' : '#eae7ed',
+                            color: theme.palette.mode === 'dark' ? theme.palette.customColors.highlight : '#515966',
                             marginLeft: '10px'
                           }}
                         />
                       </Typography>
+                      {/* <IconButton      //uncomment here to add the component for discard
+                        onClick={() => handleOpenDiscardDialog(email.id)}
+                        color='error'
+                        size='small'
+                        aria-label='discard'
+                      >
+                        <Trash2 size={20} />
+                      </IconButton> */}
                     </Box>
                     <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef' }} />
-                    <Tabs value={activeTab} onChange={handleTabChange} aria-label='email tabs'>
-                      <Tab label='Initial Message' />
-                      <Tab label='Follow-up 1' />
-                      <Tab label='Follow-up 2' />
-                    </Tabs>
-                    <AnimatePresence mode='wait'>
-                      <motion.div
-                        key={`${email.id}-${activeTab}`}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -20 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <TextField
-                          variant='outlined'
-                          label='Subject'
-                          value={getSubject(email, activeTab)}
-                          onChange={e =>
-                            handleInputChange(
-                              email.id,
-                              'subject',
-                              e.target.value,
-                              activeTab === 0 ? undefined : email.followups[activeTab - 1].id
-                            )
-                          }
-                          fullWidth
-                          margin='normal'
-                          sx={{ marginBottom: '16px' }}
-                        />
-                        <ReactDraftWysiwyg
-                          editorState={getEditorContent(email, activeTab)}
-                          onEditorStateChange={(editorState: EditorState) =>
-                            handleEditorChange(
-                              email.id,
-                              editorState,
-                              activeTab === 0 ? undefined : email.followups[activeTab - 1].id
-                            )
-                          }
-                          readOnly={false}
-                          toolbarClassName='toolbarClassName'
-                          wrapperClassName='wrapperClassName'
-                          editorClassName='editorClassName'
-                          editorStyle={{
-                            border: '1px solid #ccc',
-                            borderRadius: '8px',
-                            padding: '16px',
-                            minHeight: '200px',
-                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                            transition: 'box-shadow 0.3s ease-in-out'
-                          }}
-                          onFocus={() => {
-                            const editorElement = document.querySelector('.editorClassName') as HTMLElement
-                            if (editorElement) {
-                              editorElement.style.boxShadow = '0 4px 8px rgba(0,0,0,0.15)'
-                            }
-                          }}
-                          onBlur={() => {
-                            const editorElement = document.querySelector('.editorClassName') as HTMLElement
-                            if (editorElement) {
-                              editorElement.style.boxShadow = '0 2px 4px rgba(0,0,0,0.1)'
-                            }
-                          }}
-                          toolbar={{
-                            options: ['textAlign', 'link']
-                          }}
-                        />
-                      </motion.div>
-                    </AnimatePresence>
-                    {/* Move buttons outside of tab content */}
+                    {/* Use NavTabs component */}
+                    <NavTabs
+                      email={email}
+                      emailData={emailData}
+                      handleInputChange={handleInputChange}
+                      handleEditorChange={handleEditorChange}
+                    />
+                    {/* Buttons */}
                     <Box
                       sx={{
                         position: 'sticky',
@@ -454,23 +385,37 @@ const PendingApprovalList: React.FC = () => {
                         display: 'flex',
                         justifyContent: 'flex-end',
                         paddingTop: '16px',
-                        backgroundColor: '#ffffff',
+                        backgroundColor:
+                          theme.palette.mode === 'dark'
+                            ? theme.palette.customColors.darkPaperBg
+                            : theme.palette.background.paper,
+                        // 'red',
                         zIndex: 1
                       }}
                     >
                       <ButtonGroup variant='contained' aria-label='email actions'>
-                        <Button onClick={() => handleSmartSchedule(email.id)} startIcon={<CalendarClock size={20} />}>
+                        <Button
+                          onClick={() => handleSmartSchedule(email.id)}
+                          startIcon={<CalendarClock size={20} />}
+                          sx={{ borderColor: 'none' }}
+                        >
                           Smart Schedule
                         </Button>
                         <Button
                           onClick={() => handleOpenDialog(email.id)}
                           startIcon={<SendHorizonal size={20} />}
+                          sx={{
+                            borderLeft: '1px solid #fff',
+                            borderLeftColor:
+                              theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : '#fff'
+                          }}
                         ></Button>
                       </ButtonGroup>
                     </Box>
                   </Box>
                 </Grid>
                 <Grid item xs={4}>
+                  {/* Right-side panel code */}
                   <Paper
                     elevation={3}
                     style={{
@@ -530,21 +475,21 @@ const PendingApprovalList: React.FC = () => {
                       sx={{
                         overflowY: 'auto',
                         flexGrow: 1,
-                        paddingRight: '12px', // Reduced padding
-                        marginRight: '-12px', // Adjusted margin
+                        paddingRight: '12px',
+                        marginRight: '-12px',
                         '&::-webkit-scrollbar': {
-                          width: '6px', // Reduced width
-                          backgroundColor: 'transparent' // Transparent background
+                          width: '6px',
+                          backgroundColor: 'transparent'
                         },
                         '&::-webkit-scrollbar-track': {
                           backgroundColor:
                             theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                          borderRadius: '3px', // Border radius for the track (gutter)
-                          margin: '4px 0' // Add some margin to top and bottom
+                          borderRadius: '3px',
+                          margin: '4px 0'
                         },
                         '&::-webkit-scrollbar-thumb': {
                           backgroundColor: theme.palette.primary.main,
-                          borderRadius: '3px', // Matching border radius for the thumb
+                          borderRadius: '3px',
                           '&:hover': {
                             backgroundColor: theme.palette.primary.dark
                           }
@@ -552,8 +497,6 @@ const PendingApprovalList: React.FC = () => {
                       }}
                     >
                       <Box sx={{ paddingRight: '8px' }}>
-                        {' '}
-                        {/* Slightly reduced padding for content */}
                         <Chip
                           icon={<Building2 size={16} />}
                           label={` ${email.recipientCompany.name}`}
@@ -610,6 +553,7 @@ const PendingApprovalList: React.FC = () => {
         />
       </Box>
 
+      {/* Dialog for Confirm Send */}
       <Dialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
@@ -639,6 +583,7 @@ const PendingApprovalList: React.FC = () => {
         </DialogActions>
       </Dialog>
 
+      {/* Dialog for Discard Options */}
       <Dialog
         open={discardDialogOpen}
         onClose={() => setDiscardDialogOpen(false)}

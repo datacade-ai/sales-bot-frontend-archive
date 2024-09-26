@@ -26,12 +26,10 @@ const CampaignGrid: React.FC = () => {
   }, [campaigns])
 
   return (
-    <Card style={{ minHeight: '700px', padding: '20px' }}>
+    // <Card style={{ minHeight: 'fit-content', padding: '20px', position: 'relative' }}>
+    <Card style={{ minHeight: '100vh', padding: '20px', position: 'relative' }}>
       <Container>
         <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <CreateNewCampaignCard />
-          </Grid>
           {isLoading ? (
             <Grid item xs={12}>
               <CircularProgress />
@@ -44,11 +42,21 @@ const CampaignGrid: React.FC = () => {
             ))
           ) : (
             <Grid item xs={12}>
-              <Typography variant='body1'>No existing campaigns found.</Typography>
+              <Typography variant='body1'>No existing campaigns found. Want to create one?</Typography>
             </Grid>
           )}
         </Grid>
       </Container>
+      <div
+        style={{
+          position: 'fixed',
+          bottom: '41px',
+          right: '50px',
+          zIndex: 1000
+        }}
+      >
+        <CreateNewCampaignCard />
+      </div>
     </Card>
   )
 }
