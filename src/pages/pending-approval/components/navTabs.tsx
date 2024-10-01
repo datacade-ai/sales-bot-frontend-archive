@@ -1,5 +1,3 @@
-// NavTabs.tsx
-
 import React, { useState } from 'react'
 import { Tabs, Tab, Box } from '@mui/material'
 import SingleTab from './singleTab'

@@ -85,13 +85,28 @@ export interface CampaignV2 {
   name: string
   status: string
   version: number
+  reason: string | null
   isActive: boolean
-  isPublished: boolean
-  duplicateCampaignId: number | null
-  originalCampaignId: number | null
-  campaignDetails: CampaignDetails
-  campaignSettings: CampaignSettings
-  searchParameters: SearchParameters
+  approach: string
+  productServiceDescription: string
+  purpose: string
+  productServiceName: string
+  productService: 'product' | 'service'
+  targetCompanyProductService: 'product' | 'service'
+  pricePerYearUSD: number
+  jobTitles: string[]
+  targetPreviousLeads: boolean
+  painPoints: string[]
+  keyFeatures: string[]
+  proofPoints: string[]
+  allowSendingFrom: string
+  allowSendingTo: string
+  followups: FollowUp[]
+  dayOfWeek: number[]
+  keywords: string[]
+  locations: string[]
+  leadPerCompany: number
+  numEmployeesRange: NumEmployeesRange
 }
 
 interface GetCampaignsV2Response {

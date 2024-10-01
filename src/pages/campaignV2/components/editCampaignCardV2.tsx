@@ -45,7 +45,7 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
       }}
     >
       <CardContent style={{ position: 'absolute', top: '-10px' }}>
-        <Typography variant='h6'>{campaign.name}</Typography>
+        <Typography variant='h6'>{campaign.name || 'Unnamed Campaign'}</Typography>
         <Typography variant='body2' color='textSecondary' sx={{ paddingBottom: '20px' }}>
           <CiCalendar fontSize='20px' style={{ transform: 'translateY(5px)' }} /> Created{' '}
           {formatDistanceToNow(new Date(campaign.createdAt), { addSuffix: true })}
@@ -54,16 +54,12 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
           Campaign ID: {campaign.id}
         </Typography>
 
-        {campaign.searchParameters && (
-          <>
-            <Typography variant='body2' color='textSecondary'>
-              Keywords: {campaign.searchParameters.keywords?.join(', ') || 'N/A'}
-            </Typography>
-            <Typography variant='body2' color='textSecondary'>
-              Locations: {campaign.searchParameters.locations?.join(', ') || 'N/A'}
-            </Typography>
-          </>
-        )}
+        <Typography variant='body2' color='textSecondary'>
+          Keywords: {campaign.keywords?.join(', ') || 'N/A'}
+        </Typography>
+        <Typography variant='body2' color='textSecondary'>
+          Locations: {campaign.locations?.join(', ') || 'N/A'}
+        </Typography>
       </CardContent>
 
       <Box style={{ position: 'absolute', bottom: '10px', right: '10px', textAlign: 'center' }}>
@@ -88,7 +84,7 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
       </Box>
 
       <Box style={{ position: 'absolute', top: '10px', right: '10px', display: 'flex', alignItems: 'center' }}>
-        <ToggleSwitch defaultChecked color='primary' onClick={handleToggleClick} />
+        <ToggleSwitch defaultChecked={campaign.isActive} color='primary' onClick={handleToggleClick} />
         <IconButton onClick={e => e.stopPropagation()}>
           <SlOptionsVertical fontSize='16px' />
         </IconButton>

@@ -155,31 +155,22 @@ const CampaignDetails: React.FC = () => {
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6}>
             <Typography variant='subtitle1'>Company Type:</Typography>
-            <Chip label={campaign.campaignDetails?.productService || 'N/A'} color='primary' />
+            <Chip label={campaign.targetCompanyProductService || 'N/A'} color='primary' />
           </Grid>
           <Grid item xs={12} sm={6}>
             <Typography variant='subtitle1'>Industry:</Typography>
-            {campaign.searchParameters?.keywords?.map((keyword, index) => (
-              <Chip key={index} label={keyword} sx={{ m: 0.5 }} />
-            )) || <Chip label='No keywords' sx={{ m: 0.5 }} />}
+            {campaign.keywords?.map((keyword, index) => <Chip key={index} label={keyword} sx={{ m: 0.5 }} />) || (
+              <Chip label='No keywords' sx={{ m: 0.5 }} />
+            )}
           </Grid>
         </Grid>
         <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
-          Personas
+          Job Titles
         </Typography>
-        {campaign.campaignDetails?.personas?.length > 0 ? (
-          campaign.campaignDetails.personas.map((persona, index) => (
-            <Box key={index} sx={{ mb: 2, display: 'flex', alignItems: 'center' }}>
-              <Avatar sx={{ bgcolor: theme.palette.primary.main, mr: 2 }}>{persona.name?.charAt(0) || 'N/A'}</Avatar>
-              <Box>
-                <Typography variant='subtitle1'>{persona.name || 'Unnamed'}</Typography>
-                <Typography variant='body2'>Job Functions: {persona.function?.join(', ') || 'N/A'}</Typography>
-                <Typography variant='body2'>Seniority: {persona.seniority?.join(', ') || 'N/A'}</Typography>
-              </Box>
-            </Box>
-          ))
+        {campaign.jobTitles?.length > 0 ? (
+          campaign.jobTitles.map((title, index) => <Chip key={index} label={title} sx={{ m: 0.5 }} />)
         ) : (
-          <Typography>No personas defined</Typography>
+          <Typography>No job titles defined</Typography>
         )}
       </CardContent>
     </AnimatedCard>
@@ -194,18 +185,18 @@ const CampaignDetails: React.FC = () => {
     >
       <CardContent>
         <Typography variant='h4' color='primary'>
-          {campaign.campaignDetails?.productServiceName || 'N/A'}
+          {campaign.productServiceName || 'N/A'}
         </Typography>
         <Typography variant='body1' paragraph>
-          {campaign.campaignDetails?.productServiceDescription || 'No description available'}
+          {campaign.productServiceDescription || 'No description available'}
         </Typography>
 
         <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
           Key Features
         </Typography>
         <List>
-          {campaign.campaignDetails?.keyFeatures?.length > 0 ? (
-            campaign.campaignDetails.keyFeatures.map((feature, index) => (
+          {campaign.keyFeatures?.length > 0 ? (
+            campaign.keyFeatures.map((feature, index) => (
               <ListItem key={index}>
                 <ListItemIcon>
                   <CheckCircle color={theme.palette.success.main} size={20} />
@@ -224,8 +215,8 @@ const CampaignDetails: React.FC = () => {
           Pain Points
         </Typography>
         <List>
-          {campaign.campaignDetails?.painPoints?.length > 0 ? (
-            campaign.campaignDetails.painPoints.map((point, index) => (
+          {campaign.painPoints?.length > 0 ? (
+            campaign.painPoints.map((point, index) => (
               <ListItem key={index}>
                 <ListItemIcon>
                   <Flag color={theme.palette.error.main} size={20} />
@@ -244,8 +235,8 @@ const CampaignDetails: React.FC = () => {
           Proof Points
         </Typography>
         <List>
-          {campaign.campaignDetails?.proofPoints?.length > 0 ? (
-            campaign.campaignDetails.proofPoints.map((proof, index) => (
+          {campaign.proofPoints?.length > 0 ? (
+            campaign.proofPoints.map((proof, index) => (
               <ListItem key={index}>
                 <ListItemIcon>
                   <Rocket color={theme.palette.info.main} size={20} />
@@ -288,16 +279,14 @@ const CampaignDetails: React.FC = () => {
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6}>
               <Typography variant='subtitle1'>Days:</Typography>
-              {campaign.campaignSettings?.dayOfWeek?.map((day, index) => (
+              {campaign.dayOfWeek?.map((day, index) => (
                 <Chip key={index} label={dayMapping[day] || day} sx={{ m: 0.5 }} color='primary' variant='outlined' />
               )) || <Chip label='No days set' sx={{ m: 0.5 }} color='primary' variant='outlined' />}
             </Grid>
             <Grid item xs={12} sm={6}>
               <Typography variant='subtitle1'>Time Ranges:</Typography>
               <Chip
-                label={`${campaign.campaignSettings?.allowSendingFrom || 'N/A'} - ${
-                  campaign.campaignSettings?.allowSendingTo || 'N/A'
-                }`}
+                label={`${campaign.allowSendingFrom || 'N/A'} - ${campaign.allowSendingTo || 'N/A'}`}
                 sx={{ m: 0.5 }}
                 color='secondary'
                 variant='outlined'
@@ -309,8 +298,8 @@ const CampaignDetails: React.FC = () => {
             Follow-up Schedule
           </Typography>
           <List>
-            {campaign.campaignSettings?.followups?.length > 0 ? (
-              campaign.campaignSettings.followups.map((followup, index) => (
+            {campaign.followups?.length > 0 ? (
+              campaign.followups.map((followup, index) => (
                 <ListItem key={index}>
                   <ListItemIcon>
                     <Flag color={theme.palette.warning.main} size={20} />
@@ -343,14 +332,14 @@ const CampaignDetails: React.FC = () => {
         <Typography variant='h4' color='primary' gutterBottom>
           Email Approach
         </Typography>
-        <Chip label={campaign.campaignDetails?.approach || 'N/A'} color='primary' sx={{ mb: 2 }} />
+        <Chip label={campaign.approach || 'N/A'} color='primary' sx={{ mb: 2 }} />
 
         <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
           Purpose
         </Typography>
         <Card variant='outlined' sx={{ bgcolor: theme.palette.grey[50], p: 2 }}>
           <Typography variant='body2' sx={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
-            {campaign.campaignDetails?.purpose || 'No purpose defined'}
+            {campaign.purpose || 'No purpose defined'}
           </Typography>
         </Card>
       </CardContent>

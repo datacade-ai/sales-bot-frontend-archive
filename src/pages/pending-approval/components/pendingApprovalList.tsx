@@ -30,7 +30,9 @@ import {
   RadioGroup,
   FormControlLabel,
   FormControl,
-  FormLabel
+  FormLabel,
+  Alert,
+  Snackbar
 } from '@mui/material'
 import { Trash2, CalendarClock, SendHorizonal, Building2, MapPin, X } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
@@ -44,7 +46,7 @@ import { useTheme } from '@mui/material/styles'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 
-import NavTabs from './navTabs' // Adjust the import path as necessary
+import NavTabs from './navTabs' 
 
 // Dynamically import html-to-draftjs to avoid SSR issues
 const htmlToDraft = typeof window === 'object' && require('html-to-draftjs').default
@@ -106,6 +108,10 @@ const PendingApprovalList: React.FC = () => {
   // New state to check if the component is mounted on the client side
   const [isClient, setIsClient] = useState(false)
 
+  const [alertOpen, setAlertOpen] = useState(false)
+  const [alertMessage, setAlertMessage] = useState('')
+  const [alertSeverity, setAlertSeverity] = useState<'error' | 'success'>('error')
+
   useEffect(() => {
     // This will run only after the component has mounted on the client side
     setIsClient(true)
@@ -114,7 +120,13 @@ const PendingApprovalList: React.FC = () => {
   useEffect(() => {
     if (isClient) {
       const fetchData = async () => {
-        await fetchPendingEmails(currentPage, 10)
+        try {
+          await fetchPendingEmails(currentPage, 10)
+        } catch (err) {
+          setAlertMessage('Failed to fetch pending emails')
+          setAlertSeverity('error')
+          setAlertOpen(true)
+        }
       }
       fetchData()
     }
@@ -239,14 +251,38 @@ const PendingApprovalList: React.FC = () => {
               body: convertDraftToHtml(data.body)
             }))
 
-          await sendEmailNow(email.lead.email, htmlBody, subject, emailIdToSend, isEdited, updatedFollowups)
-          console.log(`Email with ID ${emailIdToSend} sent successfully`)
+          const result = await sendEmailNow(
+            email.lead.email,
+            htmlBody,
+            subject,
+            emailIdToSend,
+            isEdited,
+            updatedFollowups
+          )
+          if (result.success) {
+            console.log(`Email with ID ${emailIdToSend} sent successfully`)
+            setAlertMessage('Email sent successfully')
+            setAlertSeverity('success')
+          } else {
+            console.error(`Failed to send email with ID ${emailIdToSend}:`, result.error)
+            setAlertMessage(result.error || 'Failed to send email')
+            setAlertSeverity('error')
+          }
+          setAlertOpen(true)
           await fetchPendingEmails(currentPage, 10)
         } else {
           console.error(`Email with ID ${emailIdToSend} not found`)
+          setAlertMessage(`Email with ID ${emailIdToSend} not found`)
+          setAlertSeverity('error')
+          setAlertOpen(true)
         }
       } catch (err) {
         console.error(`Failed to send email with ID ${emailIdToSend}:`, err)
+        // Extract the error message from the caught error
+        const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred while sending the email'
+        setAlertMessage(errorMessage)
+        setAlertSeverity('error')
+        setAlertOpen(true)
       } finally {
         setDialogOpen(false)
         setEmailIdToSend(null)
@@ -317,8 +353,12 @@ const PendingApprovalList: React.FC = () => {
     setCurrentPage(value)
   }
 
-  if (loading) return <Typography>Loading...</Typography>
-  if (error) return <Typography>Error: {error}</Typography>
+  const handleCloseAlert = (event?: React.SyntheticEvent | Event, reason?: string) => {
+    if (reason === 'clickaway') {
+      return
+    }
+    setAlertOpen(false)
+  }
 
   return (
     <Box
@@ -326,7 +366,6 @@ const PendingApprovalList: React.FC = () => {
       style={{
         backgroundColor:
           theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.background.paper,
-
         borderRadius: '10px'
       }}
     >
@@ -354,20 +393,11 @@ const PendingApprovalList: React.FC = () => {
                           style={{
                             fontSize: '12px',
                             backgroundColor: theme.palette.mode === 'dark' ? '#eae7ed' : '#eae7ed',
-                            // backgroundColor: theme.palette.mode === 'dark' ? 'red' : '#eae7ed',
                             color: theme.palette.mode === 'dark' ? theme.palette.customColors.highlight : '#515966',
                             marginLeft: '10px'
                           }}
                         />
                       </Typography>
-                      {/* <IconButton      //uncomment here to add the component for discard
-                        onClick={() => handleOpenDiscardDialog(email.id)}
-                        color='error'
-                        size='small'
-                        aria-label='discard'
-                      >
-                        <Trash2 size={20} />
-                      </IconButton> */}
                     </Box>
                     <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef' }} />
                     {/* Use NavTabs component */}
@@ -389,7 +419,6 @@ const PendingApprovalList: React.FC = () => {
                           theme.palette.mode === 'dark'
                             ? theme.palette.customColors.darkPaperBg
                             : theme.palette.background.paper,
-                        // 'red',
                         zIndex: 1
                       }}
                     >
@@ -619,6 +648,12 @@ const PendingApprovalList: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar open={alertOpen} autoHideDuration={6000} onClose={handleCloseAlert}>
+        <Alert onClose={handleCloseAlert} severity={alertSeverity} sx={{ width: '100%' }}>
+          {alertMessage}
+        </Alert>
+      </Snackbar>
     </Box>
   )
 }

@@ -26,7 +26,6 @@ const CampaignGrid: React.FC = () => {
   }, [campaigns])
 
   return (
-    // <Card style={{ minHeight: 'fit-content', padding: '20px', position: 'relative' }}>
     <Card style={{ minHeight: '100vh', padding: '20px', position: 'relative' }}>
       <Container>
         <Grid container spacing={2}>
