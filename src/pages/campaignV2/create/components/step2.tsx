@@ -10,7 +10,8 @@ import {
   FormControl,
   Typography,
   Chip,
-  useTheme
+  useTheme,
+  Divider
 } from '@mui/material'
 import { FaPlus as AddIcon, FaTrash as DeleteIcon } from 'react-icons/fa'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -18,11 +19,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 // Define the types for the data structures used in the component
 interface Feature {
   feature: string
-  personas: string[]
-}
-
-interface PainPoint {
-  point: string
+  painPoint: string
   personas: string[]
 }
 
@@ -39,7 +36,6 @@ interface Persona {
 
 interface CampaignDetails {
   keyFeatures: Feature[]
-  painPoints: PainPoint[]
   proofPoints: ProofPoint[]
   personas: Persona[]
   productServiceName: string
@@ -58,13 +54,16 @@ interface Step2Props {
 const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
   const theme = useTheme()
 
+  // Combine keyFeatures and painPoints into a single state
+  const [featurePainPointPairs, setFeaturePainPointPairs] = useState<Feature[]>(
+    campaignData.campaignDetails.keyFeatures.map((feature, index) => ({
+      feature: feature.feature,
+      painPoint: feature.painPoint,
+      personas: feature.personas
+    })) || [{ feature: '', painPoint: '', personas: [] }]
+  )
+
   // State hooks for managing form fields
-  const [keyFeatures, setKeyFeatures] = useState<Feature[]>(
-    campaignData.campaignDetails.keyFeatures || [{ feature: '', personas: [] }]
-  )
-  const [painPoints, setPainPoints] = useState<PainPoint[]>(
-    campaignData.campaignDetails.painPoints || [{ point: '', personas: [] }]
-  )
   const [proofPoints, setProofPoints] = useState<ProofPoint[]>(
     campaignData.campaignDetails.proofPoints || [{ proof: '', personas: [] }]
   )
@@ -77,12 +76,11 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
     onUpdate({
       campaignDetails: {
         ...campaignData.campaignDetails,
-        keyFeatures: keyFeatures.map(item => ({ feature: item.feature, personas: item.personas })),
-        painPoints: painPoints.map(item => ({ point: item.point, personas: item.personas })),
-        proofPoints: proofPoints.map(item => ({ proof: item.proof, personas: item.personas }))
+        keyFeatures: featurePainPointPairs,
+        proofPoints: proofPoints
       }
     })
-  }, [keyFeatures, painPoints, proofPoints])
+  }, [featurePainPointPairs, proofPoints])
 
   // Handler to add a new field
   const handleAddField = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, state: T[]) => {
@@ -116,15 +114,15 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
     optionToDelete: string
   ) => {
     if (section === 'keyFeatures') {
-      const updatedState = [...keyFeatures]
+      const updatedState = [...featurePainPointPairs]
       const updatedPersonas = updatedState[index].personas.filter(option => option !== optionToDelete)
       updatedState[index].personas = updatedPersonas
-      setKeyFeatures(updatedState)
+      setFeaturePainPointPairs(updatedState)
     } else if (section === 'painPoints') {
-      const updatedState = [...painPoints]
+      const updatedState = [...featurePainPointPairs]
       const updatedPersonas = updatedState[index].personas.filter(option => option !== optionToDelete)
       updatedState[index].personas = updatedPersonas
-      setPainPoints(updatedState)
+      setFeaturePainPointPairs(updatedState)
     } else if (section === 'proofPoints') {
       const updatedState = [...proofPoints]
       const updatedPersonas = updatedState[index].personas.filter(option => option !== optionToDelete)
@@ -149,10 +147,27 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
     fontSize: '1.2rem'
   }
 
+  // Update handlers for the combined feature-pain point pairs
+  const handleAddFeaturePainPointPair = () => {
+    setFeaturePainPointPairs([...featurePainPointPairs, { feature: '', painPoint: '', personas: [] }])
+  }
+
+  const handleRemoveFeaturePainPointPair = (index: number) => {
+    const newPairs = [...featurePainPointPairs]
+    newPairs.splice(index, 1)
+    setFeaturePainPointPairs(newPairs)
+  }
+
+  const handleFeaturePainPointChange = (index: number, field: 'feature' | 'painPoint', value: string) => {
+    const newPairs = [...featurePainPointPairs]
+    newPairs[index] = { ...newPairs[index], [field]: value }
+    setFeaturePainPointPairs(newPairs)
+  }
+
   return (
-    <Grid container spacing={3}>
+    <Grid container spacing={3} width={'80%'} mx={'auto'}>
       {/* Product Details Section */}
-      <Grid item xs={12}>
+      <Grid item xs={12} textAlign={'left'} mt={10}>
         <Typography style={sectionTitleStyle}>Product Details</Typography>
         <Grid container spacing={2}>
           <Grid item xs={12}>
@@ -184,11 +199,13 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
         </Grid>
       </Grid>
 
-      {/* Key Features Section */}
+      {/* Combined Key Features and Pain Points Section */}
       <Grid item xs={12}>
-        <Typography style={sectionTitleStyle}>Key Features</Typography>
+        <Typography textAlign={'left'} mt={5} style={sectionTitleStyle}>
+          Key Features and Pain Points
+        </Typography>
         <AnimatePresence>
-          {keyFeatures.map((item, index) => (
+          {featurePainPointPairs.map((item, index) => (
             <motion.div
               key={index}
               initial={{ opacity: 0, height: 0 }}
@@ -197,24 +214,32 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
               style={{ overflow: 'visible' }}
             >
               <Grid container spacing={2} alignItems='center' sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={6} md={6}>
+                <Grid item xs={12} sm={4}>
                   <TextField
                     fullWidth
                     label={`Key Feature ${index + 1}`}
                     variant='outlined'
                     value={item.feature}
-                    onChange={e => handleFieldChange(setKeyFeatures, keyFeatures, index, 'feature', e.target.value)}
+                    onChange={e => handleFeaturePainPointChange(index, 'feature', e.target.value)}
                   />
                 </Grid>
-
-                <Grid item xs={10} sm={5}>
+                <Grid item xs={12} sm={4}>
+                  <TextField
+                    fullWidth
+                    label={`Pain Point ${index + 1}`}
+                    variant='outlined'
+                    value={item.painPoint}
+                    onChange={e => handleFeaturePainPointChange(index, 'painPoint', e.target.value)}
+                  />
+                </Grid>
+                <Grid item xs={10} sm={3}>
                   <FormControl fullWidth>
                     <InputLabel>Persona</InputLabel>
                     <Select
                       multiple
                       label='personas'
                       value={item.personas}
-                      onChange={e => handleFieldChange(setKeyFeatures, keyFeatures, index, 'personas', e.target.value)}
+                      onChange={e => handleFieldChange(setFeaturePainPointPairs, featurePainPointPairs, index, 'personas', e.target.value)}
                       renderValue={selected => (
                         <div style={{ display: 'flex', flexWrap: 'wrap' }}>
                           {(selected as string[]).map((option, idx) => (
@@ -244,18 +269,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     </Select>
                   </FormControl>
                 </Grid>
-
-                <Grid
-                  item
-                  xs={2}
-                  sm={1}
-                  md={1}
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'center'
-                  }}
-                >
-                  <IconButton onClick={() => handleRemoveField(setKeyFeatures, keyFeatures, index)} size='small'>
+                <Grid item xs={2} sm={1} sx={{ display: 'flex', justifyContent: 'center' }}>
+                  <IconButton onClick={() => handleRemoveFeaturePainPointPair(index)} size='small'>
                     <DeleteIcon style={iconStyle} />
                   </IconButton>
                 </Grid>
@@ -265,106 +280,21 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
         </AnimatePresence>
         <Button
           startIcon={<AddIcon style={iconStyle} />}
-          onClick={() => handleAddField(setKeyFeatures, keyFeatures)}
+          onClick={handleAddFeaturePainPointPair}
           variant='contained'
           sx={{ mt: 2 }}
         >
-          Add Key Feature
-        </Button>
-      </Grid>
-
-      {/* Pain Points Section */}
-      <Grid item xs={12}>
-        <Typography style={sectionTitleStyle}>Pain Points</Typography>
-        <AnimatePresence>
-          {painPoints.map((item, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              style={{ overflow: 'visible' }}
-            >
-              <Grid container spacing={2} alignItems='center' sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={6} md={6}>
-                  <TextField
-                    fullWidth
-                    label={`Pain Point ${index + 1}`}
-                    variant='outlined'
-                    value={item.point}
-                    onChange={e => handleFieldChange(setPainPoints, painPoints, index, 'point', e.target.value)}
-                  />
-                </Grid>
-
-                <Grid item xs={10} sm={5}>
-                  <FormControl fullWidth>
-                    <InputLabel>Persona</InputLabel>
-                    <Select
-                      multiple
-                      label='Persona'
-                      value={item.personas}
-                      onChange={e => handleFieldChange(setPainPoints, painPoints, index, 'personas', e.target.value)}
-                      renderValue={selected => (
-                        <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-                          {(selected as string[]).map((option, idx) => (
-                            <Chip
-                              key={generateChipId('painpoint', option, idx)}
-                              variant='outlined'
-                              label={option}
-                              onDelete={() => handleDelete('painPoints', index, option)}
-                              sx={{
-                                margin: 0,
-                                borderColor: theme.palette.primary.main,
-                                color: theme.palette.primary.main,
-                                '& .MuiChip-deleteIcon': {
-                                  color: theme.palette.primary.main
-                                }
-                              }}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    >
-                      {personaOptions.map((option, i) => (
-                        <MenuItem key={i} value={option}>
-                          {option}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
-
-                <Grid
-                  item
-                  xs={2}
-                  sm={1}
-                  md={1}
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'center'
-                  }}
-                >
-                  <IconButton onClick={() => handleRemoveField(setPainPoints, painPoints, index)} size='small'>
-                    <DeleteIcon style={iconStyle} />
-                  </IconButton>
-                </Grid>
-              </Grid>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        <Button
-          startIcon={<AddIcon style={iconStyle} />}
-          onClick={() => handleAddField(setPainPoints, painPoints)}
-          variant='contained'
-          sx={{ mt: 2 }}
-        >
-          Add Pain Point
+          Add Feature-Pain Point Pair
         </Button>
       </Grid>
 
       {/* Proof Points Section */}
+      <Divider variant='middle' />
       <Grid item xs={12}>
-        <Typography style={sectionTitleStyle}>Proof Points</Typography>
+        <Typography mt={5} px={2} borderRadius={2} style={sectionTitleStyle}>
+          {/* <Typography mt={10} px={2} borderRadius={2} bgcolor={theme.palette.grey[100]} style={sectionTitleStyle}> */}
+          Proof Points
+        </Typography>
         <AnimatePresence>
           {proofPoints.map((item, index) => (
             <motion.div
@@ -375,7 +305,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
               style={{ overflow: 'visible' }}
             >
               <Grid container spacing={2} alignItems='center' sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={6} md={6}>
+                <Grid item xs={12} sm={8} md={8}>
                   <TextField
                     fullWidth
                     label={`Proof Point ${index + 1}`}
@@ -385,7 +315,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                   />
                 </Grid>
 
-                <Grid item xs={10} sm={5}>
+                <Grid item xs={10} sm={3}>
                   <FormControl fullWidth>
                     <InputLabel>Persona</InputLabel>
                     <Select

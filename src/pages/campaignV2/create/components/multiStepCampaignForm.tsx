@@ -9,45 +9,50 @@ import {
   StepLabel,
   Stepper,
   Typography,
-  useMediaQuery
+  useMediaQuery,
+  CircularProgress // Add this import
 } from '@mui/material'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Step1 from './step1'
 import Step2 from './step2'
 import Step3 from './step3'
 import Step4 from './step4'
-import { createCampaign } from 'src/services/campaignV2/campaignV2.service'
+import { createCampaign, generateEmail, GenerateEmailPayload, GenerateEmailResponse } from 'src/services/campaignV2/campaignV2.service'
 import { useTheme } from '@mui/material/styles'
 import { useRouter } from 'next/router'
-import { CreateCampaignPayload } from 'src/services/campaignV2/campaignV2.service'
-import { CampaignSettings } from 'src/services/campaignV2/campaignV2.service'
+import { CreateCampaignPayload, CampaignSettings } from 'src/services/campaignV2/campaignV2.service'
 
 const steps = ['Campaign Details', 'Set Offer', 'Settings', 'Review & Submit']
 
+interface Feature {
+  feature: string
+  painPoint: string
+  personas: string[]
+}
+
 const CreateCampaignForm: React.FC = () => {
-  const theme = useTheme() // Get the global theme
+  const theme = useTheme()
   const [activeStep, setActiveStep] = useState(0)
   const [campaignData, setCampaignData] = useState({
-    campaign: { name: '' }, // Initialize with an empty name
+    campaign: { name: '' },
     campaignDetails: {
       personas: [],
       productServiceDescription: '',
-      purpose: '', // Add purpose field
+      purpose: '',
       productServiceName: '',
-      productService: 'product', // Initialize with 'product'
+      productService: 'product' as 'product' | 'service',
       approach: 'direct',
-      targetCompanyProductService: 'product',
+      targetCompanyProductService: 'product' as 'product' | 'service',
       pricePerYearUSD: 1,
       jobTitles: [],
-      painPoints: [{ point: '', personas: [] }], // Initialize with one pain point
-      keyFeatures: [{ feature: '', personas: [] }], // Initialize with one key feature
-      proofPoints: [{ proof: '', personas: [] }] // Initialize with one proof point
+      keyFeatures: [] as Feature[],
+      proofPoints: [{ proof: '', personas: [] }]
     },
     campaignSettings: {
-      _allowSendingFrom: '',
-      _allowSendingTo: '',
+      allowSendingFrom: '',
+      allowSendingTo: '',
       followups: [],
-      dayOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], // Initialize with default days
+      dayOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
       emailSendTime: '',
       timezone: ''
     },
@@ -84,44 +89,30 @@ const CreateCampaignForm: React.FC = () => {
   }
 
   const transformToRequiredPayload = (data: any): CreateCampaignPayload => {
-    const personas = data.campaignDetails.personas.map((persona: any, index: number) => ({
+    const personas = data.campaignDetails.personas.map((persona: any) => ({
       name: persona.title,
-      jobTitles: persona.jobFunction, // Changed from jobFunction to jobTitles
-      function: [], // Keep this empty or remove if not needed
+      jobTitles: persona.jobFunction,
       seniority: persona.seniority,
-      painPointsMapping: data.campaignDetails.painPoints
-        .map((painPoint: any, i: number) => (painPoint.personas.includes(persona.title) ? i : -1))
-        .filter((i: number) => i !== -1),
-      keyFeaturesMapping: data.campaignDetails.keyFeatures
-        .map((keyFeature: any, i: number) => (keyFeature.personas.includes(persona.title) ? i : -1))
-        .filter((i: number) => i !== -1),
-      proofPointsMapping: data.campaignDetails.proofPoints
-        .map((proofPoint: any, i: number) => (proofPoint.personas.includes(persona.title) ? i : -1))
-        .filter((i: number) => i !== -1)
+      painPoints: data.campaignDetails.keyFeatures
+        .filter((feature: Feature) => feature.personas.includes(persona.title))
+        .map((feature: Feature) => feature.painPoint),
+      keyFeatures: data.campaignDetails.keyFeatures
+        .filter((feature: Feature) => feature.personas.includes(persona.title))
+        .map((feature: Feature) => feature.feature)
     }))
-
-    const timeRangeMap: { [key: string]: { from: string; to: string } } = {
-      '8am-11am': { from: '08:00:00', to: '11:00:00' },
-      '11am-2pm': { from: '11:00:00', to: '14:00:00' },
-      '2pm-5pm': { from: '14:00:00', to: '17:00:00' },
-      '5pm-8pm': { from: '17:00:00', to: '20:00:00' },
-      '8pm-11pm': { from: '20:00:00', to: '23:00:00' }
-    }
-
-    const timeRange = timeRangeMap[data.campaignSettings.timeRange] || { from: '', to: '' }
 
     const campaignDetails = {
       personas: personas,
       productServiceDescription: data.campaignDetails.productServiceDescription,
-      purpose: data.campaignDetails.purpose, // Include purpose in the payload
+      purpose: data.campaignDetails.purpose,
       productServiceName: data.campaignDetails.productServiceName,
       productService: data.campaignDetails.productService,
       approach: data.campaignDetails.approach,
       targetCompanyProductService: data.campaignDetails.targetCompanyProductService,
       pricePerYearUSD: data.campaignDetails.pricePerYearUSD,
-      jobTitles: [],
-      painPoints: data.campaignDetails.painPoints.map((p: any) => p.point),
-      keyFeatures: data.campaignDetails.keyFeatures.map((kf: any) => kf.feature),
+      jobTitles: data.campaignDetails.jobTitles,
+      painPoints: data.campaignDetails.keyFeatures.map((feature: Feature) => feature.painPoint),
+      keyFeatures: data.campaignDetails.keyFeatures.map((feature: Feature) => feature.feature),
       proofPoints: data.campaignDetails.proofPoints.map((pp: any) => pp.proof)
     }
 
@@ -134,74 +125,71 @@ const CreateCampaignForm: React.FC = () => {
       })),
       dayOfWeek: data.campaignSettings.dayOfWeek.map((day: string) => {
         const dayMap: { [key: string]: number } = {
-          monday: 1,
-          tuesday: 2,
-          wednesday: 3,
-          thursday: 4,
-          friday: 5,
-          saturday: 6,
-          sunday: 7
+          monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6, sunday: 7
         }
         return dayMap[day]
-      }),
-      emailSendTime: data.campaignSettings.emailSendTime || '',
-      timezone: data.campaignSettings.timezone || ''
+      })
     }
 
     const searchParameters = {
       keywords: data.searchParameters.keywords,
       locations: data.searchParameters.locations,
       leadPerCompany: data.searchParameters.leadPerCompany,
-      numEmployeesRange: {
-        minimum: 0,
-        maximum: 0
-      },
-      revenueRange: {
-        minimum: 0,
-        maximum: 0
-      }
-    }
-
-    // Handle employee range
-    if (data.searchParameters.employeeRange && data.searchParameters.employeeRange.length === 2) {
-      const [min, max] = data.searchParameters.employeeRange
-      searchParameters.numEmployeesRange.minimum = parseInt(min.replace(/\D/g, ''), 10)
-      searchParameters.numEmployeesRange.maximum = max.includes('+') ? Infinity : parseInt(max.replace(/\D/g, ''), 10)
-    }
-
-    // Handle revenue range
-    if (data.searchParameters.revenueRange && data.searchParameters.revenueRange.length === 2) {
-      const [min, max] = data.searchParameters.revenueRange
-      searchParameters.revenueRange.minimum = parseInt(min.replace(/\D/g, ''), 10) * 1000000 // Convert to full amount
-      searchParameters.revenueRange.maximum = max.includes('+')
-        ? Infinity
-        : parseInt(max.replace(/\D/g, ''), 10) * 1000000
+      numEmployeesRange: data.searchParameters.numEmployeesRange
     }
 
     return {
       campaign: data.campaign,
-      campaignDetails: {
-        ...campaignDetails,
-        purpose: data.campaignDetails.purpose // Include purpose from Step3
-      },
+      campaignDetails: campaignDetails,
       campaignSettings: campaignSettings,
       searchParameters: searchParameters
     }
   }
 
   const router = useRouter()
+  const [currentBot, setCurrentBot] = useState('')
+  const [currentPrompt, setCurrentPrompt] = useState('')
+  const [isLoading, setIsLoading] = useState(false) // Add this state
+
   const handleSubmit = async () => {
+    setIsLoading(true)
     try {
       const transformedPayload = transformToRequiredPayload(campaignData)
       const response = await createCampaign(transformedPayload)
       if (response.success) {
         console.log('Campaign created successfully')
+        const campaignId = response.data.campaignId
+
+        // Generate email with the new campaign ID
+        const emailPayload: GenerateEmailPayload = {
+          name: currentBot,
+          saveCheckpoint: true,
+          campaignId: campaignId,
+          instructions: [
+            { type: 'subject', order: 0, instruction: '' },
+            { type: 'email', order: 0, instruction: '' },
+            ...campaignData.campaignSettings.followups.map((_, index) => ({
+              type: 'followup' as const,
+              order: index + 1,
+              instruction: ''
+            }))
+          ]
+        }
+
+        const emailResponse: GenerateEmailResponse = await generateEmail(emailPayload)
+        if (emailResponse.success) {
+          console.log('Email generated successfully:', emailResponse.data)
+          // Handle the email response as needed
+        } else {
+          console.error('Failed to generate email')
+        }
       } else {
         console.error('Failed to create campaign')
       }
     } catch (error) {
-      console.error('Error creating campaign:', error)
+      console.error('Error creating campaign or generating email:', error)
     } finally {
+      setIsLoading(false)
       router.push('/campaignV2')
     }
   }
@@ -239,7 +227,15 @@ const CreateCampaignForm: React.FC = () => {
             {activeStep === 0 && <Step1 campaignData={campaignData} onUpdate={handleDataUpdate} />}
             {activeStep === 1 && <Step2 campaignData={campaignData} onUpdate={handleDataUpdate} />}
             {activeStep === 2 && <Step3 campaignData={campaignData} onUpdate={handleDataUpdate} />}
-            {activeStep === 3 && <Step4 onSubmit={handleSubmit} campaignData={[]} />}
+            {activeStep === 3 && (
+              <Step4
+                onSubmit={handleSubmit}
+                campaignData={campaignData}
+                setCurrentBot={setCurrentBot}
+                setCurrentPrompt={setCurrentPrompt}
+                isLoading={isLoading} // Pass isLoading to Step4
+              />
+            )}
 
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 5 }}>
               <Button

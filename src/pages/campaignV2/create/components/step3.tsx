@@ -338,8 +338,8 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-      <Box sx={{ mb: 4 }}>
-        <SectionTitle>Campaign Purpose</SectionTitle>
+      <Box sx={{ mb: 5, width: '80%', mx: 'auto', mt: 10 }}>
+        <SectionTitle> Campaign Purpose</SectionTitle>
         <TextField
           fullWidth
           label='Campaign Purpose'
@@ -347,7 +347,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
           onChange={e => setPurpose(e.target.value)}
           multiline
           rows={4}
-          sx={{ mb: 4 }}
+          sx={{ mb: 10 }}
         />
 
         <SectionTitle>Scheduling</SectionTitle>
@@ -402,7 +402,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
           </Grid>
         </Grid>
 
-        <Box sx={{ mb: 0, position: 'relative' }}>
+        <Box sx={{ mb: 0, position: 'relative', mt: 10 }}>
           <SectionTitle>Follow-up Schedule</SectionTitle>
 
           <Box sx={{ position: 'relative', minHeight: '0px' }}>
@@ -450,7 +450,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                       }
                     }}
                   >
-                    <Typography variant='body1' sx={{ flexGrow: 1, zIndex: 1 }}>
+                    <Typography variant='body1' sx={{ flexGrow: 1, zIndex: 1, pl: 2, textAlign: 'left' }}>
                       Follow-up {index + 1}
                     </Typography>
                     <FormControl sx={{ minWidth: 120, mr: 2, zIndex: 1 }}>

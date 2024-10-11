@@ -36,8 +36,8 @@ export interface CampaignSettings {
   allowSendingTo: string
   followups: FollowUp[]
   dayOfWeek: number[]
-  emailSendTime: string
-  timezone: string
+  // emailSendTime: string
+  // timezone: string
 }
 
 interface NumEmployeesRange {
@@ -56,9 +56,36 @@ export interface CreateCampaignPayload {
   campaign: {
     name: string
   }
-  campaignDetails: CampaignDetails
+  campaignDetails: {
+    personas: {
+      name: string
+      jobTitles: string[]
+      seniority: string[]
+      painPoints: string[]
+      keyFeatures: string[]
+    }[]
+    productServiceDescription: string
+    purpose: string
+    productServiceName: string
+    productService: 'product' | 'service'
+    approach: string
+    targetCompanyProductService: 'product' | 'service'
+    pricePerYearUSD: number
+    jobTitles: string[]
+    painPoints: string[]
+    keyFeatures: string[]
+    proofPoints: string[]
+  }
   campaignSettings: CampaignSettings
-  searchParameters: SearchParameters
+  searchParameters: {
+    keywords: string[]
+    locations: string[]
+    leadPerCompany: number
+    numEmployeesRange: {
+      minimum: number
+      maximum: number
+    }
+  }
 }
 
 // Function to create a campaign
@@ -67,7 +94,7 @@ export const createCampaign = async (payload: CreateCampaignPayload): Promise<an
     const route = '/campaigns'
     const response = await postRequest(route, payload)
     console.log('Campaign created successfully:', response)
-    return response
+    return { success: true, data: response }
   } catch (error) {
     console.error('Error in createCampaign:', error)
     throw error
@@ -114,7 +141,6 @@ interface GetCampaignsV2Response {
   data: CampaignV2[]
 }
 
-// New function to get campaigns
 export const getCampaignsV2 = async (): Promise<GetCampaignsV2Response> => {
   try {
     const route = '/campaigns'
@@ -122,6 +148,68 @@ export const getCampaignsV2 = async (): Promise<GetCampaignsV2Response> => {
     return { success: true, data: response }
   } catch (error) {
     console.error('Error in getCampaignsV2:', error)
+    throw error
+  }
+}
+
+// New interface for AI Approach
+export interface AIApproach {
+  id: number;
+  name: string;
+  tone: string;
+  language: string;
+  formality: string;
+  wordChoice: string;
+}
+
+// New function to get AI approaches
+export const getAIApproaches = async (): Promise<AIApproach[]> => {
+  try {
+    const route = '/ai/approaches'
+    const response = await getRequest(route)
+    return response
+  } catch (error) {
+    console.error('Error in getAIApproaches:', error)
+    throw error
+  }
+}
+
+// Updated interface for the generate email payload
+export interface GenerateEmailInstruction {
+  type: string;
+  order: number;
+  instruction: string;
+}
+
+export interface GenerateEmailPayload {
+  name: string;
+  saveCheckpoint: boolean;
+  campaignId: number | null;
+  instructions: GenerateEmailInstruction[];
+}
+
+// Update or add this interface
+export interface GenerateEmailResponse {
+  success: boolean;
+  data: {
+    type: 'email' | 'subject' | 'followup';
+    order: number;
+    body: string;
+    subject?: string;
+  }[];
+}
+
+// Updated function to generate email
+export const generateEmail = async (payload: GenerateEmailPayload): Promise<GenerateEmailResponse> => {
+  try {
+    const route = '/ai/generate-email'
+    const response = await postRequest(route, payload)
+    return {
+      success: true,
+      data: response.content // Assuming the API returns the content directly
+    }
+  } catch (error) {
+    console.error('Error in generateEmail:', error)
     throw error
   }
 }

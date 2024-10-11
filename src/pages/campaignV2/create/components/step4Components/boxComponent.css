@@ -1,0 +1,15 @@
+@keyframes rotate-border {
+    0% {
+        background:
+            conic-gradient(from 0deg, #213, #112 5%, #112 60%, #213 95%) padding-box,
+            conic-gradient(from 0deg, transparent 25%, #08f, #f03 99%, transparent) border-box;
+
+    }
+
+    100% {
+        background:
+            conic-gradient(from 360deg, #213, #112 5%, #112 60%, #213 95%) padding-box,
+            conic-gradient(from 360deg, transparent 25%, #08f, #f03 99%, transparent) border-box;
+
+    }
+}
