@@ -67,7 +67,7 @@ interface CampaignContextType {
   campaignData: CreateCampaignPayload
   campaigns: CampaignV2[]
   updateCampaignData: (newData: Partial<CreateCampaignPayload>) => void
-  submitCampaign: () => Promise<void>
+  // submitCampaign: () => Promise<void>
   fetchCampaigns: () => Promise<void>
 }
 
@@ -107,7 +107,7 @@ const CampaignContext = createContext<CampaignContextType>({
   campaignData: defaultCampaignData,
   campaigns: [],
   updateCampaignData: () => {},
-  submitCampaign: async () => {},
+  // submitCampaign: async () => {},
   fetchCampaigns: async () => {}
 })
 
@@ -139,18 +139,18 @@ const CampaignProvider: React.FC<Props> = ({ children }) => {
     }))
   }
 
-  const submitCampaign = async () => {
-    try {
-      const response = await createCampaign(campaignData)
-      if (response.success) {
-        router.push('/campaigns') // Redirect on success
-      } else {
-        console.error('Failed to create campaign')
-      }
-    } catch (error) {
-      console.error('Error creating campaign:', error)
-    }
-  }
+  // const submitCampaign = async () => {
+  //   try {
+  //     const response = await createCampaign(campaignData)
+  //     if (response.success) {
+  //       router.push('/campaigns') // Redirect on success
+  //     } else {
+  //       console.error('Failed to create campaign')
+  //     }
+  //   } catch (error) {
+  //     console.error('Error creating campaign:', error)
+  //   }
+  // }
 
   const fetchCampaigns = useCallback(async () => {
     try {
@@ -167,7 +167,7 @@ const CampaignProvider: React.FC<Props> = ({ children }) => {
   }, [])
 
   return (
-    <CampaignContext.Provider value={{ campaignData, campaigns, updateCampaignData, submitCampaign, fetchCampaigns }}>
+    <CampaignContext.Provider value={{ campaignData, campaigns, updateCampaignData, fetchCampaigns }}>
       {children}
     </CampaignContext.Provider>
   )

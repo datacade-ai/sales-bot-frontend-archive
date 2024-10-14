@@ -21,7 +21,7 @@ import { createCampaign, generateEmail, GenerateEmailPayload, GenerateEmailRespo
 import { useTheme } from '@mui/material/styles'
 import { useRouter } from 'next/router'
 import { CreateCampaignPayload, CampaignSettings } from 'src/services/campaignV2/campaignV2.service'
-
+import { GenerateEmailInstruction } from 'src/services/campaignV2/campaignV2.service'
 const steps = ['Campaign Details', 'Set Offer', 'Settings', 'Review & Submit']
 
 interface Feature {
@@ -150,6 +150,7 @@ const CreateCampaignForm: React.FC = () => {
   const [currentBot, setCurrentBot] = useState('')
   const [currentPrompt, setCurrentPrompt] = useState('')
   const [isLoading, setIsLoading] = useState(false) // Add this state
+  const [currentInstructions, setCurrentInstructions] = useState<GenerateEmailInstruction[]>([])
 
   const handleSubmit = async () => {
     setIsLoading(true)
@@ -165,15 +166,7 @@ const CreateCampaignForm: React.FC = () => {
           name: currentBot,
           saveCheckpoint: true,
           campaignId: campaignId,
-          instructions: [
-            { type: 'subject', order: 0, instruction: '' },
-            { type: 'email', order: 0, instruction: '' },
-            ...campaignData.campaignSettings.followups.map((_, index) => ({
-              type: 'followup' as const,
-              order: index + 1,
-              instruction: ''
-            }))
-          ]
+          instructions: currentInstructions // Use the current instructions
         }
 
         const emailResponse: GenerateEmailResponse = await generateEmail(emailPayload)
@@ -233,7 +226,8 @@ const CreateCampaignForm: React.FC = () => {
                 campaignData={campaignData}
                 setCurrentBot={setCurrentBot}
                 setCurrentPrompt={setCurrentPrompt}
-                isLoading={isLoading} // Pass isLoading to Step4
+                isLoading={isLoading}
+                setCurrentInstructions={setCurrentInstructions}
               />
             )}
 
