@@ -1,31 +1,45 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useCallback } from 'react'
 import {
   DataGrid,
   GridColDef,
   GridToolbar,
-  GridPagination,
+  GridFilterModel,
   GridPaginationModel,
   GridRenderCellParams,
-  GridValueGetterParams
+  GridValueGetterParams,
+  GridRowParams,
+  GridFilterItem
 } from '@mui/x-data-grid'
 import { useRouter } from 'next/router'
-import { Avatar, Box, Typography } from '@mui/material'
+import { Avatar, Box, Typography, TextField, InputAdornment } from '@mui/material'
+import SearchIcon from '@mui/icons-material/Search'
 import { useLeads } from 'src/context/leads/LeadsContext'
 import { useTheme } from '@mui/material/styles'
 import { LeadListItem } from 'src/services/leads/leads.service'
+import { format, parseISO } from 'date-fns'
 
 const LeadGrid: React.FC = () => {
-  const router = useRouter() // Using Next.js router to navigate to lead details
-  const { leads, loading, totalRecords, fetchLeadsList } = useLeads() // Accessing leads data and loading state from LeadsContext
-  const theme = useTheme() // Using Material-UI's theme hook to detect current theme (dark/light)
+  const router = useRouter()
+  const { leads, loading, totalRecords, fetchLeadsList, recordsPerPage } = useLeads()
+  const theme = useTheme()
 
-  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
+  const [paginationModel, setPaginationModel] = useState({
     page: 0,
-    pageSize: 10
+    pageSize: recordsPerPage
   })
 
+  const [filterModel, setFilterModel] = useState<GridFilterModel>({
+    items: []
+  })
+
+  const [searchValue, setSearchValue] = useState('')
+
+  const fetchLeads = useCallback((page: number, pageSize: number, filters: string, search: string) => {
+    console.log('Fetching leads with search:', search, 'and filters:', filters)
+    fetchLeadsList(page, pageSize, filters, search)
+  }, [fetchLeadsList])
+
   useEffect(() => {
-    // Read pagination from URL when component mounts or URL changes
     const { page, limit } = router.query
     if (page && limit) {
       const newPage = parseInt(page as string)
@@ -34,23 +48,54 @@ const LeadGrid: React.FC = () => {
         page: newPage - 1,
         pageSize: newPageSize
       })
-      fetchLeadsList(newPage, newPageSize)
+      fetchLeads(newPage, newPageSize, convertFilterModelToQueryParams(filterModel), searchValue)
     } else {
-      fetchLeadsList(paginationModel.page + 1, paginationModel.pageSize)
+      fetchLeads(1, recordsPerPage, convertFilterModelToQueryParams(filterModel), searchValue)
     }
-  }, [router.isReady])
+  }, [recordsPerPage, filterModel, searchValue, router.query])
 
-  // No need for the useEffect that was mapping leads to rows, as we'll use the leads directly
+  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
+    setPaginationModel(newModel)
+    fetchLeads(newModel.page + 1, newModel.pageSize, convertFilterModelToQueryParams(filterModel), searchValue)
+    router.push(
+      {
+        pathname: router.pathname,
+        query: { ...router.query, page: newModel.page + 1, limit: newModel.pageSize }
+      },
+      undefined,
+      { shallow: true }
+    )
+  }
 
-  // Handler function to navigate to a lead's detail page when a row is clicked
-  const handleRowClick = (params: { id: any }) => {
+  const handleFilterModelChange = (newFilterModel: GridFilterModel) => {
+    setFilterModel(newFilterModel)
+    fetchLeads(paginationModel.page + 1, paginationModel.pageSize, convertFilterModelToQueryParams(newFilterModel), searchValue)
+  }
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchValue(event.target.value)
+    fetchLeads(1, paginationModel.pageSize, convertFilterModelToQueryParams(filterModel), event.target.value)
+  }
+
+  const handleRowClick = (params: GridRowParams) => {
     router.push({
       pathname: `/leads/leadDetails/${params.id}`,
       query: { page: paginationModel.page + 1, recordsPerPage: paginationModel.pageSize }
     })
   }
 
-  // Updated columns definition
+  const convertFilterModelToQueryParams = (filterModel: GridFilterModel): string => {
+    const queryParams: string[] = []
+
+    filterModel.items.forEach((item: GridFilterItem) => {
+      if (item.field && item.value) {
+        queryParams.push(`filter.${item.field}=${encodeURIComponent(item.value as string)}`)
+      }
+    })
+
+    return queryParams.join('&')
+  }
+
   const columns: GridColDef[] = [
     {
       field: 'name',
@@ -70,12 +115,13 @@ const LeadGrid: React.FC = () => {
     {
       field: 'companyName',
       headerName: 'Company',
-      flex: 1
+      flex: 1,
+      filterable: true,
     },
     {
       field: 'email',
       headerName: 'Email',
-      flex: 1
+      flex: 1,
     },
     {
       field: 'lastCommunication',
@@ -89,112 +135,64 @@ const LeadGrid: React.FC = () => {
       field: 'campaignName',
       headerName: 'Campaign',
       flex: 1,
+      filterable: true,
       renderCell: (params: GridRenderCellParams<LeadListItem>) => {
         return params.value || 'No Campaign'
       }
+    },
+    {
+      field: 'campaign.createdAt',
+      headerName: 'Campaign Created',
+      flex: 1,
+      filterable: true,
+      valueGetter: (params) => params.value ? format(parseISO(params.value), 'yyyy-MM-dd') : '',
+      renderCell: (params) => params.value ? format(parseISO(params.value), 'yyyy-MM-dd') : 'N/A',
     }
   ]
 
-  // Update the paginationModel when it changes
-  const handlePaginationModelChange = (newModel: GridPaginationModel) => {
-    setPaginationModel(newModel)
-    fetchLeadsList(newModel.page + 1, newModel.pageSize)
-
-    // Update URL with pagination parameters
-    router.push(
-      {
-        pathname: router.pathname,
-        query: { ...router.query, page: newModel.page + 1, limit: newModel.pageSize }
-      },
-      undefined,
-      { shallow: true }
-    )
-  }
-
   return (
-    <Box
-      sx={{
-        height: 700,
-        width: '100%',
-        padding: '20px',
-        backgroundColor:
-          theme.palette.mode === 'dark'
-            ? theme.palette.customColors.darkPaperBg
-            : theme.palette.customColors.lightPaperBg, // Adjust background color for dark mode
-        color: theme.palette.mode === 'dark' ? theme.palette.customColors.dark : theme.palette.customColors.light, // Adjust text color for dark mode
-        borderRadius: 2,
-        boxShadow: 'none',
-        display: 'flex',
-        flexDirection: 'column'
-      }}
-    >
-      {/* Title and description of the leads table */}
-      <Typography variant='h6' gutterBottom>
-        Leads
-      </Typography>
+    <Box sx={{ /* ... your existing styles ... */ }}>
+      <Typography variant='h6' gutterBottom>Leads</Typography>
       <Typography variant='body2' color='textSecondary' gutterBottom>
         Manage your leads efficiently
       </Typography>
 
-      {/* DataGrid for displaying the leads with pagination and toolbar */}
-      <Box sx={{ flexGrow: 1, marginBottom: '20px' }}>
+      <TextField
+        fullWidth
+        variant="outlined"
+        placeholder="Search leads..."
+        value={searchValue}
+        onChange={handleSearchChange}
+        sx={{ mb: 2 }}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon />
+            </InputAdornment>
+          ),
+        }}
+      />
+
+      <Box sx={{ height: 600, width: '100%' }}>
         <DataGrid
           rows={leads || []}
           columns={columns}
           loading={loading}
           paginationMode='server'
+          filterMode='server'
           rowCount={totalRecords}
           paginationModel={paginationModel}
           onPaginationModelChange={handlePaginationModelChange}
-          pageSizeOptions={[10, 50, 100, 200]}
+          filterModel={filterModel}
+          onFilterModelChange={handleFilterModelChange}
+          pageSizeOptions={[10, 25, 50, 100]}
           onRowClick={handleRowClick}
           getRowId={(row: LeadListItem) => row.leadId}
-          sx={{
-            // Styles for the DataGrid in both light and dark modes
-            '& .MuiDataGrid-columnHeaders': {
-              // backgroundColor: theme.palette.mode === 'dark' ? '#434464' : '#F6F3FB', // Dark mode header color
-              backgroundColor:
-                theme.palette.mode === 'dark'
-                  ? theme.palette.customColors.darkPaperBg
-                  : theme.palette.customColors.lightPaperBg, // Dark mode header color
-              color: theme.palette.mode === 'dark' ? theme.palette.customColors.dark : theme.palette.customColors.light,
-              fontWeight: 'bold'
-            },
-            '& .MuiDataGrid-cell': {
-              padding: '16px', // Padding for cells
-              color: theme.palette.mode === 'dark' ? theme.palette.customColors.dark : theme.palette.customColors.light // Adjust cell text color for dark mode
-            },
-            '& .MuiDataGrid-row:hover': {
-              backgroundColor:
-                theme.palette.mode === 'dark'
-                  ? theme.palette.customColors.darkPaperBg
-                  : theme.palette.customColors.lightPaperBg // Hover effect in dark mode
-            },
-            '& .MuiDataGrid-virtualScroller': {
-              overflowY: 'auto',
-              '&::-webkit-scrollbar': {
-                width: '8px'
-              },
-              '&::-webkit-scrollbar-thumb': {
-                backgroundColor: theme.palette.primary.main,
-                borderRadius: '4px'
-              },
-              '&::-webkit-scrollbar-thumb:hover': {
-                backgroundColor: theme.palette.primary.dark
-              }
-            }
-          }}
-          components={{
-            Pagination: GridPagination, // Using GridPagination for pagination
-            Toolbar: GridToolbar // Adding GridToolbar to the DataGrid
-          }}
-          componentsProps={{
+          slots={{ toolbar: GridToolbar }}
+          slotProps={{
             toolbar: {
-              sx: {
-                justifyContent: 'space-between',
-                padding: '8px 16px'
-              }
-            }
+              showQuickFilter: false, // Disable the built-in quick filter
+            },
           }}
         />
       </Box>

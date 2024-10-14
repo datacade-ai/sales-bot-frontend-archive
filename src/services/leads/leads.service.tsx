@@ -115,13 +115,42 @@ export interface LeadsListApiResponse {
   }
 }
 
-export const getLeadsList = async (page: number = 1, limit: number = 10): Promise<LeadsListApiResponse> => {
+export interface LeadFilters {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  companyName?: string;
+  campaignName?: string;
+}
+
+export const getLeadsList = async (
+  page: number = 1, 
+  limit: number = 10, 
+  filterParams: string = '',
+  search: string = ''
+): Promise<LeadsListApiResponse> => {
   try {
-    const response = await getRequest(`/leads?page=${page}&limit=${limit}`)
-    return response as LeadsListApiResponse
+    const queryParams = new URLSearchParams({
+      page: page.toString(),
+      limit: limit.toString(),
+    });
+
+    if (search) {
+      queryParams.append('search', search);
+    }
+
+    let url = `/leads?${queryParams.toString()}`;
+    
+    if (filterParams) {
+      url += `&${filterParams}`;
+    }
+
+    console.log('API call URL:', url)
+    const response = await getRequest(url);
+    return response as LeadsListApiResponse;
   } catch (error) {
-    console.error('Error getting leads list:', error)
-    throw error
+    console.error('Error getting leads list:', error);
+    throw error;
   }
 }
 

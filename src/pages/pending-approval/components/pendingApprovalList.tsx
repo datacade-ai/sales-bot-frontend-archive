@@ -263,9 +263,10 @@ const PendingApprovalList: React.FC = () => {
             console.log(`Email with ID ${emailIdToSend} sent successfully`)
             setAlertMessage('Email sent successfully')
             setAlertSeverity('success')
-          } else {
+          } else {debugger
             console.error(`Failed to send email with ID ${emailIdToSend}:`, result.error)
-            setAlertMessage(result.error || 'Failed to send email')
+            let parsedError = result.error ? JSON.parse(result.error) : 'failed to send email'
+            setAlertMessage(parsedError.message|| 'Failed to send email')
             setAlertSeverity('error')
           }
           setAlertOpen(true)
@@ -280,7 +281,8 @@ const PendingApprovalList: React.FC = () => {
         console.error(`Failed to send email with ID ${emailIdToSend}:`, err)
         // Extract the error message from the caught error
         const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred while sending the email'
-        setAlertMessage(errorMessage)
+        let parsedError = errorMessage ? JSON.parse(errorMessage) : 'failed to send email'
+        setAlertMessage(parsedError.message)
         setAlertSeverity('error')
         setAlertOpen(true)
       } finally {
