@@ -13,7 +13,7 @@ import {
 import { motion } from 'framer-motion'
 import { formatDistanceToNow } from 'date-fns'
 
-// Update the InboxThreadType interface to match the actual data structure
+// Update the InboxThreadType interface
 interface InboxThreadType {
   createdAt: string
   threadId: string
@@ -23,6 +23,7 @@ interface InboxThreadType {
   photoURL: string
   email: string
   lastInteractedAt: string | null
+  isRead: boolean // Added isRead property
 }
 
 type EmailListProps = {
@@ -34,6 +35,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
 
+  // Remove the sorting based on isRead
   const sortedThreads = [...threads].sort((a, b) => {
     const dateA = new Date(a.lastInteractedAt || a.createdAt)
     const dateB = new Date(b.lastInteractedAt || b.createdAt)
@@ -80,7 +82,11 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
               transition: 'background-color 0.2s',
               borderRadius: '8px',
               my: 1,
-              boxShadow: theme.shadows[1]
+              boxShadow: theme.shadows[1],
+              bgcolor: theme.palette.background.paper,
+              borderLeft: thread.isRead 
+                ? 'none'
+                : `4px solid ${theme.palette.primary.main}`, // Left border for unread
             }}
           >
             <ListItemAvatar>
@@ -99,10 +105,14 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
                     flexWrap: 'wrap'
                   }}
                 >
-                  <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight='medium' sx={{ mr: 2 }}>
+                  <Typography 
+                    variant={isMobile ? 'body1' : 'subtitle1'} 
+                    fontWeight={thread.isRead ? 'regular' : 'bold'}
+                    sx={{ mr: 2 }}
+                  >
                     {`${thread.firstName} ${thread.lastName}`}
                   </Typography>
-                  <Typography variant='caption' color='text.secondary'>
+                  <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
                     {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), { addSuffix: true })}
                   </Typography>
                 </Box>
@@ -111,11 +121,13 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
                 <Typography
                   variant='body2'
                   color='text.secondary'
+                  fontWeight={thread.isRead ? 'regular' : 'bold'}
                   sx={{
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
-                    maxWidth: isMobile ? '100%' : '70%'
+                    maxWidth: isMobile ? '100%' : '70%',
+                    // fontWeight: thread.isRead ? 'regular' : 'medium'
                   }}
                 >
                   {thread.subject}

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import parse, { HTMLReactParserOptions, Element } from 'html-react-parser'
 import DOMPurify from 'dompurify'
 import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider } from '@mui/material'
@@ -19,8 +19,20 @@ interface EmailDetailsProps {
 }
 
 const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
-  const { emailData, emailThreads } = useInbox()
+  const { emailData, emailThreads, markEmailAsRead } = useInbox()
   const theme = useTheme()
+
+  useEffect(() => {
+    const markAsRead = async () => {
+      try {
+        await markEmailAsRead(threadId)
+      } catch (error) {
+        console.error('Error marking email as read:', error)
+      }
+    }
+
+    markAsRead()
+  }, [threadId])
 
   const thread = emailThreads.find(t => t.threadId === threadId)
   const initialMessage = emailData[0]

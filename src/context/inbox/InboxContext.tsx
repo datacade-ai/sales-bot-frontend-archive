@@ -3,6 +3,7 @@ import {
   getEmailThreadsApi,
   getEmailsForThreadApi,
   sendMailApi,
+  markEmailAsReadApi,
   EmailMessage as ApiEmailMessage
 } from 'src/services/inbox/inbox.service'
 
@@ -14,6 +15,7 @@ interface InboxValuesType {
   fetchEmailThreads: () => Promise<void>
   fetchEmailsForThread: (threadId: string) => Promise<void>
   sendEmail: (params: { message: string; threadId: string }) => Promise<void>
+  markEmailAsRead: (threadId: string) => Promise<void>
 }
 
 interface InboxThreadType {
@@ -25,6 +27,7 @@ interface InboxThreadType {
   photoURL: string
   email: string
   lastInteractedAt: string | null
+  isRead: boolean
 }
 
 type EmailMessage = ApiEmailMessage
@@ -36,7 +39,8 @@ const defaultProvider: InboxValuesType = {
   setLoading: () => false,
   fetchEmailThreads: () => Promise.resolve(),
   fetchEmailsForThread: () => Promise.resolve(),
-  sendEmail: () => Promise.resolve()
+  sendEmail: () => Promise.resolve(),
+  markEmailAsRead: () => Promise.resolve()
 }
 
 const InboxContext = createContext<InboxValuesType>(defaultProvider)
@@ -64,7 +68,8 @@ const InboxProvider = ({ children }: Props) => {
           lastName: thread.generatedMessage?.lead?.lastName || '',
           photoURL: thread.generatedMessage?.lead?.photoURL || '',
           email: thread.generatedMessage?.lead?.email || '',
-          lastInteractedAt: thread.lastInteractedAt
+          lastInteractedAt: thread.lastInteractedAt,
+          isRead: thread.isRead
         }))
 
         // Sort threads based on lastInteractedAt and createdAt
@@ -145,6 +150,19 @@ const InboxProvider = ({ children }: Props) => {
     }
   }
 
+  const markEmailAsRead = async (threadId: string) => {
+    try {
+      await markEmailAsReadApi(threadId)
+      setEmailThreads(prevThreads =>
+        prevThreads.map(thread =>
+          thread.threadId === threadId ? { ...thread, isRead: true } : thread
+        )
+      )
+    } catch (error) {
+      console.error('Error marking email as read:', error)
+    }
+  }
+
   useEffect(() => {
     fetchEmailThreads()
   }, [])
@@ -156,7 +174,8 @@ const InboxProvider = ({ children }: Props) => {
     setLoading,
     fetchEmailThreads,
     fetchEmailsForThread,
-    sendEmail
+    sendEmail,
+    markEmailAsRead
   }
 
   return <InboxContext.Provider value={values}>{children}</InboxContext.Provider>

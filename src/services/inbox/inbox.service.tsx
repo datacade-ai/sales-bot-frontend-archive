@@ -5,6 +5,7 @@ interface EmailThread {
   createdAt: string
   threadId: string
   lastInteractedAt: string | null
+  isRead: boolean // Added isRead property
   generatedMessage: {
     subject: string
     lead: {
@@ -81,5 +82,20 @@ export interface EmailMessage {
     threadId: string
     sentTo: string
     lastInteractedAt: string
+  }
+}
+
+// New function to mark emails as read
+export const markEmailAsReadApi = async (threadId: string): Promise<void> => {
+  try {
+    if (!threadId) {
+      throw new Error('Invalid threadId: threadId is required')
+    }
+    const route = `/mail/mark-as-read?threadId=${threadId}`
+    const response = await postRequest(route, {})
+    console.log(`Thread ${threadId} marked as read successfully:`, response)
+  } catch (error) {
+    console.error('Error in markEmailAsReadApi:', error)
+    throw error
   }
 }

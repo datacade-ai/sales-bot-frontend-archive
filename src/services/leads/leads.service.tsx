@@ -85,6 +85,12 @@ export interface LeadResponse {
   employmentHistory: LeadEmploymentHistoryItem[]
   talkingPoints: TalkingPoint[]
   campaignId: number | null
+  communicationHistory: {
+    createdAt: string;
+    organizationLeadId: number;
+    channel: string;
+    isIncoming: boolean;
+  }[];
 }
 
 export interface LeadListItem {

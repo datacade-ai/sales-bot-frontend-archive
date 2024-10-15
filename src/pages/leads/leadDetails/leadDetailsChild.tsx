@@ -24,7 +24,7 @@ import TimelineContent from '@mui/lab/TimelineContent'
 import TimelineSeparator from '@mui/lab/TimelineSeparator'
 import TimelineConnector from '@mui/lab/TimelineConnector'
 import MuiTimeline, { TimelineProps } from '@mui/lab/Timeline'
-import { MdEmail, MdPhone, MdLanguage, MdCalendarToday } from 'react-icons/md'
+import { MdEmail, MdPhone, MdLanguage, MdCalendarToday, MdSend, MdMailOutline } from 'react-icons/md'
 import { FaLinkedin } from 'react-icons/fa'
 import { IoIosMail } from 'react-icons/io'
 import { useRouter } from 'next/router'
@@ -129,6 +129,14 @@ const LeadDetailsChild: React.FC = () => {
   const handleDiscardReasonChange = (reason: DiscardReason) => {
     setDiscardReason(reason)
   }
+
+  // Add this type definition
+  type CommunicationHistoryItem = {
+    createdAt: string;
+    organizationLeadId: number;
+    channel: string;
+    isIncoming: boolean;
+  };
 
   return (
     <Card sx={{ padding: '40px', backgroundColor: '#fff' }}>
@@ -313,30 +321,42 @@ const LeadDetailsChild: React.FC = () => {
 
         <Box sx={{ flex: 1 }}>
           <Typography variant='h6' sx={{ marginBottom: 2 }}>
-            Timeline
+            Communication Timeline
           </Typography>
 
           <Timeline>
-            {lead.employmentHistory?.map((job, index) => (
+            {lead.communicationHistory?.map((communication: CommunicationHistoryItem, index: number) => (
               <TimelineItem
                 key={index}
                 onMouseEnter={() => handleMouseEnter(index)}
                 onMouseLeave={() => handleMouseLeave(index)}
               >
                 <TimelineSeparator>
-                  <TimelineDot color='primary' onClick={() => handleExpandClick(index)}>
-                    <IoIosMail />
+                  <TimelineDot 
+                    color={communication.isIncoming ? 'secondary' : 'primary'} 
+                    onClick={() => handleExpandClick(index)}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <MdSend 
+                      style={{
+                        transform: communication.isIncoming ? 'rotate(180deg)' : 'none',
+                        fontSize: '0.8rem',
+                      }}
+                    />
                   </TimelineDot>
                   <TimelineConnector />
                 </TimelineSeparator>
                 <TimelineContent>
                   <Box sx={{ display: 'flex', flexDirection: 'column', marginBottom: 2 }}>
                     <Typography variant='subtitle2' sx={{ fontWeight: 600 }}>
-                      {job.title}
+                      {communication.isIncoming ? 'Incoming' : 'Outgoing'} {communication.channel}
                     </Typography>
                     <Typography variant='caption' color='textSecondary'>
-                      {new Date(job.start_date).toLocaleDateString()} -{' '}
-                      {job.end_date ? new Date(job.end_date).toLocaleDateString() : 'Present'}
+                      {new Date(communication.createdAt).toLocaleString()}
                     </Typography>
                   </Box>
                   <Box
@@ -346,7 +366,7 @@ const LeadDetailsChild: React.FC = () => {
                     sx={{ backgroundColor: '#F6F3FB', borderRadius: 2 }}
                   >
                     <Typography variant='body2'>
-                      Worked as {job.title} at {job.organization_name}.
+                      {communication.isIncoming ? 'Received' : 'Sent'} a message via {communication.channel}.
                     </Typography>
                   </Box>
                 </TimelineContent>
