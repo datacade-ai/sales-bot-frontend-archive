@@ -19,7 +19,8 @@ const gradientAnimation = keyframes`
 `
 
 const AnimatedCard = styled(Card)(({ theme }) => ({
-  background: 'linear-gradient(45deg,#301934, #825AC9, #301934)',
+  // background: 'linear-gradient(45deg,#301934, #825AC9, #301934)',
+  background: 'linear-gradient(45deg, #995AEB , #2BCDFC, #995AEB);',
   backgroundSize: '300% 300%',
   width: '100%',
   height: '180px',

@@ -68,7 +68,7 @@ function BoxComponent({
           px: 2,
           '&:hover .wave': {
             backgroundColor: theme.palette.customColors.highlight,
-            top: '5%'
+            top: '14%'
           },
           '&:hover .content': {
             color: 'white',
@@ -126,7 +126,7 @@ function BoxComponent({
           </Grid>
         </Grid>
       </Box>
-      
+
       <Modal
         open={open}
         onClose={handleClose}
@@ -157,10 +157,10 @@ function BoxComponent({
               />
             </Grid>
             <Grid item xs={12} sm={8}>
-              <Typography variant="h4" component="h2" gutterBottom>
+              <Typography variant='h4' component='h2' gutterBottom>
                 {data.name}
               </Typography>
-              <Typography variant="subtitle1" color="text.secondary" gutterBottom>
+              <Typography variant='subtitle1' color='text.secondary' gutterBottom>
                 {data.description}
               </Typography>
             </Grid>
@@ -168,16 +168,16 @@ function BoxComponent({
           <Divider sx={{ my: 3 }} />
           <List>
             <ListItem>
-              <ListItemText primary="Tone" secondary={data.tone} />
+              <ListItemText primary='Tone' secondary={data.tone} />
             </ListItem>
             <ListItem>
-              <ListItemText primary="Language" secondary={data.language} />
+              <ListItemText primary='Language' secondary={data.language} />
             </ListItem>
             <ListItem>
-              <ListItemText primary="Formality" secondary={data.formality} />
+              <ListItemText primary='Formality' secondary={data.formality} />
             </ListItem>
             <ListItem>
-              <ListItemText primary="Word Choice" secondary={data.wordChoice} />
+              <ListItemText primary='Word Choice' secondary={data.wordChoice} />
             </ListItem>
           </List>
         </Box>

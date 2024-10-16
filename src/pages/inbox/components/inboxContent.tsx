@@ -30,7 +30,7 @@ const InboxContent: React.FC = () => {
         display: 'flex',
         height: '100%',
         overflow: 'hidden',
-        bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'white'
+        bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white
       }}
     >
       <Box
@@ -39,7 +39,7 @@ const InboxContent: React.FC = () => {
           borderRight: '1px solid #e0e0e0',
           display: 'flex',
           flexDirection: 'column',
-          bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.main : 'white'
+          bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.main : theme.palette.primary.white
         }}
       >
         <CardHeader
@@ -56,10 +56,19 @@ const InboxContent: React.FC = () => {
           variant='fullWidth'
           sx={{
             borderBottom: '1px solid #e0e0e0',
-            backgroundColor: theme.palette.mode === 'dark' ? theme.palette.customColors.main : '#f9f9f9'
+            backgroundColor:
+              theme.palette.mode === 'dark' ? theme.palette.customColors.main : theme.palette.primary.white
           }}
         >
-          <Tab icon={<AtSign size={16} />} iconPosition='start' label='Emails' sx={{ textTransform: 'none' }} />
+          <Tab
+            icon={<AtSign size={16} />}
+            iconPosition='start'
+            label='Emails'
+            sx={{
+              textTransform: 'none',
+              bgcolor: theme.palette.primary.white
+            }}
+          />
           <Tab icon={<Linkedin size={16} />} iconPosition='start' label='LinkedIn' sx={{ textTransform: 'none' }} />
         </Tabs>
         <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
@@ -71,14 +80,15 @@ const InboxContent: React.FC = () => {
           )}
         </Box>
       </Box>
-
       <Box
         sx={{
           flexGrow: 1,
           p: { xs: 2, md: 3 },
           // marginBottom: '10px',
           overflowY: 'auto',
-          bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'white'
+          // bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white
+          bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white
+          // bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'red'
         }}
       >
         {selectedThreadId ? (

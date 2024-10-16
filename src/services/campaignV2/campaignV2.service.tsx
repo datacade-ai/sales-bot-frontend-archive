@@ -154,12 +154,12 @@ export const getCampaignsV2 = async (): Promise<GetCampaignsV2Response> => {
 
 // New interface for AI Approach
 export interface AIApproach {
-  id: number;
-  name: string;
-  tone: string;
-  language: string;
-  formality: string;
-  wordChoice: string;
+  id: number
+  name: string
+  tone: string
+  language: string
+  formality: string
+  wordChoice: string
 }
 
 // New function to get AI approaches
@@ -176,27 +176,32 @@ export const getAIApproaches = async (): Promise<AIApproach[]> => {
 
 // Updated interface for the generate email payload
 export interface GenerateEmailInstruction {
-  type: string;
-  order: number;
-  instruction: string;
+  type: string
+  order: number
+  instruction: string
 }
 
 export interface GenerateEmailPayload {
   name: string;
+  instructions: GenerateEmailInstruction[];
   saveCheckpoint: boolean;
   campaignId: number | null;
-  instructions: GenerateEmailInstruction[];
+  product_service_description: string;
+  product_service: string;
+  pain_point: string;
+  key_feature: string;
+  proof_point: string;
 }
 
 // Update or add this interface
 export interface GenerateEmailResponse {
-  success: boolean;
+  success: boolean
   data: {
-    type: 'email' | 'subject' | 'followup';
-    order: number;
-    body: string;
-    subject?: string;
-  }[];
+    type: 'email' | 'subject' | 'followup'
+    order: number
+    body: string
+    subject?: string
+  }[]
 }
 
 // Updated function to generate email

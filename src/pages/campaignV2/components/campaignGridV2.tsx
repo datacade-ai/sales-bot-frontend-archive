@@ -26,7 +26,7 @@ const CampaignGrid: React.FC = () => {
   }, [campaigns])
 
   return (
-    <Card style={{ minHeight: '100vh', padding: '20px', position: 'relative' }}>
+    <Card sx={{ minHeight: '100vh', padding: '20px', position: 'relative', backgroundColor: 'primary.white' }}>
       <Container>
         <Grid container spacing={2}>
           {isLoading ? (

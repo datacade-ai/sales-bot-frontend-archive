@@ -46,7 +46,8 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
     <List
       sx={{
         p: 2,
-        bgcolor: theme.palette.background.paper,
+        // bgcolor: theme.palette.background.paper,
+        bgcolor: theme.palette.primary.white,
         width: '100%',
         color: theme.palette.text.primary,
         height: '100vh',
@@ -74,6 +75,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
             button
             onClick={() => onSelect(thread.threadId)}
             sx={{
+              bgcolor: theme.palette.primary.white,
               borderBottom: `1px solid ${theme.palette.divider}`,
               '&:hover': {
                 bgcolor: theme.palette.action.hover
@@ -83,10 +85,8 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
               borderRadius: '8px',
               my: 1,
               boxShadow: theme.shadows[1],
-              bgcolor: theme.palette.background.paper,
-              borderLeft: thread.isRead 
-                ? 'none'
-                : `4px solid ${theme.palette.primary.main}`, // Left border for unread
+              // bgcolor: theme.palette.background.paper,
+              borderLeft: thread.isRead ? 'none' : `4px solid ${theme.palette.primary.main}` // Left border for unread
             }}
           >
             <ListItemAvatar>
@@ -105,8 +105,8 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
                     flexWrap: 'wrap'
                   }}
                 >
-                  <Typography 
-                    variant={isMobile ? 'body1' : 'subtitle1'} 
+                  <Typography
+                    variant={isMobile ? 'body1' : 'subtitle1'}
                     fontWeight={thread.isRead ? 'regular' : 'bold'}
                     sx={{ mr: 2 }}
                   >
@@ -126,7 +126,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect }) => {
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
-                    maxWidth: isMobile ? '100%' : '70%',
+                    maxWidth: isMobile ? '100%' : '70%'
                     // fontWeight: thread.isRead ? 'regular' : 'medium'
                   }}
                 >

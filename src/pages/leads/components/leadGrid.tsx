@@ -5,10 +5,22 @@ import {
   GridPaginationModel,
   GridRenderCellParams,
   GridValueGetterParams,
-  GridRowParams,
+  GridRowParams
 } from '@mui/x-data-grid'
 import { useRouter } from 'next/router'
-import { Avatar, Box, Typography, TextField, InputAdornment, Grid, Button, Popover, IconButton, Checkbox, FormControlLabel } from '@mui/material'
+import {
+  Avatar,
+  Box,
+  Typography,
+  TextField,
+  InputAdornment,
+  Grid,
+  Button,
+  Popover,
+  IconButton,
+  Checkbox,
+  FormControlLabel
+} from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import { useLeads } from 'src/context/leads/LeadsContext'
@@ -17,15 +29,15 @@ import { LeadListItem } from 'src/services/leads/leads.service'
 import { format, parseISO } from 'date-fns'
 import { MenuItem, Select, FormControl, InputLabel } from '@mui/material'
 import { DateRange, Range } from 'react-date-range'
-import { enUS } from 'date-fns/locale'  // Import the English locale
+import { enUS } from 'date-fns/locale' // Import the English locale
 import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'
 
 // Custom type for date range
 type CustomRangeValue = {
-  start: Date | undefined;
-  end: Date | undefined;
-};
+  start: Date | undefined
+  end: Date | undefined
+}
 
 enum LeadStatus {
   CONTACTED = 'contacted',
@@ -43,70 +55,77 @@ const LeadGrid: React.FC = () => {
   })
 
   const [searchValue, setSearchValue] = useState('')
-  const [leadStatus, setLeadStatus] = useState<LeadStatus | ''>('');
+  const [leadStatus, setLeadStatus] = useState<LeadStatus | ''>('')
   const [lastContactedDateRange, setLastContactedDateRange] = useState<Range[]>([
     {
       startDate: undefined,
       endDate: undefined,
       key: 'selection'
     }
-  ]);
+  ])
   const [campaignCreatedDateRange, setCampaignCreatedDateRange] = useState<Range[]>([
     {
       startDate: undefined,
       endDate: undefined,
       key: 'selection'
     }
-  ]);
+  ])
 
-  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
 
-  const [showLastContactedRange, setShowLastContactedRange] = useState(false);
-  const [showCampaignCreatedRange, setShowCampaignCreatedRange] = useState(false);
+  const [showLastContactedRange, setShowLastContactedRange] = useState(false)
+  const [showCampaignCreatedRange, setShowCampaignCreatedRange] = useState(false)
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
+    setAnchorEl(event.currentTarget)
+  }
 
   const handleClose = () => {
-    setAnchorEl(null);
-  };
+    setAnchorEl(null)
+  }
 
-  const open = Boolean(anchorEl);
-  const id = open ? 'filter-popover' : undefined;
+  const open = Boolean(anchorEl)
+  const id = open ? 'filter-popover' : undefined
 
   const clearFilters = () => {
-    setLeadStatus('');
-    setLastContactedDateRange([{ startDate: undefined, endDate: undefined, key: 'selection' }]);
-    setCampaignCreatedDateRange([{ startDate: undefined, endDate: undefined, key: 'selection' }]);
-    setShowLastContactedRange(false);
-    setShowCampaignCreatedRange(false);
-    fetchLeads(1, paginationModel.pageSize, searchValue);
-  };
+    setLeadStatus('')
+    setLastContactedDateRange([{ startDate: undefined, endDate: undefined, key: 'selection' }])
+    setCampaignCreatedDateRange([{ startDate: undefined, endDate: undefined, key: 'selection' }])
+    setShowLastContactedRange(false)
+    setShowCampaignCreatedRange(false)
+    fetchLeads(1, paginationModel.pageSize, searchValue)
+  }
 
   const buildFilterParams = useCallback(() => {
-    const params: string[] = [];
+    const params: string[] = []
 
     if (leadStatus) {
-      params.push(`filter.leadStatus=${leadStatus}`);
+      params.push(`filter.leadStatus=${leadStatus}`)
     }
 
     if (showLastContactedRange && lastContactedDateRange[0].startDate && lastContactedDateRange[0].endDate) {
-      params.push(`filter.lastContactedAt=$btw:${lastContactedDateRange[0].startDate.toISOString()},${lastContactedDateRange[0].endDate.toISOString()}`);
+      params.push(
+        `filter.lastContactedAt=$btw:${lastContactedDateRange[0].startDate.toISOString()},${lastContactedDateRange[0].endDate.toISOString()}`
+      )
     }
 
     if (showCampaignCreatedRange && campaignCreatedDateRange[0].startDate && campaignCreatedDateRange[0].endDate) {
-      params.push(`filter.campaign.createdAt=$btw:${campaignCreatedDateRange[0].startDate.toISOString()},${campaignCreatedDateRange[0].endDate.toISOString()}`);
+      params.push(
+        `filter.campaign.createdAt=$btw:${campaignCreatedDateRange[0].startDate.toISOString()},${campaignCreatedDateRange[0].endDate.toISOString()}`
+      )
     }
 
-    return params.join('&');
-  }, [leadStatus, lastContactedDateRange, campaignCreatedDateRange, showLastContactedRange, showCampaignCreatedRange]);
+    return params.join('&')
+  }, [leadStatus, lastContactedDateRange, campaignCreatedDateRange, showLastContactedRange, showCampaignCreatedRange])
 
-  const fetchLeads = useCallback((page: number, pageSize: number, search: string) => {
-    const filterParams = buildFilterParams();
-    console.log('Fetching leads with search:', search, 'and filters:', filterParams);
-    fetchLeadsList(page, pageSize, filterParams, search);
-  }, [fetchLeadsList, buildFilterParams]);
+  const fetchLeads = useCallback(
+    (page: number, pageSize: number, search: string) => {
+      const filterParams = buildFilterParams()
+      console.log('Fetching leads with search:', search, 'and filters:', filterParams)
+      fetchLeadsList(page, pageSize, filterParams, search)
+    },
+    [fetchLeadsList, buildFilterParams]
+  )
 
   useEffect(() => {
     const { page, limit } = router.query
@@ -168,12 +187,12 @@ const LeadGrid: React.FC = () => {
       field: 'companyName',
       headerName: 'Company',
       flex: 1,
-      filterable: true,
+      filterable: true
     },
     {
       field: 'email',
       headerName: 'Email',
-      flex: 1,
+      flex: 1
     },
     {
       field: 'lastCommunication',
@@ -197,119 +216,224 @@ const LeadGrid: React.FC = () => {
       headerName: 'Campaign Created',
       flex: 1,
       filterable: true,
-      valueGetter: (params) => params.value ? format(parseISO(params.value), 'yyyy-MM-dd') : '',
-      renderCell: (params) => params.value ? format(parseISO(params.value), 'yyyy-MM-dd') : 'N/A',
+      valueGetter: params => (params.value ? format(parseISO(params.value), 'yyyy-MM-dd') : ''),
+      renderCell: params => (params.value ? format(parseISO(params.value), 'yyyy-MM-dd') : 'N/A')
     }
   ]
 
   useEffect(() => {
-    fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue);
-  }, [leadStatus, lastContactedDateRange, campaignCreatedDateRange, searchValue, paginationModel]);
+    fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
+  }, [leadStatus, lastContactedDateRange, campaignCreatedDateRange, searchValue, paginationModel])
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant='h4' gutterBottom>Leads</Typography>
+    <Box
+      sx={{
+        py: 3,
+        px: 4,
+        backgroundColor: theme.palette.primary.white,
+        borderRadius: '12px',
+        mt: 1,
+        boxShadow: '0px 2px 10px 0px rgba(50, 71, 92, 0.1)'
+      }}
+    >
+      <Typography variant='h4' gutterBottom>
+        Leads
+      </Typography>
       <Typography variant='body1' color='textSecondary' gutterBottom>
         Manage your leads efficiently
       </Typography>
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
         <TextField
-          variant="outlined"
-          placeholder="Search leads..."
+          variant='outlined'
+          placeholder='Search leads...'
           value={searchValue}
           onChange={handleSearchChange}
           InputProps={{
             startAdornment: (
-              <InputAdornment position="start">
+              <InputAdornment position='start'>
                 <SearchIcon />
               </InputAdornment>
-            ),
+            )
           }}
           sx={{ width: '70%' }}
         />
-        <IconButton onClick={handleClick} aria-describedby={id}>
+        <IconButton
+          onClick={handleClick}
+          aria-describedby={id}
+          sx={{
+            backgroundColor: theme.palette.primary.main,
+            color: theme.palette.primary.white,
+
+            '&:hover': {
+              border: `1px solid ${theme.palette.primary.main}`,
+              backgroundColor: theme.palette.primary.white,
+              color: theme.palette.primary.main
+            }
+          }}
+        >
           <FilterListIcon />
         </IconButton>
       </Box>
 
       <Popover
+        sx={{ mt: 1 }}
         id={id}
         open={open}
         anchorEl={anchorEl}
         onClose={handleClose}
         anchorOrigin={{
           vertical: 'bottom',
-          horizontal: 'right',
+          horizontal: 'right'
         }}
         transformOrigin={{
           vertical: 'top',
-          horizontal: 'right',
+          horizontal: 'right'
         }}
+        // sx={{ backgroundColor: '' }}
       >
-        <Box sx={{ p: 2, width: 300 }}>
+        <Box sx={{ p: 4, width: 400, backgroundColor: theme.palette.primary.white }}>
           <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel>Lead Status</InputLabel>
             <Select
               value={leadStatus}
-              onChange={(e) => {
-                const newStatus = e.target.value as LeadStatus | '';
-                setLeadStatus(newStatus);
+              onChange={e => {
+                const newStatus = e.target.value as LeadStatus | ''
+                setLeadStatus(newStatus)
               }}
-              label="Lead Status"
+              sx={{
+                backgroundColor: theme.palette.primary.white,
+                color: theme.palette.primary.black,
+                '&:hover': {
+                  backgroundColor: theme.palette.primary.white,
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: theme.palette.primary.main
+                  }
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.primary.main
+                },
+                '& .MuiSelect-select': {
+                  '&:focus': {
+                    backgroundColor: theme.palette.primary.white
+                  }
+                }
+              }}
+              label='Lead Status'
             >
-              <MenuItem value="">All</MenuItem>
-              <MenuItem value={LeadStatus.CONTACTED}>Contacted</MenuItem>
-              <MenuItem value={LeadStatus.NOT_CONTACTED}>Not Contacted</MenuItem>
+              <MenuItem
+                value=''
+                sx={{
+                  backgroundColor: theme.palette.primary.white,
+                  color: theme.palette.primary.black,
+                  '&:hover': {
+                    backgroundColor: theme.palette.primary.white,
+                    color: theme.palette.primary.main
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: theme.palette.primary.light,
+                    color: theme.palette.primary.white,
+                    '&:hover': {
+                      backgroundColor: theme.palette.primary.white
+                    }
+                  }
+                }}
+              >
+                All
+              </MenuItem>
+              <MenuItem
+                value={LeadStatus.CONTACTED}
+                sx={{
+                  backgroundColor: theme.palette.primary.white,
+                  color: theme.palette.primary.black,
+                  '&:hover': {
+                    backgroundColor: theme.palette.primary.white,
+                    color: theme.palette.primary.main
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: theme.palette.primary.light,
+                    color: theme.palette.primary.white
+                    // '&:hover': {
+                    //   backgroundColor: theme.palette.primary.main,
+                    //   color: theme.palette.primary.white
+                    // }
+                  }
+                }}
+              >
+                Contacted
+              </MenuItem>
+              <MenuItem
+                value={LeadStatus.NOT_CONTACTED}
+                sx={{
+                  backgroundColor: theme.palette.primary.white,
+                  color: theme.palette.primary.black,
+                  '&:hover': {
+                    backgroundColor: theme.palette.primary.white,
+                    color: theme.palette.primary.main
+                  },
+                  '&.Mui-selected': {
+                    backgroundColor: theme.palette.primary.light,
+                    color: theme.palette.primary.white
+                    // '&:hover': {
+                    //   backgroundColor: theme.palette.primary.white
+                    // }
+                  }
+                }}
+              >
+                Not Contacted
+              </MenuItem>
             </Select>
           </FormControl>
-          
+
           <FormControlLabel
             control={
-              <Checkbox
-                checked={showLastContactedRange}
-                onChange={(e) => setShowLastContactedRange(e.target.checked)}
-              />
+              <Checkbox checked={showLastContactedRange} onChange={e => setShowLastContactedRange(e.target.checked)} />
             }
-            label="Filter by Last Contacted Date"
+            label='Filter by Last Contacted Date'
           />
-          
+
           {showLastContactedRange && (
-            <>
-              <Typography variant="subtitle1" gutterBottom>Last Contacted Date Range</Typography>
+            <Box sx={{ width: 'fit-content' }}>
+              <Typography variant='subtitle1' gutterBottom>
+                Last Contacted Date Range
+              </Typography>
               <DateRange
                 editableDateInputs={true}
-                onChange={(item) => {
-                  setLastContactedDateRange([item.selection]);
-                  fetchLeads(1, paginationModel.pageSize, searchValue);
+                onChange={item => {
+                  setLastContactedDateRange([item.selection])
+                  fetchLeads(1, paginationModel.pageSize, searchValue)
                 }}
+                // scroll={{ enabled: true }}
+                // direction='horizontal'
                 moveRangeOnFirstSelection={false}
                 ranges={lastContactedDateRange}
                 locale={enUS}
               />
-            </>
+            </Box>
           )}
-          
+
           <Box sx={{ my: 2 }} />
-          
+
           <FormControlLabel
             control={
               <Checkbox
                 checked={showCampaignCreatedRange}
-                onChange={(e) => setShowCampaignCreatedRange(e.target.checked)}
+                onChange={e => setShowCampaignCreatedRange(e.target.checked)}
               />
             }
-            label="Filter by Campaign Created Date"
+            label='Filter by Campaign Created Date'
           />
-          
+
           {showCampaignCreatedRange && (
             <>
-              <Typography variant="subtitle1" gutterBottom>Campaign Created Date Range</Typography>
+              <Typography variant='subtitle1' gutterBottom>
+                Campaign Created Date Range
+              </Typography>
               <DateRange
                 editableDateInputs={true}
-                onChange={(item) => {
-                  setCampaignCreatedDateRange([item.selection]);
-                  fetchLeads(1, paginationModel.pageSize, searchValue);
+                onChange={item => {
+                  setCampaignCreatedDateRange([item.selection])
+                  fetchLeads(1, paginationModel.pageSize, searchValue)
                 }}
                 moveRangeOnFirstSelection={false}
                 ranges={campaignCreatedDateRange}
@@ -317,10 +441,43 @@ const LeadGrid: React.FC = () => {
               />
             </>
           )}
-          
+
           <Box sx={{ mt: 2, display: 'flex', justifyContent: 'space-between' }}>
-            <Button variant="outlined" onClick={clearFilters}>Clear Filters</Button>
-            <Button variant="contained" onClick={handleClose}>Apply Filters</Button>
+            <Button
+              variant='outlined'
+              onClick={clearFilters}
+              sx={{
+                background: 'none',
+                borderRadius: '12px',
+
+                '&:hover': {
+                  backgroundColor: theme.palette.primary.main,
+                  color: theme.palette.primary.white,
+                  '&:after': {
+                    display: 'none'
+                  }
+                }
+              }}
+            >
+              Clear Filters
+            </Button>
+            <Button
+              variant='contained'
+              sx={{
+                background: 'none',
+                borderRadius: '12px',
+                backgroundColor: theme.palette.primary.main,
+                color: theme.palette.primary.white,
+                '&:hover': {
+                  '&:after': {
+                    display: 'none'
+                  }
+                }
+              }}
+              onClick={handleClose}
+            >
+              Apply Filters
+            </Button>
           </Box>
         </Box>
       </Popover>
@@ -331,6 +488,7 @@ const LeadGrid: React.FC = () => {
           columns={columns}
           loading={loading}
           paginationMode='server'
+          filterMode='server'
           rowCount={totalRecords}
           paginationModel={paginationModel}
           onPaginationModelChange={handlePaginationModelChange}
@@ -340,6 +498,43 @@ const LeadGrid: React.FC = () => {
           disableColumnFilter
           disableColumnSelector
           disableDensitySelector
+          sx={{
+            mx: 2,
+            '& .MuiDataGrid-columnHeaders': {
+              backgroundColor: theme.palette.primary.dark,
+              color: theme.palette.primary.white
+            },
+            '& .MuiDataGrid-columnHeader': {
+              '& .MuiDataGrid-columnHeaderTitleContainer': {
+                '& .MuiDataGrid-iconButtonContainer': {
+                  '& .MuiButtonBase-root': {
+                    color: theme.palette.primary.white
+                  }
+                }
+              },
+              '& .MuiDataGrid-menuIcon': {
+                '& .MuiButtonBase-root': {
+                  color: theme.palette.primary.white
+                }
+              }
+            },
+            // Updated scrollbar styles
+            '& .MuiDataGrid-virtualScroller': {
+              '&::-webkit-scrollbar-track': {
+                // background: theme.palette.background.default
+              },
+              '&::-webkit-scrollbar-thumb': {
+                // backgroundColor: theme.palette.primary.main,
+                borderRadius: '4px',
+                '&:hover': {
+                  backgroundColor: theme.palette.primary.dark
+                }
+              },
+              scrollbarWidth: 'auto',
+              scrollbarColor: `${theme.palette.primary.main} ${theme.palette.primary.white}`,
+              scrollbarHeight: '8px'
+            }
+          }}
         />
       </Box>
     </Box>

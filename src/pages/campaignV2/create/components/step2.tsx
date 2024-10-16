@@ -11,10 +11,14 @@ import {
   Typography,
   Chip,
   useTheme,
-  Divider
+  Divider,
+  Box,
+  TextareaAutosize
 } from '@mui/material'
+
 import { FaPlus as AddIcon, FaTrash as DeleteIcon } from 'react-icons/fa'
 import { motion, AnimatePresence } from 'framer-motion'
+import { TiDelete } from 'react-icons/ti'
 
 // Define the types for the data structures used in the component
 interface Feature {
@@ -54,13 +58,15 @@ interface Step2Props {
 const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
   const theme = useTheme()
 
-  // Combine keyFeatures and painPoints into a single state
+  // Initialize featurePainPointPairs with at least one item
   const [featurePainPointPairs, setFeaturePainPointPairs] = useState<Feature[]>(
-    campaignData.campaignDetails.keyFeatures.map((feature, index) => ({
-      feature: feature.feature,
-      painPoint: feature.painPoint,
-      personas: feature.personas
-    })) || [{ feature: '', painPoint: '', personas: [] }]
+    campaignData.campaignDetails.keyFeatures.length > 0
+      ? campaignData.campaignDetails.keyFeatures.map((feature, index) => ({
+          feature: feature.feature,
+          painPoint: feature.painPoint,
+          personas: feature.personas
+        }))
+      : [{ feature: '', painPoint: '', personas: [] }] // Default to one empty item if none exist
   )
 
   // State hooks for managing form fields
@@ -76,11 +82,18 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
     onUpdate({
       campaignDetails: {
         ...campaignData.campaignDetails,
+        productServiceName: campaignData.campaignDetails.productServiceName,
+        productServiceDescription: campaignData.campaignDetails.productServiceDescription,
         keyFeatures: featurePainPointPairs,
         proofPoints: proofPoints
       }
     })
-  }, [featurePainPointPairs, proofPoints])
+  }, [
+    campaignData.campaignDetails.productServiceName,
+    campaignData.campaignDetails.productServiceDescription,
+    featurePainPointPairs,
+    proofPoints
+  ])
 
   // Handler to add a new field
   const handleAddField = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, state: T[]) => {
@@ -164,223 +177,360 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
     setFeaturePainPointPairs(newPairs)
   }
 
-  return (
-    <Grid container spacing={3} width={'80%'} mx={'auto'}>
-      {/* Product Details Section */}
-      <Grid item xs={12} textAlign={'left'} mt={10}>
-        <Typography style={sectionTitleStyle}>Product Details</Typography>
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              label='Product Name'
-              variant='outlined'
-              value={campaignData.campaignDetails.productServiceName || ''}
-              onChange={e =>
-                onUpdate({ campaignDetails: { ...campaignData.campaignDetails, productServiceName: e.target.value } })
-              }
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              label='Product Description'
-              variant='outlined'
-              multiline
-              rows={4}
-              value={campaignData.campaignDetails.productServiceDescription || ''}
-              onChange={e =>
-                onUpdate({
-                  campaignDetails: { ...campaignData.campaignDetails, productServiceDescription: e.target.value }
-                })
-              }
-            />
-          </Grid>
-        </Grid>
-      </Grid>
+  // Define a common style object for inputs
+  const commonInputStyle = {
+    '& .MuiInputBase-root.MuiOutlinedInput-root': {
+      borderRadius: '12px'
+    },
+    '& .MuiInputBase-input::placeholder': {
+      color: 'rgba(0, 0, 0, 0.5)',
+      opacity: 1
+    }
+  }
 
-      {/* Combined Key Features and Pain Points Section */}
-      <Grid item xs={12}>
-        <Typography textAlign={'left'} mt={5} style={sectionTitleStyle}>
-          Key Features and Pain Points
-        </Typography>
-        <AnimatePresence>
-          {featurePainPointPairs.map((item, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              style={{ overflow: 'visible' }}
+  return (
+    <>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <Grid container spacing={3} width={'95%'} mx={'auto'}>
+          {/* Product Details Section */}
+          <Grid item xs={12}>
+            <div
+              style={{
+                borderBottom: '1px solid #EEEEEE',
+                paddingBottom: 20,
+                paddingTop: 20,
+                textAlign: 'left'
+              }}
             >
-              <Grid container spacing={2} alignItems='center' sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={4}>
+              <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
+                Set Offer for your Campaign
+              </Typography>
+              <Typography color={'primary.black'}>Define the target customer profile</Typography>
+            </div>
+          </Grid>
+          <Grid item xs={12} textAlign={'left'} mt={0}>
+            <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+              Name of the product
+            </Typography>
+            <Grid container spacing={2}>
+              <Grid item xs={12}>
+                <TextField
+                  fullWidth
+                  placeholder='E.g. marketing analytics tools'
+                  sx={commonInputStyle}
+                  variant='outlined'
+                  value={campaignData.campaignDetails.productServiceName || ''}
+                  onChange={e =>
+                    onUpdate({
+                      campaignDetails: { ...campaignData.campaignDetails, productServiceName: e.target.value }
+                    })
+                  }
+                />
+              </Grid>
+            </Grid>
+            <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2, mt: 3 }}>
+              Description of the product
+            </Typography>
+            <Grid container spacing={2}>
+              <Grid item xs={12}>
+                <TextField
+                  fullWidth
+                  variant='outlined'
+                  multiline
+                  placeholder='A little about the product that you will be communicating about.'
+                  sx={{
+                    ...commonInputStyle,
+                    mb: 5
+                  }}
+                  rows={4}
+                  value={campaignData.campaignDetails.productServiceDescription || ''}
+                  onChange={e =>
+                    onUpdate({
+                      campaignDetails: { ...campaignData.campaignDetails, productServiceDescription: e.target.value }
+                    })
+                  }
+                />
+              </Grid>
+            </Grid>
+          </Grid>
+
+          {/* Combined Key Features and Pain Points Section */}
+          <Grid item xs={12}>
+            <Typography
+              fontSize={18}
+              sx={{ pb: 4, borderTop: '1px solid #EEEEEE' }}
+              fontWeight={'500'}
+              color={'primary.black'}
+            >
+              Define Key Features and Pain Points of your product and Users
+            </Typography>
+            <Box sx={{ mb: 5, py: 5, px: 5, borderRadius: 2, width: '100%', mx: 'auto', bgcolor: '#F4EFF9' }}>
+              {/* <Box sx={{ mb: 5, py: 5, px: 5, borderRadius: 2, width: '100%', mx: 'auto', bgcolor: 'red' }}> */}
+              {/* <Box
+              sx={{
+                mb: 5,
+                py: 5,
+                px: 5,
+                borderRadius: 2,
+                width: '100%',
+                mx: 'auto',
+                bgcolor: theme.palette.primary.
+              }}
+            > */}
+              {featurePainPointPairs.map((item, index) => (
+                <Box
+                  key={`feature-painpoint-${index}`}
+                  sx={{
+                    mb: 3,
+                    p: 3,
+                    borderRadius: 2
+                  }}
+                  width='100%'
+                >
+                  <Box width='100%' display='flex' justifyContent='end' alignItems='center'>
+                    {index > 0 && (
+                      <IconButton onClick={() => handleRemoveFeaturePainPointPair(index)} size='medium' color='primary'>
+                        <TiDelete />
+                      </IconButton>
+                    )}
+                  </Box>
+                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 0 }}>
+                    Select the target Persona
+                  </Typography>
+                  <FormControl fullWidth sx={{ bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}>
+                    <Select
+                      multiple
+                      value={item.personas}
+                      onChange={e =>
+                        handleFieldChange(
+                          setFeaturePainPointPairs,
+                          featurePainPointPairs,
+                          index,
+                          'personas',
+                          e.target.value
+                        )
+                      }
+                      MenuProps={{
+                        sx: {
+                          '& .MuiMenu-paper': {
+                            bgcolor: theme.palette.primary.white,
+                            color: theme.palette.primary.main,
+                            border: `1px solid ${theme.palette.primary.main}`
+                          }
+                        }
+                      }}
+                      renderValue={selected => (
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                          {(selected as string[]).map(value => (
+                            <Chip
+                              key={value}
+                              label={value}
+                              onDelete={() => handleDelete('keyFeatures', index, value)}
+                              sx={{
+                                borderColor: theme.palette.primary.main,
+                                color: theme.palette.primary.main,
+                                '& .MuiChip-deleteIcon': {
+                                  color: theme.palette.primary.main
+                                }
+                              }}
+                            />
+                          ))}
+                        </Box>
+                      )}
+                    >
+                      {personaOptions.map((option, i) => (
+                        <MenuItem key={i} value={option}>
+                          {option}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3 }}>
+                    Define the Key Feature of the product
+                  </Typography>
                   <TextField
+                    placeholder='Seamless and fast. Saves time'
                     fullWidth
-                    label={`Key Feature ${index + 1}`}
                     variant='outlined'
                     value={item.feature}
                     onChange={e => handleFeaturePainPointChange(index, 'feature', e.target.value)}
+                    sx={{ ...commonInputStyle, bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}
                   />
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <TextField
-                    fullWidth
-                    label={`Pain Point ${index + 1}`}
-                    variant='outlined'
+                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3 }}>
+                    Define the Pain Point of the customer
+                  </Typography>
+                  <TextareaAutosize
+                    minRows={5}
+                    placeholder={`short staffed, over worked. Weak at calculations.`}
                     value={item.painPoint}
-                    onChange={e => handleFeaturePainPointChange(index, 'painPoint', e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                      handleFeaturePainPointChange(index, 'painPoint', e.target.value)
+                    }
+                    style={{
+                      ...commonInputStyle['& .MuiInputBase-input::placeholder'],
+                      borderRadius: '12px',
+                      width: '100%',
+                      padding: '10px',
+                      backgroundColor: theme.palette.primary.white,
+                      marginTop: '8px',
+                      borderColor: theme.palette.grey[300],
+                      fontFamily: 'inherit',
+                      fontSize: 'inherit',
+                      resize: 'none'
+                    }}
                   />
-                </Grid>
-                <Grid item xs={10} sm={3}>
-                  <FormControl fullWidth>
-                    <InputLabel>Persona</InputLabel>
-                    <Select
-                      multiple
-                      label='personas'
-                      value={item.personas}
-                      onChange={e => handleFieldChange(setFeaturePainPointPairs, featurePainPointPairs, index, 'personas', e.target.value)}
-                      renderValue={selected => (
-                        <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-                          {(selected as string[]).map((option, idx) => (
-                            <Chip
-                              key={generateChipId('persona', option, idx)}
-                              variant='outlined'
-                              label={option}
-                              onDelete={() => handleDelete('keyFeatures', index, option)}
-                              sx={{
-                                margin: 0,
-                                borderColor: theme.palette.primary.main,
-                                color: theme.palette.primary.main,
-                                '& .MuiChip-deleteIcon': {
-                                  color: theme.palette.primary.main
-                                }
-                              }}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    >
-                      {personaOptions.map((option, i) => (
-                        <MenuItem key={i} value={option}>
-                          {option}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
-                <Grid item xs={2} sm={1} sx={{ display: 'flex', justifyContent: 'center' }}>
-                  <IconButton onClick={() => handleRemoveFeaturePainPointPair(index)} size='small'>
-                    <DeleteIcon style={iconStyle} />
-                  </IconButton>
-                </Grid>
-              </Grid>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        <Button
-          startIcon={<AddIcon style={iconStyle} />}
-          onClick={handleAddFeaturePainPointPair}
-          variant='contained'
-          sx={{ mt: 2 }}
-        >
-          Add Feature-Pain Point Pair
-        </Button>
-      </Grid>
+                </Box>
+              ))}
+              <Button
+                variant='contained'
+                onClick={handleAddFeaturePainPointPair}
+                sx={{
+                  background: 'none',
+                  bgcolor: theme.palette.primary.main,
+                  borderRadius: 50,
+                  fontSize: 15,
+                  fontWeight: 400,
+                  color: theme.palette.primary.white,
+                  py: 2,
+                  px: 5
+                }}
+              >
+                Add Another
+              </Button>
+            </Box>
+          </Grid>
 
-      {/* Proof Points Section */}
-      <Divider variant='middle' />
-      <Grid item xs={12}>
-        <Typography mt={5} px={2} borderRadius={2} style={sectionTitleStyle}>
-          {/* <Typography mt={10} px={2} borderRadius={2} bgcolor={theme.palette.grey[100]} style={sectionTitleStyle}> */}
-          Proof Points
-        </Typography>
-        <AnimatePresence>
-          {proofPoints.map((item, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              style={{ overflow: 'visible' }}
+          {/* Proof Points Section */}
+          <Divider variant='middle' />
+          <Grid item xs={12}>
+            <Typography
+              fontSize={18}
+              sx={{ pb: 4, borderTop: '1px solid #EEEEEE' }}
+              fontWeight={'500'}
+              color={'primary.black'}
             >
-              <Grid container spacing={2} alignItems='center' sx={{ mb: 2 }}>
-                <Grid item xs={12} sm={8} md={8}>
-                  <TextField
-                    fullWidth
-                    label={`Proof Point ${index + 1}`}
-                    variant='outlined'
-                    value={item.proof}
-                    onChange={e => handleFieldChange(setProofPoints, proofPoints, index, 'proof', e.target.value)}
-                  />
-                </Grid>
-
-                <Grid item xs={10} sm={3}>
-                  <FormControl fullWidth>
-                    <InputLabel>Persona</InputLabel>
-                    <Select
-                      multiple
-                      value={item.personas}
-                      label='Persona'
-                      onChange={e => handleFieldChange(setProofPoints, proofPoints, index, 'personas', e.target.value)}
-                      renderValue={selected => (
-                        <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-                          {(selected as string[]).map((option, idx) => (
-                            <Chip
-                              key={generateChipId('proofpoint', option, idx)}
-                              variant='outlined'
-                              label={option}
-                              onDelete={() => handleDelete('proofPoints', index, option)}
-                              sx={{
-                                margin: 0,
-                                borderColor: theme.palette.primary.main,
-                                color: theme.palette.primary.main,
-                                '& .MuiChip-deleteIcon': {
-                                  color: theme.palette.primary.main
-                                }
-                              }}
-                            />
-                          ))}
-                        </div>
-                      )}
+              Proof Points
+            </Typography>
+            <Box sx={{ mb: 5, py: 5, px: 5, borderRadius: 2, width: '100%', mx: 'auto', bgcolor: '#F4EFF9' }}>
+              <AnimatePresence>
+                {proofPoints.map((item, index) => (
+                  <motion.div
+                    key={`proof-point-${index}`}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <Box
+                      sx={{
+                        mb: 3,
+                        p: 3,
+                        borderRadius: 2
+                      }}
+                      width='100%'
                     >
-                      {personaOptions.map((option, i) => (
-                        <MenuItem key={i} value={option}>
-                          {option}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
-
-                <Grid
-                  item
-                  xs={2}
-                  sm={1}
-                  md={1}
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'center'
-                  }}
-                >
-                  <IconButton onClick={() => handleRemoveField(setProofPoints, proofPoints, index)} size='small'>
-                    <DeleteIcon style={iconStyle} />
-                  </IconButton>
-                </Grid>
-              </Grid>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        <Button
-          startIcon={<AddIcon style={iconStyle} />}
-          onClick={() => handleAddField(setProofPoints, proofPoints)}
-          variant='contained'
-          sx={{ mt: 2 }}
-        >
-          Add Proof Point
-        </Button>
-      </Grid>
-    </Grid>
+                      <Box width='100%' display='flex' justifyContent='end' alignItems='center'>
+                        {index > 0 && (
+                          <IconButton
+                            onClick={() => handleRemoveField(setProofPoints, proofPoints, index)}
+                            size='medium'
+                            color='primary'
+                          >
+                            <TiDelete />
+                          </IconButton>
+                        )}
+                      </Box>
+                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 0 }}>
+                        Select the target Persona
+                      </Typography>
+                      <FormControl fullWidth sx={{ bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}>
+                        <Select
+                          multiple
+                          value={item.personas}
+                          onChange={e =>
+                            handleFieldChange(setProofPoints, proofPoints, index, 'personas', e.target.value)
+                          }
+                          MenuProps={{
+                            PaperProps: {
+                              sx: {
+                                bgcolor: theme.palette.primary.white,
+                                color: theme.palette.primary.main,
+                                border: `1px solid ${theme.palette.primary.main}`,
+                                '& .MuiMenuItem-root': {
+                                  '&:hover': {
+                                    bgcolor: theme.palette.action.hover
+                                  },
+                                  '&.Mui-selected': {
+                                    bgcolor: theme.palette.action.selected
+                                  }
+                                }
+                              }
+                            }
+                          }}
+                          renderValue={selected => (
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                              {(selected as string[]).map(value => (
+                                <Chip
+                                  key={value}
+                                  label={value}
+                                  onDelete={() => handleDelete('proofPoints', index, value)}
+                                  sx={{
+                                    borderColor: theme.palette.primary.main,
+                                    color: theme.palette.primary.main,
+                                    '& .MuiChip-deleteIcon': {
+                                      color: theme.palette.primary.main
+                                    }
+                                  }}
+                                />
+                              ))}
+                            </Box>
+                          )}
+                        >
+                          {personaOptions.map((option, i) => (
+                            <MenuItem key={i} value={option}>
+                              {option}
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3 }}>
+                        Define the Proof Point
+                      </Typography>
+                      <TextField
+                        placeholder='Enter your proof point here'
+                        fullWidth
+                        variant='outlined'
+                        multiline
+                        rows={4}
+                        value={item.proof}
+                        onChange={e => handleFieldChange(setProofPoints, proofPoints, index, 'proof', e.target.value)}
+                        sx={{ ...commonInputStyle, bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}
+                      />
+                    </Box>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+              <Button
+                variant='contained'
+                onClick={() => handleAddField(setProofPoints, proofPoints)}
+                sx={{
+                  background: 'none',
+                  bgcolor: theme.palette.primary.main,
+                  borderRadius: 50,
+                  fontSize: 15,
+                  fontWeight: 400,
+                  color: theme.palette.primary.white,
+                  py: 2,
+                  px: 5
+                }}
+              >
+                Add Another
+              </Button>
+            </Box>
+          </Grid>
+        </Grid>
+      </motion.div>
+    </>
   )
 }
 

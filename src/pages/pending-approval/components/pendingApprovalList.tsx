@@ -46,7 +46,7 @@ import { useTheme } from '@mui/material/styles'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 
-import NavTabs from './navTabs' 
+import NavTabs from './navTabs'
 
 // Dynamically import html-to-draftjs to avoid SSR issues
 const htmlToDraft = typeof window === 'object' && require('html-to-draftjs').default
@@ -263,10 +263,11 @@ const PendingApprovalList: React.FC = () => {
             console.log(`Email with ID ${emailIdToSend} sent successfully`)
             setAlertMessage('Email sent successfully')
             setAlertSeverity('success')
-          } else {debugger
+          } else {
+            debugger
             console.error(`Failed to send email with ID ${emailIdToSend}:`, result.error)
             let parsedError = result.error ? JSON.parse(result.error) : 'failed to send email'
-            setAlertMessage(parsedError.message|| 'Failed to send email')
+            setAlertMessage(parsedError.message || 'Failed to send email')
             setAlertSeverity('error')
           }
           setAlertOpen(true)
@@ -364,20 +365,50 @@ const PendingApprovalList: React.FC = () => {
 
   return (
     <Box
-      p={3}
       style={{
         backgroundColor:
-          theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.background.paper,
-        borderRadius: '10px'
+          // theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.background.paper,
+          theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
+        borderRadius: '10px',
+        marginTop: '40px'
       }}
     >
-      <Typography variant='h4' gutterBottom>
-        Pending Approvals ({totalRecords})
-      </Typography>
+      <div
+        style={{
+          paddingBottom: '20px',
+          paddingTop: '20px',
+          width: '100% !important',
+          borderBottom: '1px solid #e8deef',
+          marginBottom: '20px'
+        }}
+      >
+        <Typography
+          fontWeight={600}
+          color={'primary.black'}
+          pl={9}
+          fontSize={20}
+          fontFamily={'sans-serif'}
+          gutterBottom
+        >
+          Pending Approvals ({totalRecords})
+        </Typography>
+      </div>
       {pendingEmails.length > 0 ? (
         pendingEmails.map((email: PendingEmail) => (
-          <Card key={email.id} style={{ marginBottom: 20, padding: '16px', boxShadow: '0px 4px 12px rgba(0,0,0,0.1)' }}>
-            <CardContent>
+          <Card
+            key={email.id}
+            style={{
+              marginBottom: 20,
+              padding: '16px',
+              marginTop: '20px',
+              // border: '1px solid #e8deef',
+              // boxShadow: '0px 4px 12px rgba(0,0,0,0.5)',
+              boxShadow: 'none',
+              backgroundColor: theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white
+              // backgroundColor: 'transparent'
+            }}
+          >
+            <CardContent sx={{ border: '1px solid #e8deef' }}>
               <Grid container spacing={3}>
                 <Grid item xs={8}>
                   <Box display='flex' flexDirection='column'>
@@ -394,8 +425,12 @@ const PendingApprovalList: React.FC = () => {
                           label={email.lead.email}
                           style={{
                             fontSize: '12px',
-                            backgroundColor: theme.palette.mode === 'dark' ? '#eae7ed' : '#eae7ed',
-                            color: theme.palette.mode === 'dark' ? theme.palette.customColors.highlight : '#515966',
+                            backgroundColor: theme.palette.mode === 'dark' ? '#eae7ed' : theme.palette.primary.main,
+                            // backgroundColor: 'red',
+                            color:
+                              theme.palette.mode === 'dark'
+                                ? theme.palette.customColors.highlight
+                                : theme.palette.primary.white,
                             marginLeft: '10px'
                           }}
                         />
@@ -418,9 +453,10 @@ const PendingApprovalList: React.FC = () => {
                         justifyContent: 'flex-end',
                         paddingTop: '16px',
                         backgroundColor:
-                          theme.palette.mode === 'dark'
-                            ? theme.palette.customColors.darkPaperBg
-                            : theme.palette.background.paper,
+                          // theme.palette.mode === 'dark'
+                          //   ? theme.palette.customColors.darkPaperBg
+                          //   : theme.palette.background.paper,
+                          theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
                         zIndex: 1
                       }}
                     >
@@ -428,7 +464,14 @@ const PendingApprovalList: React.FC = () => {
                         <Button
                           onClick={() => handleSmartSchedule(email.id)}
                           startIcon={<CalendarClock size={20} />}
-                          sx={{ borderColor: 'none' }}
+                          sx={{
+                            borderTopLeftRadius: '20px',
+                            borderBottomLeftRadius: '20px',
+                            borderColor: 'none',
+                            background: 'none',
+                            bgcolor: theme.palette.primary.main,
+                            color: theme.palette.primary.white
+                          }}
                         >
                           Smart Schedule
                         </Button>
@@ -437,8 +480,14 @@ const PendingApprovalList: React.FC = () => {
                           startIcon={<SendHorizonal size={20} />}
                           sx={{
                             borderLeft: '1px solid #fff',
-                            borderLeftColor:
-                              theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : '#fff'
+                            borderTopRightRadius: '20px',
+                            borderBottomRightRadius: '20px',
+                            borderColor: 'none',
+                            background: 'none',
+                            bgcolor: theme.palette.primary.main,
+                            color: theme.palette.primary.white
+                            // borderLeftColor:
+                            //   theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : '#fff'
                           }}
                         ></Button>
                       </ButtonGroup>
@@ -452,7 +501,11 @@ const PendingApprovalList: React.FC = () => {
                     style={{
                       padding: '16px',
                       borderRadius: '8px',
-                      background: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : '#f9f6fd',
+                      background:
+                        theme.palette.mode === 'dark'
+                          ? theme.palette.customColors.darkPaperBg
+                          : theme.palette.primary.bodyBg,
+                      // background: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'red',
                       border: '1px solid #e8deef',
                       marginTop: '35px',
                       height: '550px',
@@ -570,10 +623,12 @@ const PendingApprovalList: React.FC = () => {
           </Card>
         ))
       ) : (
-        <Typography>No pending emails available.</Typography>
+        <Typography pl={9} fontSize={20} fontWeight={400} color={'primary.black'}>
+          No pending emails available.
+        </Typography>
       )}
 
-      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3, py: '20px' }}>
         <Pagination
           count={totalPages}
           page={currentPage}
@@ -591,9 +646,11 @@ const PendingApprovalList: React.FC = () => {
         aria-labelledby='confirm-send-dialog-title'
         aria-describedby='confirm-send-dialog-description'
       >
-        <DialogTitle id='confirm-send-dialog-title'>{'Confirm Send'}</DialogTitle>
-        <DialogContent>
-          <DialogContentText id='confirm-send-dialog-description'>
+        <DialogTitle id='confirm-send-dialog-title' sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
+          {'Confirm Send'}
+        </DialogTitle>
+        <DialogContent sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
+          <DialogContentText id='confirm-send-dialog-description' color='primary'>
             Are you sure you want to send this email now?
             {emailIdToSend !== null && (
               <div>
@@ -604,11 +661,34 @@ const PendingApprovalList: React.FC = () => {
             )}
           </DialogContentText>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)} color='secondary'>
+        <DialogActions sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
+          <Button
+            onClick={() => setDialogOpen(false)}
+            sx={{
+              bgcolor: theme.palette.primary.main,
+              borderRadius: '20px',
+              color: theme.palette.primary.white,
+              '&:hover': {
+                bgcolor: theme.palette.primary.main,
+                color: theme.palette.primary.white
+              }
+            }}
+          >
             Cancel
           </Button>
-          <Button onClick={handleSendNow} color='primary'>
+          <Button
+            onClick={handleSendNow}
+            color='primary'
+            sx={{
+              bgcolor: theme.palette.primary.main,
+              borderRadius: '20px',
+              color: theme.palette.primary.white,
+              '&:hover': {
+                bgcolor: theme.palette.primary.main,
+                color: theme.palette.primary.white
+              }
+            }}
+          >
             Confirm Send Now
           </Button>
         </DialogActions>
@@ -620,9 +700,14 @@ const PendingApprovalList: React.FC = () => {
         onClose={() => setDiscardDialogOpen(false)}
         aria-labelledby='discard-dialog-title'
         aria-describedby='discard-dialog-description'
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.5)'
+        }}
       >
-        <DialogTitle id='discard-dialog-title'>Discard Options</DialogTitle>
-        <DialogContent>
+        <DialogTitle id='discard-dialog-title' sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
+          Discard Options
+        </DialogTitle>
+        <DialogContent sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
           <FormControl component='fieldset'>
             <FormLabel component='legend'>Choose a reason to discard:</FormLabel>
             <RadioGroup
@@ -641,11 +726,36 @@ const PendingApprovalList: React.FC = () => {
             </RadioGroup>
           </FormControl>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDiscardDialogOpen(false)} color='primary'>
+        <DialogActions sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
+          <Button
+            onClick={() => setDiscardDialogOpen(false)}
+            sx={{
+              bgcolor: theme.palette.primary.main,
+              borderRadius: '20px',
+              color: theme.palette.primary.white,
+              '&:hover': {
+                bgcolor: theme.palette.primary.main,
+                color: theme.palette.primary.white
+              }
+            }}
+          >
             Cancel
           </Button>
-          <Button onClick={handleConfirmDiscard} color='error' disabled={!discardReason}>
+          <Button
+            onClick={handleConfirmDiscard}
+            color='error'
+            disabled={!discardReason}
+            sx={{
+              bgcolor: discardReason ? theme.palette.primary.main : theme.palette.primary.white,
+              border: discardReason ? `2px solid ${theme.palette.primary.main}` : 'none',
+              borderRadius: '20px',
+              color: discardReason ? theme.palette.primary.white : theme.palette.primary.main,
+              '&:hover': {
+                bgcolor: theme.palette.primary.main,
+                color: theme.palette.primary.white
+              }
+            }}
+          >
             Confirm Discard
           </Button>
         </DialogActions>

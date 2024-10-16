@@ -128,12 +128,15 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
       <Paper
         elevation={3}
         sx={{
-          p: 4,
-          mb: 3,
+          py: 3,
+          px: 4,
+          my: 3,
+
           maxWidth: 800,
           mx: 'auto',
           borderRadius: 2,
-          bgcolor: theme.palette.background.paper,
+          // bgcolor: theme.palette.primary.white,
+          bgcolor: theme.palette.primary.white,
           color: theme.palette.text.primary
         }}
       >
@@ -145,7 +148,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
           </Box>
         )}
         {emailData.map((email, index) => (
-          <Box key={email.messageId} sx={{ mb: 4 }}>
+          <Box key={email.messageId} sx={{ mb: 4, bgcolor: theme.palette.primary.white }}>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
               <Avatar
                 sx={{
@@ -177,9 +180,12 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
             </Typography>
             <Box
               sx={{
+                mt: 4,
                 mb: 2,
                 p: 2,
-                bgcolor: theme.palette.action.hover,
+                // bgcolor: theme.palette.action.hover,
+                bgcolor: theme.palette.primary.white,
+                border: `1px solid ${theme.palette.divider}`,
                 borderRadius: 1,
                 '& a': { color: theme.palette.primary.main, textDecoration: 'none' },
                 '& p': { mt: 1, mb: 1 },

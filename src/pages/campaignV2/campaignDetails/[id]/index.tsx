@@ -146,7 +146,7 @@ const CampaignDetails: React.FC = () => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      sx={{ mb: 3 }}
+      sx={{ mb: 3, bgcolor: theme.palette.primary.white }}
     >
       <CardContent>
         <Typography variant='h4' color='primary' gutterBottom>
@@ -181,7 +181,7 @@ const CampaignDetails: React.FC = () => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      sx={{ mb: 3 }}
+      sx={{ mb: 3, bgcolor: theme.palette.primary.white }}
     >
       <CardContent>
         <Typography variant='h4' color='primary'>
@@ -270,7 +270,7 @@ const CampaignDetails: React.FC = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        sx={{ mb: 3 }}
+        sx={{ mb: 3, bgcolor: theme.palette.primary.white }}
       >
         <CardContent>
           <Typography variant='h4' color='primary' gutterBottom>
@@ -326,7 +326,7 @@ const CampaignDetails: React.FC = () => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      sx={{ mb: 3 }}
+      sx={{ mb: 3, bgcolor: theme.palette.primary.white }}
     >
       <CardContent>
         <Typography variant='h4' color='primary' gutterBottom>
@@ -347,7 +347,9 @@ const CampaignDetails: React.FC = () => {
   )
 
   return (
-    <Box sx={{ width: '100%', bgcolor: 'background.paper', borderRadius: 2, overflow: 'hidden', boxShadow: 3 }}>
+    <Box
+      sx={{ width: '100%', bgcolor: theme.palette.primary.white, borderRadius: 2, overflow: 'hidden', boxShadow: 3 }}
+    >
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs
           value={value}

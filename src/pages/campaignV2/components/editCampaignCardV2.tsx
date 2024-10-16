@@ -41,7 +41,8 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
         transition: 'transform 0.3s ease-in-out',
         '&:hover': {
           transform: 'scale(1.02)'
-        }
+        },
+        backgroundColor: 'primary.white'
       }}
     >
       <CardContent style={{ position: 'absolute', top: '-10px' }}>
@@ -83,7 +84,16 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
         </Typography>
       </Box>
 
-      <Box style={{ position: 'absolute', top: '10px', right: '10px', display: 'flex', alignItems: 'center' }}>
+      <Box
+        sx={{
+          position: 'absolute',
+          top: '10px',
+          right: '10px',
+          display: 'flex',
+          alignItems: 'center',
+          backgroundColor: 'primary.white'
+        }}
+      >
         <ToggleSwitch defaultChecked={campaign.isActive} color='primary' onClick={handleToggleClick} />
         <IconButton onClick={e => e.stopPropagation()}>
           <SlOptionsVertical fontSize='16px' />

@@ -1,589 +1,3 @@
-// import React, { useState, useEffect, useRef } from 'react'
-// import {
-//   Typography,
-//   RadioGroup,
-//   FormControlLabel,
-//   Radio,
-//   Box,
-//   Autocomplete,
-//   TextField,
-//   Chip,
-//   Button,
-//   IconButton,
-//   useTheme,
-//   Grid,
-//   Collapse,
-//   MenuItem
-// } from '@mui/material'
-// import { motion, AnimatePresence } from 'framer-motion'
-// import { TiDelete } from 'react-icons/ti'
-// import { IoAdd, IoSettingsOutline } from 'react-icons/io5'
-// import allCountries from 'src/utils/countries' // Ensure this import path is correct
-
-// // Options
-// const customerOptions = ['B2B', 'Technology', 'Enterprise', 'Startups', 'E-commerce']
-// const jobFunctionOptions = ['Marketing', 'Sales', 'Engineering', 'Human Resources', 'Finance']
-// const seniorityOptions = ['Entry Level', 'Mid Level', 'Senior', 'Manager', 'Director', 'C-Suite']
-// const employeeRangeOptions = ['1', '10', '20', '50', '100', '500', '1000', '5000', '10000', '50000', '100000+']
-// const revenueRangeOptions = ['0', '1M', '10M', '50M', '100M', '500M', '1B', '5B', '10B', '50B', '100B+']
-
-// interface Persona {
-//   title: string
-//   jobFunction: string[]
-//   seniority: string[]
-// }
-
-// interface Step1Props {
-//   campaignData: any
-//   onUpdate: (data: Partial<any>) => void
-// }
-
-// const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
-//   const theme = useTheme()
-
-//   const [campaignName, setCampaignName] = useState<string>(campaignData.campaign.name || '')
-//   const [productService, setProductService] = useState<'product' | 'service'>(
-//     campaignData.campaignDetails.productService || 'product'
-//   )
-//   const [customerDescriptions, setCustomerDescriptions] = useState<string[]>(
-//     campaignData.searchParameters.keywords || []
-//   )
-//   const [personas, setPersonas] = useState<Persona[]>(
-//     campaignData.campaignDetails.personas.length > 0
-//       ? campaignData.campaignDetails.personas
-//       : [{ title: '', jobFunction: [], seniority: [] }]
-//   )
-//   const [employeeRangeMin, setEmployeeRangeMin] = useState<string>(
-//     campaignData.searchParameters.employeeRange?.[0] || ''
-//   )
-//   const [employeeRangeMax, setEmployeeRangeMax] = useState<string>(
-//     campaignData.searchParameters.employeeRange?.[1] || ''
-//   )
-//   const [revenueRangeMin, setRevenueRangeMin] = useState<string>(campaignData.searchParameters.revenueRange?.[0] || '')
-//   const [revenueRangeMax, setRevenueRangeMax] = useState<string>(campaignData.searchParameters.revenueRange?.[1] || '')
-//   const [targetCountries, setTargetCountries] = useState<string[]>(campaignData.searchParameters.locations || [])
-//   const [showAdvanced, setShowAdvanced] = useState(false)
-//   const [currentSection, setCurrentSection] = useState<string>('Target Companies')
-//   const [targetCompanyProductService, setTargetCompanyProductService] = useState<'product' | 'service'>(
-//     campaignData.campaignDetails.targetCompanyProductService || 'product'
-//   )
-
-//   const targetCompaniesRef = useRef<HTMLDivElement>(null)
-//   const personasRef = useRef<HTMLDivElement>(null)
-//   const advancedRef = useRef<HTMLDivElement>(null)
-
-//   useEffect(() => {
-//     const handleScroll = () => {
-//       const scrollPosition = window.scrollY
-//       if (advancedRef.current && scrollPosition >= advancedRef.current.offsetTop - 100) {
-//         setCurrentSection('Advanced')
-//       } else if (personasRef.current && scrollPosition >= personasRef.current.offsetTop - 100) {
-//         setCurrentSection('Personas')
-//       } else {
-//         setCurrentSection('Target Companies')
-//       }
-//     }
-
-//     window.addEventListener('scroll', handleScroll)
-//     return () => window.removeEventListener('scroll', handleScroll)
-//   }, [])
-
-//   useEffect(() => {
-//     let numEmployeesRange = { minimum: 0, maximum: 0 }
-//     if (employeeRangeMin && employeeRangeMax) {
-//       numEmployeesRange = {
-//         minimum: parseInt(employeeRangeMin.replace(/\D/g, ''), 10),
-//         maximum: employeeRangeMax.includes('+') ? Infinity : parseInt(employeeRangeMax.replace(/\D/g, ''), 10)
-//       }
-//     }
-
-//     onUpdate({
-//       campaign: {
-//         name: campaignName
-//       },
-//       campaignDetails: {
-//         productService: productService,
-//         personas: personas,
-//         targetCompanyProductService: targetCompanyProductService
-//       },
-//       searchParameters: {
-//         keywords: customerDescriptions,
-//         locations: targetCountries,
-//         employeeRange: [employeeRangeMin, employeeRangeMax],
-//         numEmployeesRange: numEmployeesRange,
-//         revenueRange: [revenueRangeMin, revenueRangeMax]
-//       }
-//     })
-//   }, [
-//     campaignName,
-//     productService,
-//     customerDescriptions,
-//     personas,
-//     targetCountries,
-//     employeeRangeMin,
-//     employeeRangeMax,
-//     revenueRangeMin,
-//     revenueRangeMax,
-//     targetCompanyProductService
-//   ])
-
-//   const handleAddPersona = () => {
-//     setPersonas([...personas, { title: '', jobFunction: [], seniority: [] }])
-//   }
-
-//   const handleRemovePersona = (index: number) => {
-//     setPersonas(personas.filter((_, i) => i !== index))
-//   }
-
-//   const handlePersonaChange = (index: number, field: keyof Persona, value: string | string[]) => {
-//     const newPersonas = [...personas]
-//     newPersonas[index] = { ...newPersonas[index], [field]: value }
-//     setPersonas(newPersonas)
-//   }
-
-//   const toggleAdvancedSection = () => {
-//     setShowAdvanced(!showAdvanced)
-//   }
-
-//   const generateChipId = (section: string, value: string, index: number) =>
-//     `${section}-${value.replace(/\s+/g, '-').toLowerCase()}-${index}`
-
-//   const SectionTitle = ({ children }: { children: React.ReactNode }) => (
-//     <Typography variant='h6' gutterBottom sx={{ color: theme.palette.primary.main, fontWeight: 'bold', mt: 0, mb: 2 }}>
-//       {children}
-//     </Typography>
-//   )
-
-//   const filterOptions = (options: string[], minValue: string) => {
-//     const minValueNum = parseInt(minValue.replace(/\D/g, ''), 10)
-//     return options.filter(option => {
-//       const optionNum = parseInt(option.replace(/\D/g, ''), 10)
-//       return optionNum >= minValueNum
-//     })
-//   }
-
-//   const renderRangeDropdown = (label: string, value: string, setValue: (value: string) => void, options: string[]) => (
-//     <TextField
-//       select
-//       fullWidth
-//       label={label}
-//       value={value}
-//       onChange={e => setValue(e.target.value)}
-//       SelectProps={{
-//         renderValue: selected => (
-//           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-//             {selected ? (
-//               <Chip
-//                 key={selected as string}
-//                 label={selected as string}
-//                 onDelete={() => setValue('')}
-//                 onMouseDown={event => {
-//                   event.stopPropagation()
-//                 }}
-//                 sx={{
-//                   borderColor: theme.palette.primary.main,
-//                   color: theme.palette.primary.main,
-//                   '& .MuiChip-deleteIcon': {
-//                     color: theme.palette.primary.main
-//                   }
-//                 }}
-//               />
-//             ) : (
-//               <em>Select {label}</em>
-//             )}
-//           </Box>
-//         )
-//       }}
-//     >
-//       {options.map(option => (
-//         <MenuItem key={option} value={option}>
-//           {option}
-//         </MenuItem>
-//       ))}
-//     </TextField>
-//   )
-
-//   return (
-//     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-//       <Box ref={targetCompaniesRef} sx={{ mb: 5, mt: 10, textAlign: 'center' }}>
-//         <SectionTitle>Campaign Name</SectionTitle>
-//         <TextField
-//           fullWidth
-//           label='Campaign Name'
-//           value={campaignName}
-//           onChange={e => setCampaignName(e.target.value)}
-//           sx={{ mb: 10 }}
-//         />
-//         <Typography sx={{ mb: 10 }}>
-//           Which of the following best describes what <strong>Your </strong>company provides?
-//         </Typography>
-//         <RadioGroup
-//           value={campaignData.campaignDetails.productService}
-//           onChange={e =>
-//             onUpdate({ campaignDetails: { ...campaignData.campaignDetails, productService: e.target.value } })
-//           }
-//         >
-//           <Grid container spacing={2}>
-//             {[
-//               { label: 'Services', value: 'service' },
-//               { label: 'Product', value: 'product' }
-//             ].map(option => (
-//               <Grid item xs={12} sm={6} key={option.value} sx={{ mb: 5 }}>
-//                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-//                   <FormControlLabel
-//                     value={option.value}
-//                     control={<Radio sx={{ display: 'none' }} />}
-//                     sx={{
-//                       display: 'flex',
-//                       justifyContent: 'center'
-//                     }}
-//                     label={
-//                       <Box
-//                         sx={{
-//                           border: '2px solid',
-//                           borderColor:
-//                             campaignData.campaignDetails.productService === option.value
-//                               ? theme.palette.primary.main
-//                               : theme.palette.grey[300],
-//                           borderRadius: 2,
-//                           p: 3,
-//                           textAlign: 'center',
-//                           cursor: 'pointer',
-//                           bgcolor:
-//                             campaignData.campaignDetails.productService === option.value
-//                               ? theme.palette.action.hover
-//                               : 'background.paper',
-//                           transition: 'border-color 0.3s, background-color 0.3s',
-//                           '&:hover': {
-//                             borderColor: theme.palette.primary.main,
-//                             bgcolor: theme.palette.action.hover
-//                           }
-//                         }}
-//                       >
-//                         <Typography variant='h6' sx={{ fontWeight: 'bold' }}>
-//                           {option.label}
-//                         </Typography>
-//                         <Typography variant='body2' color='text.secondary'>
-//                           {option.label === 'Services' ? 'Web Development, Agencies' : 'Software Companies, FMCG'}
-//                         </Typography>
-//                       </Box>
-//                     }
-//                     labelPlacement='bottom'
-//                   />
-//                 </motion.div>
-//               </Grid>
-//             ))}
-//           </Grid>
-//         </RadioGroup>
-
-//         <SectionTitle>Target Companies</SectionTitle>
-
-//         <Typography sx={{ mb: 10 }}>
-//           Which of the following best describes what your <strong>target companies</strong> provide?
-//         </Typography>
-//         <RadioGroup
-//           value={targetCompanyProductService}
-//           onChange={e => setTargetCompanyProductService(e.target.value as 'product' | 'service')}
-//         >
-//           <Grid container spacing={2}>
-//             {[
-//               { label: 'Services', value: 'service' },
-//               { label: 'Product', value: 'product' }
-//             ].map(option => (
-//               <Grid item xs={12} sm={6} key={option.value} sx={{ mb: 10 }}>
-//                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-//                   <FormControlLabel
-//                     value={option.value}
-//                     control={<Radio sx={{ display: 'none' }} />}
-//                     sx={{
-//                       display: 'flex',
-//                       justifyContent: 'center'
-//                     }}
-//                     label={
-//                       <Box
-//                         sx={{
-//                           border: '2px solid',
-//                           borderColor:
-//                             targetCompanyProductService === option.value
-//                               ? theme.palette.primary.main
-//                               : theme.palette.grey[300],
-//                           borderRadius: 2,
-//                           p: 3,
-//                           textAlign: 'center',
-//                           cursor: 'pointer',
-//                           bgcolor:
-//                             targetCompanyProductService === option.value
-//                               ? theme.palette.action.hover
-//                               : 'background.paper',
-//                           transition: 'border-color 0.3s, background-color 0.3s',
-//                           '&:hover': {
-//                             borderColor: theme.palette.primary.main,
-//                             bgcolor: theme.palette.action.hover
-//                           }
-//                         }}
-//                       >
-//                         <Typography variant='h6' sx={{ fontWeight: 'bold' }}>
-//                           {option.label}
-//                         </Typography>
-//                         <Typography variant='body2' color='text.secondary'>
-//                           {option.label === 'Services' ? 'Web Development, Agencies' : 'Software Companies, FMCG'}
-//                         </Typography>
-//                       </Box>
-//                     }
-//                     labelPlacement='bottom'
-//                   />
-//                 </motion.div>
-//               </Grid>
-//             ))}
-//           </Grid>
-//         </RadioGroup>
-
-//         <Typography sx={{ mt: 4, mb: 2 }}>Which Keywords best describes your target companies?</Typography>
-//         <Autocomplete
-//           multiple
-//           freeSolo
-//           options={customerOptions}
-//           value={customerDescriptions}
-//           onChange={(_, newValue) => setCustomerDescriptions(newValue)}
-//           renderTags={(value: string[], getTagProps) =>
-//             value.map((option: string, index: number) => {
-//               const { key, ...tagProps } = getTagProps({ index })
-//               return (
-//                 <Chip
-//                   key={key}
-//                   {...tagProps}
-//                   variant='outlined'
-//                   label={option}
-//                   sx={{
-//                     borderColor: theme.palette.primary.main,
-//                     color: theme.palette.primary.main,
-//                     '& .MuiChip-deleteIcon': {
-//                       color: theme.palette.primary.main
-//                     }
-//                   }}
-//                 />
-//               )
-//             })
-//           }
-//           renderInput={params => (
-//             <TextField
-//               {...params}
-//               sx={{ mb: 5 }}
-//               variant='outlined'
-//               label='Target Company Descriptions'
-//               placeholder={customerDescriptions.length ? '' : 'Enter target company descriptions'}
-//             />
-//           )}
-//         />
-
-//         <Typography sx={{ mb: 2 }}>Specify the employee range for target companies.</Typography>
-//         <Grid container spacing={2} sx={{ mb: 5 }}>
-//           <Grid item xs={6}>
-//             {renderRangeDropdown('Minimum Employees', employeeRangeMin, setEmployeeRangeMin, employeeRangeOptions)}
-//           </Grid>
-//           <Grid item xs={6}>
-//             {renderRangeDropdown('Maximum Employees', employeeRangeMax, setEmployeeRangeMax, employeeRangeOptions)}
-//           </Grid>
-//         </Grid>
-
-//         <Typography sx={{ mt: 4, mb: 2 }}>Specify the revenue range for target companies.</Typography>
-//         <Grid container spacing={2} sx={{ mb: 5 }}>
-//           <Grid item xs={6}>
-//             {renderRangeDropdown('Minimum Revenue', revenueRangeMin, setRevenueRangeMin, revenueRangeOptions)}
-//           </Grid>
-//           <Grid item xs={6}>
-//             {renderRangeDropdown('Maximum Revenue', revenueRangeMax, setRevenueRangeMax, revenueRangeOptions)}
-//           </Grid>
-//         </Grid>
-
-//         <Typography sx={{ mb: 2 }}>Which geographical locations do you want to target in this campaign?</Typography>
-//         <Autocomplete
-//           multiple
-//           options={allCountries}
-//           value={targetCountries}
-//           onChange={(_, newValue) => setTargetCountries(newValue as string[])}
-//           renderTags={(value: string[], getTagProps) =>
-//             value.map((option: string, index: number) => {
-//               const { key, ...tagProps } = getTagProps({ index })
-//               return (
-//                 <Chip
-//                   key={key}
-//                   {...tagProps}
-//                   variant='outlined'
-//                   label={option}
-//                   sx={{
-//                     borderColor: theme.palette.primary.main,
-//                     color: theme.palette.primary.main,
-//                     '& .MuiChip-deleteIcon': {
-//                       color: theme.palette.primary.main
-//                     }
-//                   }}
-//                 />
-//               )
-//             })
-//           }
-//           renderInput={params => (
-//             <TextField
-//               {...params}
-//               variant='outlined'
-//               label='Target Countries'
-//               sx={{ mb: 5 }}
-//               placeholder={targetCountries.length ? '' : 'Select target countries'}
-//               InputLabelProps={{ shrink: true }} // Ensure label stays on top
-//             />
-//           )}
-//         />
-//       </Box>
-
-//       <Box ref={personasRef} sx={{ mb: 5 }}>
-//         <SectionTitle>Personas</SectionTitle>
-//         <AnimatePresence>
-//           {personas.map((persona, personaIndex) => (
-//             <motion.div
-//               key={`persona-${personaIndex}`}
-//               initial={{ opacity: 0, y: 20 }}
-//               animate={{ opacity: 1, y: 0 }}
-//               exit={{ opacity: 0, y: -20 }}
-//               transition={{ duration: 0.3 }}
-//             >
-//               <Box
-//                 sx={{
-//                   mb: 3,
-//                   p: 3,
-//                   border: '1px solid',
-//                   borderColor: theme.palette.primary.light,
-//                   borderRadius: 2,
-//                   bgcolor: theme.palette.background.paper
-//                 }}
-//               >
-//                 <Box display='flex' justifyContent='space-between' alignItems='center' mb={2}>
-//                   <Typography variant='subtitle1' sx={{ fontWeight: 'bold' }}>
-//                     Persona {personaIndex + 1}
-//                   </Typography>
-//                   {personaIndex > 0 && (
-//                     <IconButton onClick={() => handleRemovePersona(personaIndex)} size='medium'>
-//                       <TiDelete />
-//                     </IconButton>
-//                   )}
-//                 </Box>
-//                 <TextField
-//                   fullWidth
-//                   label='Title'
-//                   value={persona.title}
-//                   onChange={e => handlePersonaChange(personaIndex, 'title', e.target.value)}
-//                   sx={{ mb: 2 }}
-//                 />
-//                 <Autocomplete
-//                   multiple
-//                   freeSolo
-//                   options={jobFunctionOptions}
-//                   value={persona.jobFunction}
-//                   onChange={(_, newValue) => handlePersonaChange(personaIndex, 'jobFunction', newValue as string[])}
-//                   renderTags={(value: string[], getTagProps) =>
-//                     value.map((option: string, index: number) => {
-//                       const { key, ...tagProps } = getTagProps({ index })
-//                       return (
-//                         <Chip
-//                           key={key}
-//                           {...tagProps}
-//                           variant='outlined'
-//                           label={option}
-//                           sx={{
-//                             borderColor: theme.palette.primary.main,
-//                             color: theme.palette.primary.main,
-//                             '& .MuiChip-deleteIcon': {
-//                               color: theme.palette.primary.main
-//                             }
-//                           }}
-//                         />
-//                       )
-//                     })
-//                   }
-//                   renderInput={params => (
-//                     <TextField
-//                       {...params}
-//                       label='Job Functions'
-//                       variant='outlined'
-//                       placeholder={persona.jobFunction.length ? '' : 'Select Job Functions'}
-//                     />
-//                   )}
-//                   sx={{ mb: 2 }}
-//                 />
-//                 <Autocomplete
-//                   multiple
-//                   freeSolo
-//                   options={seniorityOptions}
-//                   value={persona.seniority}
-//                   onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
-//                   renderTags={(value: string[], getTagProps) =>
-//                     value.map((option: string, index: number) => {
-//                       const { key, ...tagProps } = getTagProps({ index })
-//                       return (
-//                         <Chip
-//                           key={key}
-//                           {...tagProps}
-//                           variant='outlined'
-//                           label={option}
-//                           sx={{
-//                             borderColor: theme.palette.primary.main,
-//                             color: theme.palette.primary.main,
-//                             '& .MuiChip-deleteIcon': {
-//                               color: theme.palette.primary.main
-//                             }
-//                           }}
-//                         />
-//                       )
-//                     })
-//                   }
-//                   renderInput={params => (
-//                     <TextField
-//                       {...params}
-//                       label='Seniority'
-//                       variant='outlined'
-//                       placeholder={persona.seniority.length ? '' : 'Select Seniority'}
-//                     />
-//                   )}
-//                 />
-//               </Box>
-//             </motion.div>
-//           ))}
-//         </AnimatePresence>
-//         <Button variant='contained' startIcon={<IoAdd />} onClick={handleAddPersona} sx={{ mt: 2 }}>
-//           Add Persona
-//         </Button>
-//       </Box>
-
-//       <Box ref={advancedRef} sx={{ mb: 5 }}>
-//         <Button variant='outlined' startIcon={<IoSettingsOutline />} onClick={toggleAdvancedSection} disabled>
-//           Advanced ICP
-//         </Button>
-//         <Chip label='soon' sx={{ marginLeft: '10px' }} />
-//         <Collapse in={showAdvanced}>
-//           <Box
-//             sx={{
-//               mt: 2,
-//               p: 3,
-//               border: '1px solid',
-//               borderColor: theme.palette.primary.light,
-//               borderRadius: 2
-//             }}
-//           >
-//             <Typography variant='body1' sx={{ mb: 2, fontWeight: 'bold' }}>
-//               Advanced Sorcery
-//             </Typography>
-//             <Typography variant='body2' sx={{ mb: 2 }}>
-//               Coming Soon
-//             </Typography>
-//             <TextField fullWidth label='Magic Control 1' value='Abra Kadabra' disabled sx={{ mb: 2 }} />
-//           </Box>
-//         </Collapse>
-//       </Box>
-//     </motion.div>
-//   )
-// }
-
-// export default Step1
-
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Typography,
@@ -599,21 +13,27 @@ import {
   useTheme,
   Grid,
   Collapse,
-  MenuItem
+  MenuItem,
+  FormControl,
+  Select
 } from '@mui/material'
+import { Layers, Package, CheckCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { TiDelete } from 'react-icons/ti'
 import { IoAdd, IoSettingsOutline } from 'react-icons/io5'
 import allCountries from 'src/utils/countries' // Ensure this import path is correct
+import Slider from '@mui/material/Slider'
 
 import { styled, keyframes } from '@mui/system'
 import SmartToyIcon from '@mui/icons-material/SmartToy'
+import { SelectChangeEvent } from '@mui/material/Select'
 
 // Options
 const customerOptions = ['B2B', 'Technology', 'Enterprise', 'Startups', 'E-commerce']
 const jobFunctionOptions = ['Marketing', 'Sales', 'Engineering', 'Human Resources', 'Finance']
 const seniorityOptions = ['Entry Level', 'Mid Level', 'Senior', 'Manager', 'Director', 'C-Suite']
-const employeeRangeOptions = ['1', '10', '20', '50', '100', '500', '1000', '5000', '10000', '50000', '100000+']
+// const employeeRangeOptions = ['1', '10', '20', '50', '100', '500', '1000', '5000', '10000', '50000', '100000+']
+const employeeRangeOptions = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1001-5000', '5001-10000', '10001+']
 const revenueRangeOptions = ['0', '1M', '10M', '50M', '100M', '500M', '1B', '5B', '10B', '50B', '100B+']
 
 interface Persona {
@@ -640,27 +60,38 @@ const gradientAnimation = keyframes`
 `
 
 const StyledRadioCard = styled(Box)<StyledRadioCardProps>(({ theme, selected }) => ({
-  background: selected ? 'linear-gradient(45deg, #301934, #825AC9, #301934)' : theme.palette.background.paper,
-  backgroundSize: '300% 300%',
-  animation: selected ? `${gradientAnimation} 6s ease infinite` : 'none',
+  background: selected ? '#F4EFF9' : theme.palette.background.white,
+  // width: '200%', // Ensure the card takes full width
+  width: '100%', // Default width for mobile
+  [theme.breakpoints.up('sm')]: {
+    width: '100%' // Full width for small screens and up
+  },
+  [theme.breakpoints.up('md')]: {
+    width: '170%' // Full width for medium screens and up
+  },
+  [theme.breakpoints.between('lg', 'xl')]: {
+    width: '160%' // Adjusted width for large screens
+  },
+  [theme.breakpoints.up('lg')]: {
+    width: '150%' // Double width for large screens and up
+  },
+  [theme.breakpoints.up('xl')]: {
+    width: '220%' // Double width for large screens and up
+  },
   border: '2px solid',
   borderColor: selected ? theme.palette.primary.main : theme.palette.grey[300],
-  // Removed duplicate borderRadius
-  // padding: theme.spacing(3),
-  padding: '10px 20px',
-  textAlign: 'center',
+  padding: '10px 16px', // Adjust padding to match the image
   cursor: 'pointer',
   transition: 'border-color 0.3s, background-color 0.3s',
   '&:hover': {
     borderColor: theme.palette.primary.main,
-    backgroundColor: selected ? theme.palette.action.hover : theme.palette.action.hover
+    backgroundColor: theme.palette.action.hover
   },
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: '25px', // Keep this one
-  color: selected ? '#FFF' : theme.palette.text.primary
+  borderRadius: '10px',
+  color: theme.palette.text.primary,
+  display: 'flex', // Use flexbox for layout
+  alignItems: 'center', // Vertically center the content
+  justifyContent: 'flex-start' // Align content to the left
 }))
 
 const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
@@ -678,20 +109,18 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
       ? campaignData.campaignDetails.personas
       : [{ title: '', jobFunction: [], seniority: [] }]
   )
-  const [employeeRangeMin, setEmployeeRangeMin] = useState<string>(
-    campaignData.searchParameters.employeeRange?.[0] || ''
+  const [employeeRange, setEmployeeRange] = useState<string>(campaignData.searchParameters.employeeRange || '1-10')
+  const [revenueRange, setRevenueRange] = useState<[number, number]>(
+    campaignData.searchParameters.revenueRange || [10, 50]
   )
-  const [employeeRangeMax, setEmployeeRangeMax] = useState<string>(
-    campaignData.searchParameters.employeeRange?.[1] || ''
-  )
-  const [revenueRangeMin, setRevenueRangeMin] = useState<string>(campaignData.searchParameters.revenueRange?.[0] || '')
-  const [revenueRangeMax, setRevenueRangeMax] = useState<string>(campaignData.searchParameters.revenueRange?.[1] || '')
   const [targetCountries, setTargetCountries] = useState<string[]>(campaignData.searchParameters.locations || [])
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [currentSection, setCurrentSection] = useState<string>('Target Companies')
   const [targetCompanyProductService, setTargetCompanyProductService] = useState<'product' | 'service'>(
     campaignData.campaignDetails.targetCompanyProductService || 'product'
   )
+  const [industries, setIndustries] = useState<string[]>(campaignData.searchParameters.industries || [])
+  const [keywords, setKeywords] = useState<string[]>(campaignData.searchParameters.keywords || [])
 
   const targetCompaniesRef = useRef<HTMLDivElement>(null)
   const personasRef = useRef<HTMLDivElement>(null)
@@ -714,14 +143,6 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
   }, [])
 
   useEffect(() => {
-    let numEmployeesRange = { minimum: 0, maximum: 0 }
-    if (employeeRangeMin && employeeRangeMax) {
-      numEmployeesRange = {
-        minimum: parseInt(employeeRangeMin.replace(/\D/g, ''), 10),
-        maximum: employeeRangeMax.includes('+') ? Infinity : parseInt(employeeRangeMax.replace(/\D/g, ''), 10)
-      }
-    }
-
     onUpdate({
       campaign: {
         name: campaignName
@@ -732,24 +153,23 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
         targetCompanyProductService: targetCompanyProductService
       },
       searchParameters: {
-        keywords: customerDescriptions,
+        industries: industries,
+        keywords: [...industries, ...keywords], // Combine industries and keywords
         locations: targetCountries,
-        employeeRange: [employeeRangeMin, employeeRangeMax],
-        numEmployeesRange: numEmployeesRange,
-        revenueRange: [revenueRangeMin, revenueRangeMax]
+        employeeRange: employeeRange,
+        revenueRange: revenueRange
       }
     })
   }, [
     campaignName,
     productService,
-    customerDescriptions,
     personas,
+    targetCompanyProductService,
+    industries,
+    keywords,
     targetCountries,
-    employeeRangeMin,
-    employeeRangeMax,
-    revenueRangeMin,
-    revenueRangeMax,
-    targetCompanyProductService
+    employeeRange,
+    revenueRange
   ])
 
   const handleAddPersona = () => {
@@ -774,6 +194,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     `${section}-${value.replace(/\s+/g, '-').toLowerCase()}-${index}`
 
   const SectionTitle = ({ children }: { children: React.ReactNode }) => (
+    // <Typography variant='h6' gutterBottom sx={{ color: theme.palette.primary.main, fontWeight: 'bold', mt: 0, mb: 2 }}>
     <Typography variant='h6' gutterBottom sx={{ color: theme.palette.primary.main, fontWeight: 'bold', mt: 0, mb: 2 }}>
       {children}
     </Typography>
@@ -791,12 +212,12 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     <TextField
       select
       fullWidth
-      label={label}
+      // label={label}
       value={value}
       onChange={e => setValue(e.target.value)}
       SelectProps={{
         renderValue: selected => (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, height: '100%' }}>
             {selected ? (
               <Chip
                 key={selected as string}
@@ -806,10 +227,12 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   event.stopPropagation()
                 }}
                 sx={{
-                  borderColor: theme.palette.primary.main,
-                  color: theme.palette.primary.main,
+                  border: `1px solid ${theme.palette.primary.main}`,
+                  backgroundColor: '#F4EFF9',
+                  color: theme.palette.primary.black,
                   '& .MuiChip-deleteIcon': {
                     color: theme.palette.primary.main
+                    // border: `1px solid ${theme.palette.primary.main}`
                   }
                 }}
               />
@@ -828,199 +251,413 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     </TextField>
   )
 
+  const handleEmployeeRangeChange = (event: SelectChangeEvent<string>) => {
+    const newEmployeeRange = event.target.value as string
+    setEmployeeRange(newEmployeeRange)
+    onUpdate({
+      searchParameters: {
+        ...campaignData.searchParameters,
+        employeeRange: newEmployeeRange
+      }
+    })
+  }
+
+  const handleRevenueChange = (event: Event, newValue: number | number[]) => {
+    setRevenueRange(newValue as [number, number])
+  }
+
+  const handleIndustryChange = (event: React.SyntheticEvent, newValue: string[]) => {
+    setIndustries(newValue)
+  }
+
+  const handleKeywordChange = (event: React.SyntheticEvent, newValue: string[]) => {
+    setKeywords(newValue)
+  }
+
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-      <Box ref={targetCompaniesRef} sx={{ mb: 5, mt: 10, textAlign: 'center' }}>
-        <SectionTitle>Campaign Name</SectionTitle>
-        <TextField
-          fullWidth
-          label='Campaign Name'
-          value={campaignName}
-          onChange={e => setCampaignName(e.target.value)}
-          sx={{ mb: 10, width: '80%' }}
-        />
-
-        <SectionTitle>Target Companies</SectionTitle>
-
-        <Typography sx={{ mb: 10 }}>
-          Which of the following best describes what your <strong>target companies</strong> provide?
-        </Typography>
-        <RadioGroup
-          value={targetCompanyProductService}
-          onChange={e => setTargetCompanyProductService(e.target.value as 'product' | 'service')}
+      <Box ref={targetCompaniesRef} sx={{ mb: 5, textAlign: 'center' }}>
+        <div
+          style={{
+            borderBottom: '1px solid #EEEEEE',
+            paddingBottom: 20,
+            paddingTop: 20,
+            textAlign: 'left'
+          }}
         >
-          <Grid container spacing={2}>
-            {[
-              { label: 'Services', value: 'service' },
-              { label: 'Product', value: 'product' }
-            ].map(option => (
-              <Grid item xs={12} sm={6} key={option.value} sx={{ mb: 10 }}>
-                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
+          <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
+            Ideal Customer Profile (ICP) Definition
+          </Typography>
+          <Typography color={'primary.black'}>Define the target customer profile</Typography>
+        </div>
+        <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
+          <Grid container spacing={12}>
+            <Grid item xs={12}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                Name of the Campaign
+              </Typography>
+              <TextField
+                placeholder='E.g. Marketing Campaign'
+                fullWidth
+                // label='Campaign Name'
+                value={campaignName}
+                onChange={e => setCampaignName(e.target.value)}
+                // sx={{ mb: 10, width: '80%' }}
+              />
+            </Grid>
+          </Grid>
+        </div>
+        <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
+          <Grid container spacing={12}>
+            <Grid item xs={6}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                Specify the target company size
+              </Typography>
+              <FormControl fullWidth>
+                <Select
+                  value={employeeRange}
+                  onChange={handleEmployeeRangeChange}
+                  displayEmpty
+                  inputProps={{ 'aria-label': 'Without label' }}
+                >
+                  {employeeRangeOptions.map(option => (
+                    <MenuItem
+                      key={option}
+                      value={option}
+                      sx={{
+                        bgcolor: theme.palette.primary.white,
+                        my: 0,
+                        color: theme.palette.primary.main,
+                        py: 0,
+                        '&.Mui-selected': { bgcolor: theme.palette.primary.main, color: theme.palette.primary.white }
+                      }}
+                    >
+                      {option} employees
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid item xs={6}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                Where is the customer based geographically?
+              </Typography>
+              <Autocomplete
+                multiple
+                options={allCountries}
+                value={targetCountries}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderColor: theme.palette.primary.main,
+                    borderWidth: '1px'
+                  }
+                }}
+                componentsProps={{
+                  popper: {
+                    sx: {
+                      '& .MuiPaper-root': {
+                        backgroundColor: theme.palette.primary.white,
+                        color: theme.palette.primary.main,
+                        border: `1px solid ${theme.palette.primary.main}`,
+                        '& .MuiAutocomplete-option': {
+                          '&:hover, &.Mui-focused': {
+                            backgroundColor: theme.palette.primary.light
+                          }
+                        }
+                      }
+                    }
+                  }
+                }}
+                // ListboxProps={{
+                //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
+                // }}
+                onChange={(_, newValue) => setTargetCountries(newValue as string[])}
+                renderTags={(value: string[], getTagProps) =>
+                  value.map((option: string, index: number) => {
+                    const { key, ...tagProps } = getTagProps({ index })
+                    return (
+                      <Chip
+                        key={key}
+                        {...tagProps}
+                        variant='outlined'
+                        label={option}
+                        sx={{
+                          borderColor: theme.palette.primary.main,
+                          color: theme.palette.primary.main,
+                          '& .MuiChip-deleteIcon': {
+                            color: theme.palette.primary.main
+                          }
+                        }}
+                      />
+                    )
+                  })
+                }
+                renderInput={params => (
+                  <TextField
+                    {...params}
+                    variant='outlined'
+                    // label='Target Countries'
+                    placeholder={targetCountries.length ? '' : 'Select target countries'}
+                    InputLabelProps={{ shrink: true }}
+                  />
+                )}
+              />
+            </Grid>
+          </Grid>
+        </div>
+        <div
+          style={{
+            borderBottom: '1px solid #EEEEEE',
+            paddingBottom: 15,
+            paddingTop: 15,
+            textAlign: 'left'
+          }}
+        >
+          <Typography fontSize={18} sx={{ pb: 4 }} fontWeight={'500'} color={'primary.black'}>
+            What does the customer do?
+          </Typography>
+          <RadioGroup
+            value={targetCompanyProductService}
+            onChange={e => setTargetCompanyProductService(e.target.value as 'product' | 'service')}
+          >
+            <Grid container spacing={2}>
+              {[
+                {
+                  label: 'Services',
+                  value: 'service',
+                  icon: <Layers color={theme.palette.primary.main} />,
+                  description: 'Web Development, Agencies'
+                },
+                {
+                  label: 'Product',
+                  value: 'product',
+                  icon: <Layers color={theme.palette.primary.main} />,
+                  description: 'Software Companies, FMCGs'
+                }
+              ].map(option => (
+                <Grid item xs={6} key={option.value}>
                   <FormControlLabel
                     value={option.value}
                     control={<Radio sx={{ display: 'none' }} />}
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'center'
-                    }}
                     label={
                       <StyledRadioCard selected={targetCompanyProductService === option.value}>
-                        <Typography variant='h6' color={'inherit'}>
-                          {option.label}
-                        </Typography>
-                        <Typography variant='body2' color='inherit'>
-                          {/* <Typography variant='body2' color=''> */}
-                          {option.label === 'Services' ? 'Web Development, Agencies' : 'Software Companies, FMCG'}
-                        </Typography>
-                      </StyledRadioCard>
-                    }
-                    labelPlacement='bottom'
-                  />
-                </motion.div>
-              </Grid>
-            ))}
-          </Grid>
-        </RadioGroup>
-        <Typography sx={{ mb: 10 }}>
-          Which of the following best describes what <strong>Your </strong>company provides?
-        </Typography>
-        <RadioGroup
-          value={campaignData.campaignDetails.productService}
-          onChange={e =>
-            onUpdate({ campaignDetails: { ...campaignData.campaignDetails, productService: e.target.value } })
-          }
-        >
-          <Grid container spacing={2}>
-            {[
-              { label: 'Services', value: 'service' },
-              { label: 'Product', value: 'product' }
-            ].map(option => (
-              <Grid item xs={12} sm={6} key={option.value} sx={{ mb: 5 }}>
-                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                  <FormControlLabel
-                    value={option.value}
-                    control={<Radio sx={{ display: 'none' }} />}
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'center'
-                    }}
-                    label={
-                      <StyledRadioCard selected={campaignData.campaignDetails.productService === option.value}>
-                        <Typography variant='h6' color='inherit' sx={{ fontWeight: 'bold' }}>
-                          {option.label}
-                        </Typography>
-                        <Typography variant='body2' color='inherit'>
-                          {option.label === 'Services' ? 'Web Development, Agencies' : 'Software Companies, FMCG'}
-                        </Typography>
-                      </StyledRadioCard>
-                    }
-                    labelPlacement='bottom'
-                  />
-                </motion.div>
-              </Grid>
-            ))}
-          </Grid>
-        </RadioGroup>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'start', width: '100%' }}>
+                          <Box
+                            sx={{
+                              backgroundColor: '#EFE9F5',
+                              borderRadius: '50%',
+                              width: 40,
+                              height: 40,
+                              display: 'flex',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              marginRight: 2
+                            }}
+                          >
+                            {option.icon}
+                          </Box>
+                          <Box sx={{ textAlign: 'left', flexGrow: 1 }}>
+                            <Typography
+                              variant='subtitle1'
+                              // fontSize={16}
+                              color={targetCompanyProductService === option.value ? 'primary.main' : 'primary.black'}
+                              sx={{ fontWeight: '500' }}
+                            >
+                              {option.label}
+                            </Typography>
+                            <Typography
+                              variant='body2'
+                              // fontSize={14}
+                              color={targetCompanyProductService === option.value ? 'primary.main' : 'text.secondary'}
+                            >
+                              {option.description}
+                            </Typography>
+                          </Box>
 
-        <Typography sx={{ mt: 4, mb: 2 }}>Which Keywords best describes your target companies?</Typography>
-        <Autocomplete
-          multiple
-          freeSolo
-          options={customerOptions}
-          value={customerDescriptions}
-          onChange={(_, newValue) => setCustomerDescriptions(newValue)}
-          renderTags={(value: string[], getTagProps) =>
-            value.map((option: string, index: number) => {
-              const { key, ...tagProps } = getTagProps({ index })
-              return (
-                <Chip
-                  key={key}
-                  {...tagProps}
-                  variant='outlined'
-                  label={option}
+                          <Box
+                            sx={{
+                              position: 'relative',
+                              top: -10,
+                              right: 0,
+                              opacity: targetCompanyProductService === option.value ? 1 : 0,
+                              transition: 'opacity 0.3s ease-in-out'
+                            }}
+                          >
+                            <CheckCircle color={theme.palette.primary.main} />
+                          </Box>
+                        </Box>
+                      </StyledRadioCard>
+                    }
+                    sx={{ margin: 0, width: '100%' }}
+                  />
+                </Grid>
+              ))}
+            </Grid>
+          </RadioGroup>
+        </div>
+        <div
+          style={{
+            borderBottom: '1px solid #EEEEEE',
+            paddingBottom: 15,
+            paddingTop: 15,
+            textAlign: 'left'
+          }}
+        ></div>
+        <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
+          <Grid container spacing={12}>
+            <Grid item xs={6}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                Which Industry does your customer fall into?
+              </Typography>
+              <Autocomplete
+                multiple
+                id='industries-autocomplete'
+                // sx={{
+                //   width: '95%',
+                //   height: '100%',
+                //   '& .MuiOutlinedInput-root': {
+                //     borderColor: theme.palette.primary.main,
+                //     borderWidth: '1px'
+                //   }
+                // }}
+                // componentsProps={{
+                //   popper: {
+                //     sx: {
+                //       '& .MuiPaper-root': {
+                //         backgroundColor: theme.palette.primary.white,
+                //         color: theme.palette.primary.main,
+                //         border: `1px solid ${theme.palette.primary.main}`,
+                //         '& .MuiAutocomplete-option': {
+                //           '&:hover, &.Mui-focused': {
+                //             backgroundColor: theme.palette.primary.light
+                //           }
+                //         }
+                //       }
+                //     }
+                //   }
+                // }}
+                options={[]}
+                freeSolo
+                value={industries}
+                onChange={handleIndustryChange}
+                renderTags={(value: string[], getTagProps) =>
+                  value.map((option: string, index: number) => {
+                    const { key, ...tagProps } = getTagProps({ index })
+                    return <Chip key={key} {...tagProps} variant='outlined' label={option} />
+                  })
+                }
+                renderInput={params => (
+                  <TextField {...params} variant='outlined' placeholder='Type and press enter to add industries' />
+                )}
+              />
+            </Grid>
+            <Grid item xs={6}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                Keywords that help define the Industry
+              </Typography>
+              <Autocomplete
+                multiple
+                id='keywords-autocomplete'
+                options={[]}
+                freeSolo
+                value={keywords}
+                onChange={handleKeywordChange}
+                renderTags={(value: string[], getTagProps) =>
+                  value.map((option: string, index: number) => {
+                    const { key, ...tagProps } = getTagProps({ index })
+                    return <Chip key={key} {...tagProps} variant='outlined' label={option} />
+                  })
+                }
+                renderInput={params => (
+                  <TextField {...params} variant='outlined' placeholder='Type and press enter to add keywords' />
+                )}
+              />
+            </Grid>
+          </Grid>
+        </div>
+
+        <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
+          <Grid container spacing={3}>
+            <Grid item xs={6}>
+              <Typography fontSize={15} fontWeight={'500'} color={'primary.black'} sx={{ mb: 2 }}>
+                Estimated Revenue of the Company?
+              </Typography>
+              <Box sx={{ width: '95%', display: 'flex', alignItems: 'center' }}>
+                <Box
                   sx={{
-                    color: theme.palette.primary.main,
-                    '& .MuiChip-deleteIcon': {
-                      color: theme.palette.primary.main
+                    width: 60,
+                    height: 40,
+                    border: '1px solid',
+                    borderColor: '#EEEEEE',
+                    borderRadius: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mr: 2,
+                    color: theme.palette.primary.black,
+                    fontSize: 14,
+                    fontWeight: 400
+                  }}
+                >
+                  {revenueRange[0]}M
+                </Box>
+                <Slider
+                  value={revenueRange}
+                  onChange={handleRevenueChange}
+                  valueLabelDisplay='auto'
+                  min={0}
+                  max={100}
+                  sx={{
+                    flex: 1,
+                    mx: 2,
+                    '& .MuiSlider-rail': { backgroundColor: theme.palette.primary.main, opacity: 0.3 },
+                    '& .MuiSlider-track': { backgroundColor: theme.palette.primary.main },
+                    '& .MuiSlider-thumb': {
+                      backgroundColor: theme.palette.primary.main,
+                      border: '2px solid white',
+                      '&:hover, &.Mui-focusVisible': {
+                        boxShadow: `0px 0px 0px 8px ${theme.palette.primary.main}33`
+                      }
                     }
                   }}
                 />
-              )
-            })
-          }
-          renderInput={params => (
-            <TextField
-              {...params}
-              sx={{ mb: 5, width: '80%' }}
-              variant='outlined'
-              label='Target Company Descriptions'
-              placeholder={customerDescriptions.length ? '' : 'Enter target company descriptions'}
-            />
-          )}
-        />
-
-        <Typography sx={{ mb: 2 }}>Specify the employee range for target companies.</Typography>
-        <Grid container spacing={2} sx={{ mb: 5, display: 'flex', justifyContent: 'center' }}>
-          <Grid item xs={4}>
-            {renderRangeDropdown('Minimum Employees', employeeRangeMin, setEmployeeRangeMin, employeeRangeOptions)}
-          </Grid>
-          <Grid item xs={4}>
-            {renderRangeDropdown('Maximum Employees', employeeRangeMax, setEmployeeRangeMax, employeeRangeOptions)}
-          </Grid>
-        </Grid>
-
-        <Typography sx={{ mt: 4, mb: 2 }}>Specify the revenue range for target companies.</Typography>
-        <Grid container spacing={2} sx={{ mb: 5, display: 'flex', justifyContent: 'center' }}>
-          <Grid item xs={4}>
-            {renderRangeDropdown('Minimum Revenue', revenueRangeMin, setRevenueRangeMin, revenueRangeOptions)}
-          </Grid>
-          <Grid item xs={4}>
-            {renderRangeDropdown('Maximum Revenue', revenueRangeMax, setRevenueRangeMax, revenueRangeOptions)}
-          </Grid>
-        </Grid>
-
-        <Typography sx={{ mb: 2 }}>Which geographical locations do you want to target in this campaign?</Typography>
-        <Autocomplete
-          multiple
-          options={allCountries}
-          value={targetCountries}
-          sx={{ margin: '0 auto', width: '80%' }}
-          onChange={(_, newValue) => setTargetCountries(newValue as string[])}
-          renderTags={(value: string[], getTagProps) =>
-            value.map((option: string, index: number) => {
-              const { key, ...tagProps } = getTagProps({ index })
-              return (
-                <Chip
-                  key={key}
-                  {...tagProps}
-                  variant='outlined'
-                  label={option}
+                <Box
                   sx={{
-                    borderColor: theme.palette.primary.main,
-                    color: theme.palette.primary.main,
-                    '& .MuiChip-deleteIcon': {
-                      color: theme.palette.primary.main
-                    }
+                    width: 60,
+                    height: 40,
+                    border: '1px solid',
+                    borderColor: '#EEEEEE',
+                    borderRadius: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    ml: 2,
+                    color: theme.palette.primary.black,
+                    fontSize: 14,
+                    fontWeight: 400
                   }}
-                />
-              )
-            })
-          }
-          renderInput={params => (
-            <TextField
-              {...params}
-              variant='outlined'
-              label='Target Countries'
-              sx={{ mb: 5 }}
-              placeholder={targetCountries.length ? '' : 'Select target countries'}
-              InputLabelProps={{ shrink: true }} // Ensure label stays on top
-            />
-          )}
-        />
+                >
+                  {revenueRange[1]}M
+                </Box>
+              </Box>
+            </Grid>
+            <Grid item xs={6}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                Funding Stage of the company?
+              </Typography>
+              <TextField fullWidth sx={{ width: '95%' }} />
+            </Grid>
+          </Grid>
+        </div>
       </Box>
+      <Typography fontSize={18} sx={{ pb: 4 }} fontWeight={'500'} color={'primary.black'}>
+        Customer Personas
+      </Typography>
 
-      <Box ref={personasRef} sx={{ mb: 5, width: '80%', mx: 'auto', textAlign: 'center' }}>
-        <SectionTitle>Personas</SectionTitle>
+      <Box
+        ref={personasRef}
+        sx={{ mb: 5, py: 5, px: 5, borderRadius: 2, width: '100%', mx: 'auto', bgcolor: '#F4EFF9' }}
+      >
         <AnimatePresence>
           {personas.map((persona, personaIndex) => (
             <motion.div
@@ -1035,15 +672,20 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   mb: 3,
 
                   p: 3,
-                  border: '1px solid',
-                  borderColor: theme.palette.primary.light,
+                  // border: '1px solid',
+                  // borderColor: theme.palette.secondary.light,
                   borderRadius: 2,
-                  bgcolor: theme.palette.background.paper
+                  bgcolor: theme.palette.primary.white
                 }}
+                width='100%'
               >
-                <Box display='flex' justifyContent='space-between' alignItems='center' mb={2}>
-                  <Typography variant='subtitle1' sx={{ fontWeight: 'bold' }}>
+                {/* <Box display='flex' justifyContent='space-between' alignItems='center' mb={2}> */}
+                <Box width='100%'>
+                  {/* <Typography variant='subtitle1' sx={{ fontWeight: 'bold' }}>
                     Persona {personaIndex + 1}
+                  </Typography> */}
+                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 0 }}>
+                    Name the Persona
                   </Typography>
                   {personaIndex > 0 && (
                     <IconButton onClick={() => handleRemovePersona(personaIndex)} size='medium'>
@@ -1054,11 +696,14 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 </Box>
                 <TextField
                   fullWidth
-                  label='Title'
+                  // label='Title'
                   value={persona.title}
                   onChange={e => handlePersonaChange(personaIndex, 'title', e.target.value)}
                   sx={{ mb: 2 }}
                 />
+                <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                  Job Functions
+                </Typography>
                 <Autocomplete
                   multiple
                   freeSolo
@@ -1088,13 +733,19 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   renderInput={params => (
                     <TextField
                       {...params}
-                      label='Job Functions'
+                      // label='Job Functions'
                       variant='outlined'
                       placeholder={persona.jobFunction.length ? '' : 'Select Job Functions'}
                     />
                   )}
                   sx={{ mb: 2 }}
+                  // ListboxProps={{
+                  //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
+                  // }}
                 />
+                <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                  Seniority
+                </Typography>
                 <Autocomplete
                   multiple
                   freeSolo
@@ -1124,22 +775,41 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   renderInput={params => (
                     <TextField
                       {...params}
-                      label='Seniority'
+                      // label='Seniority'
                       variant='outlined'
                       placeholder={persona.seniority.length ? '' : 'Select Seniority'}
                     />
                   )}
+                  // ListboxProps={{
+                  //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
+                  // }}
                 />
               </Box>
             </motion.div>
           ))}
         </AnimatePresence>
-        <Button variant='contained' startIcon={<IoAdd />} onClick={handleAddPersona} sx={{ mt: 2 }}>
-          Add Persona
+        <Button
+          variant='contained'
+          // color='primary.main'
+          // startIcon={<IoAdd />}
+          onClick={handleAddPersona}
+          // sx={{ mt: 0, bgcolor: `${theme.palette.primary.main} !important` }}
+          sx={{
+            background: 'none',
+            bgcolor: theme.palette.primary.main,
+            borderRadius: 50,
+            fontSize: 15,
+            fontWeight: 400,
+            color: theme.palette.primary.white,
+            py: 2,
+            px: 5
+          }}
+        >
+          Add Another Persona
         </Button>
       </Box>
 
-      <Box ref={advancedRef} sx={{ mb: 5, mx: 'auto', textAlign: 'center' }}>
+      {/* <Box ref={advancedRef} sx={{ mb: 5, mx: 'auto', textAlign: 'center' }}>
         <Button variant='outlined' startIcon={<IoSettingsOutline />} onClick={toggleAdvancedSection} disabled>
           Advanced ICP
         </Button>
@@ -1163,7 +833,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
             <TextField fullWidth label='Magic Control 1' value='Abra Kadabra' disabled sx={{ mb: 2 }} />
           </Box>
         </Collapse>
-      </Box>
+      </Box> */}
     </motion.div>
   )
 }

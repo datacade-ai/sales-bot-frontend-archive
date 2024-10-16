@@ -3,11 +3,13 @@ import { useRouter } from 'next/router'
 import { Tabs, Tab, Box, Typography, Card } from '@mui/material'
 import CampaignReviewForm from 'src/pages/campaign/campaignReview/components/campaignReviewForm'
 import { CampaignContext } from 'src/context/Campaign/CampaignContext'
+import { useTheme } from '@mui/material/styles'
 
 const CampaignDetails: React.FC = () => {
   const router = useRouter()
   const { id, editable } = router.query // 'id' comes from the URL
   const { campaignsList, fetchCampaigns, loading } = useContext(CampaignContext)
+  const theme = useTheme()
   const [tabIndex, setTabIndex] = useState(0)
   const [campaignData, setCampaignData] = useState<any>(null)
 
@@ -51,7 +53,7 @@ const CampaignDetails: React.FC = () => {
   }
 
   return (
-    <Card>
+    <Card sx={{ bgcolor: '#fff !important' }}>
       <Box sx={{ width: '100%' }}>
         <Tabs value={tabIndex} onChange={handleTabChange}>
           <Tab label='ICP' />

@@ -82,9 +82,7 @@ const ScheduledMessagesList: React.FC = () => {
                   elevation={1}
                   sx={{
                     bgcolor:
-                      theme.palette.mode === 'dark'
-                        ? theme.palette.customColors.darkPaperBg
-                        : theme.palette.background.paper,
+                      theme.palette.mode !== 'dark' ? theme.palette.primary.white : theme.palette.background.paper,
                     borderRadius: 2
                   }}
                 >
@@ -133,7 +131,7 @@ const ScheduledMessagesList: React.FC = () => {
                       <Grid item xs={12} sm={6}>
                         <Box display='flex' flexDirection='column' alignItems='flex-end'>
                           <Box display='flex' alignItems='center' justifyContent='flex-end' mb={1}>
-                            <Typography variant='body2' color='textSecondary' mr={1}>
+                            <Typography variant='body2' color='primary' mr={3}>
                               Status:
                             </Typography>
                             <Chip
@@ -143,7 +141,7 @@ const ScheduledMessagesList: React.FC = () => {
                             />
                           </Box>
                           <Box display='flex' alignItems='center' justifyContent='flex-end'>
-                            <Typography variant='body2' color='textSecondary' mr={1}>
+                            <Typography variant='body2' color='textSecondary' mr={3}>
                               Sending window:
                             </Typography>
                             <Chip
@@ -163,21 +161,20 @@ const ScheduledMessagesList: React.FC = () => {
                         </Box>
                       </Grid>
                     </Grid>
-                    <Typography variant='body2' color='textSecondary' mb={0.5}>
+                    <Typography variant='body2' color='textSecondary' mb={1}>
                       Message:
                     </Typography>
                     <Typography
                       variant='body2'
                       sx={{
                         bgcolor:
-                          theme.palette.mode === 'dark'
-                            ? theme.palette.customColors.darkPaperBg
-                            : theme.palette.background.paper,
+                          theme.palette.mode !== 'dark' ? theme.palette.primary.white : theme.palette.background.paper,
+                        color: theme.palette.primary.black,
                         p: 2,
                         borderRadius: 1,
                         height: '200px',
-                        overflow: 'auto',
-                        color: 'primary'
+                        overflow: 'auto'
+                        // color: 'primary'
                       }}
                       dangerouslySetInnerHTML={{ __html: message.generatedMessage.body }}
                     />
