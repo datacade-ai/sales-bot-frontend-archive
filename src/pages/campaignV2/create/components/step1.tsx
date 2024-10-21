@@ -213,6 +213,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
       select
       fullWidth
       // label={label}
+      // label={label}
       value={value}
       onChange={e => setValue(e.target.value)}
       SelectProps={{
@@ -280,6 +281,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
         <div
           style={{
             borderBottom: '1px solid #EEEEEE',
+
             paddingBottom: 20,
             paddingTop: 20,
             textAlign: 'left'
@@ -290,23 +292,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
           </Typography>
           <Typography color={'primary.black'}>Define the target customer profile</Typography>
         </div>
-        <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
-          <Grid container spacing={12}>
-            <Grid item xs={12}>
-              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
-                Name of the Campaign
-              </Typography>
-              <TextField
-                placeholder='E.g. Marketing Campaign'
-                fullWidth
-                // label='Campaign Name'
-                value={campaignName}
-                onChange={e => setCampaignName(e.target.value)}
-                // sx={{ mb: 10, width: '80%' }}
-              />
-            </Grid>
-          </Grid>
-        </div>
+
         <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
           <Grid container spacing={12}>
             <Grid item xs={6}>
@@ -319,6 +305,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   onChange={handleEmployeeRangeChange}
                   displayEmpty
                   inputProps={{ 'aria-label': 'Without label' }}
+                  sx={{ bgcolor: theme.palette.primary.white }}
                 >
                   {employeeRangeOptions.map(option => (
                     <MenuItem
@@ -328,7 +315,8 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                         bgcolor: theme.palette.primary.white,
                         my: 0,
                         color: theme.palette.primary.main,
-                        py: 0,
+                        py: 2,
+                        '&:hover': { bgcolor: theme.palette.primary.main, color: theme.palette.primary.white },
                         '&.Mui-selected': { bgcolor: theme.palette.primary.main, color: theme.palette.primary.white }
                       }}
                     >
@@ -355,22 +343,33 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 componentsProps={{
                   popper: {
                     sx: {
+                      '& .MuiAutocomplete-listbox': {
+                        '&::-webkit-scrollbar': {
+                          mt: 10,
+                          width: '8px'
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          backgroundColor: theme.palette.primary.main,
+                          borderRadius: '4px'
+                        },
+                        '&::-webkit-scrollbar-thumb:hover': {
+                          backgroundColor: theme.palette.primary.dark
+                        }
+                      },
                       '& .MuiPaper-root': {
                         backgroundColor: theme.palette.primary.white,
                         color: theme.palette.primary.main,
                         border: `1px solid ${theme.palette.primary.main}`,
                         '& .MuiAutocomplete-option': {
                           '&:hover, &.Mui-focused': {
-                            backgroundColor: theme.palette.primary.light
+                            backgroundColor: theme.palette.primary.main,
+                            color: theme.palette.primary.white
                           }
                         }
                       }
                     }
                   }
                 }}
-                // ListboxProps={{
-                //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
-                // }}
                 onChange={(_, newValue) => setTargetCountries(newValue as string[])}
                 renderTags={(value: string[], getTagProps) =>
                   value.map((option: string, index: number) => {
@@ -382,7 +381,8 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                         variant='outlined'
                         label={option}
                         sx={{
-                          borderColor: theme.palette.primary.main,
+                          border: `1px solid ${theme.palette.primary.main}`,
+
                           color: theme.palette.primary.main,
                           '& .MuiChip-deleteIcon': {
                             color: theme.palette.primary.main
@@ -396,6 +396,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   <TextField
                     {...params}
                     variant='outlined'
+                    // label='Target Countries'
                     // label='Target Countries'
                     placeholder={targetCountries.length ? '' : 'Select target countries'}
                     InputLabelProps={{ shrink: true }}
@@ -543,7 +544,22 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 renderTags={(value: string[], getTagProps) =>
                   value.map((option: string, index: number) => {
                     const { key, ...tagProps } = getTagProps({ index })
-                    return <Chip key={key} {...tagProps} variant='outlined' label={option} />
+                    return (
+                      <Chip
+                        key={key}
+                        {...tagProps}
+                        variant='outlined'
+                        label={option}
+                        sx={{
+                          border: `1px solid ${theme.palette.primary.main}`,
+
+                          color: theme.palette.primary.main,
+                          '& .MuiChip-deleteIcon': {
+                            color: theme.palette.primary.main
+                          }
+                        }}
+                      />
+                    )
                   })
                 }
                 renderInput={params => (
@@ -565,12 +581,30 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 renderTags={(value: string[], getTagProps) =>
                   value.map((option: string, index: number) => {
                     const { key, ...tagProps } = getTagProps({ index })
-                    return <Chip key={key} {...tagProps} variant='outlined' label={option} />
+                    return (
+                      <Chip
+                        key={key}
+                        {...tagProps}
+                        variant='outlined'
+                        label={option}
+                        sx={{
+                          border: `1px solid ${theme.palette.primary.main}`,
+
+                          color: theme.palette.primary.main,
+                          '& .MuiChip-deleteIcon': {
+                            color: theme.palette.primary.main
+                          }
+                        }}
+                      />
+                    )
                   })
                 }
                 renderInput={params => (
                   <TextField {...params} variant='outlined' placeholder='Type and press enter to add keywords' />
                 )}
+                ListboxProps={{
+                  sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
+                }}
               />
             </Grid>
           </Grid>
@@ -580,7 +614,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
           <Grid container spacing={3}>
             <Grid item xs={6}>
               <Typography fontSize={15} fontWeight={'500'} color={'primary.black'} sx={{ mb: 2 }}>
-                Estimated Revenue of the Company?
+                Estimated Revenue of the Company? (USD)
               </Typography>
               <Box sx={{ width: '95%', display: 'flex', alignItems: 'center' }}>
                 <Box
@@ -684,18 +718,30 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   {/* <Typography variant='subtitle1' sx={{ fontWeight: 'bold' }}>
                     Persona {personaIndex + 1}
                   </Typography> */}
-                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 0 }}>
+                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                     Name the Persona
                   </Typography>
                   {personaIndex > 0 && (
-                    <IconButton onClick={() => handleRemovePersona(personaIndex)} size='medium'>
-                      {/* // <IconButton onClick={() => handleRemovePersona(personaIndex)} size='small'> */}
-                      <TiDelete />
-                    </IconButton>
+                    <Box width='100%' display='flex' justifyContent='end' alignItems='center' position='relative'>
+                      <IconButton
+                        onClick={() => handleRemovePersona(personaIndex)}
+                        size='medium'
+                        color='primary'
+                        sx={{
+                          position: 'absolute',
+                          bottom: 0,
+                          right: -5
+                        }}
+                      >
+                        {/* // <IconButton onClick={() => handleRemovePersona(personaIndex)} size='small'> */}
+                        <TiDelete />
+                      </IconButton>
+                    </Box>
                   )}
                 </Box>
                 <TextField
                   fullWidth
+                  // label='Title'
                   // label='Title'
                   value={persona.title}
                   onChange={e => handlePersonaChange(personaIndex, 'title', e.target.value)}
@@ -706,6 +752,43 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 </Typography>
                 <Autocomplete
                   multiple
+                  sx={{
+                    mb: 2,
+                    '& .MuiOutlinedInput-root': {
+                      borderColor: theme.palette.primary.main,
+                      borderWidth: '1px'
+                    }
+                  }}
+                  componentsProps={{
+                    popper: {
+                      sx: {
+                        '& .MuiAutocomplete-listbox': {
+                          '&::-webkit-scrollbar': {
+                            mt: 10,
+                            width: '8px'
+                          },
+                          '&::-webkit-scrollbar-thumb': {
+                            backgroundColor: theme.palette.primary.main,
+                            borderRadius: '4px'
+                          },
+                          '&::-webkit-scrollbar-thumb:hover': {
+                            backgroundColor: theme.palette.primary.dark
+                          }
+                        },
+                        '& .MuiPaper-root': {
+                          backgroundColor: theme.palette.primary.white,
+                          color: theme.palette.primary.main,
+                          border: `1px solid ${theme.palette.primary.main}`,
+                          '& .MuiAutocomplete-option': {
+                            '&:hover, &.Mui-focused': {
+                              backgroundColor: theme.palette.primary.main,
+                              color: theme.palette.primary.white
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }}
                   freeSolo
                   options={jobFunctionOptions}
                   value={persona.jobFunction}
@@ -720,7 +803,8 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                           variant='outlined'
                           label={option}
                           sx={{
-                            borderColor: theme.palette.primary.main,
+                            border: `1px solid ${theme.palette.primary.main}`,
+
                             color: theme.palette.primary.main,
                             '& .MuiChip-deleteIcon': {
                               color: theme.palette.primary.main
@@ -734,11 +818,12 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     <TextField
                       {...params}
                       // label='Job Functions'
+                      // label='Job Functions'
                       variant='outlined'
                       placeholder={persona.jobFunction.length ? '' : 'Select Job Functions'}
                     />
                   )}
-                  sx={{ mb: 2 }}
+
                   // ListboxProps={{
                   //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
                   // }}
@@ -751,6 +836,42 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   freeSolo
                   options={seniorityOptions}
                   value={persona.seniority}
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderColor: theme.palette.primary.main,
+                      borderWidth: '1px'
+                    }
+                  }}
+                  componentsProps={{
+                    popper: {
+                      sx: {
+                        '& .MuiAutocomplete-listbox': {
+                          '&::-webkit-scrollbar': {
+                            mt: 10,
+                            width: '8px'
+                          },
+                          '&::-webkit-scrollbar-thumb': {
+                            backgroundColor: theme.palette.primary.main,
+                            borderRadius: '4px'
+                          },
+                          '&::-webkit-scrollbar-thumb:hover': {
+                            backgroundColor: theme.palette.primary.dark
+                          }
+                        },
+                        '& .MuiPaper-root': {
+                          backgroundColor: theme.palette.primary.white,
+                          color: theme.palette.primary.main,
+                          border: `1px solid ${theme.palette.primary.main}`,
+                          '& .MuiAutocomplete-option': {
+                            '&:hover, &.Mui-focused': {
+                              backgroundColor: theme.palette.primary.main,
+                              color: theme.palette.primary.white
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }}
                   onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
                   renderTags={(value: string[], getTagProps) =>
                     value.map((option: string, index: number) => {
@@ -766,6 +887,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                             color: theme.palette.primary.main,
                             '& .MuiChip-deleteIcon': {
                               color: theme.palette.primary.main
+                              // color: theme.palette.primary.black
                             }
                           }}
                         />
@@ -775,6 +897,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   renderInput={params => (
                     <TextField
                       {...params}
+                      // label='Seniority'
                       // label='Seniority'
                       variant='outlined'
                       placeholder={persona.seniority.length ? '' : 'Select Seniority'}
@@ -808,32 +931,6 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
           Add Another Persona
         </Button>
       </Box>
-
-      {/* <Box ref={advancedRef} sx={{ mb: 5, mx: 'auto', textAlign: 'center' }}>
-        <Button variant='outlined' startIcon={<IoSettingsOutline />} onClick={toggleAdvancedSection} disabled>
-          Advanced ICP
-        </Button>
-        <Chip label='soon' sx={{ marginLeft: '10px' }} />
-        <Collapse in={showAdvanced}>
-          <Box
-            sx={{
-              mt: 2,
-              p: 3,
-              border: '1px solid',
-              borderColor: theme.palette.primary.light,
-              borderRadius: 2
-            }}
-          >
-            <Typography variant='body1' sx={{ mb: 2, fontWeight: 'bold' }}>
-              Advanced Sorcery
-            </Typography>
-            <Typography variant='body2' sx={{ mb: 2 }}>
-              Coming Soon
-            </Typography>
-            <TextField fullWidth label='Magic Control 1' value='Abra Kadabra' disabled sx={{ mb: 2 }} />
-          </Box>
-        </Collapse>
-      </Box> */}
     </motion.div>
   )
 }

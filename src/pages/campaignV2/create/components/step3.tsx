@@ -282,7 +282,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
         purpose: purpose
       }
     })
-  }, [selectedDays, selectedTimeRangeStart, selectedTimeRangeEnd, includeHolidays, followUps, purpose])
+  }, [selectedDays, selectedTimeRangeStart, selectedTimeRangeEnd, includeHolidays, purpose])
 
   const handleDayToggle = (day: string) => {
     setSelectedDays(prev => (prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]))
@@ -617,7 +617,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                   sx={{
                     ml: 1,
                     borderRadius: '50px',
-                    padding: '10px 20px',
+                    padding: '5px 20px',
                     height: 'auto',
                     fontSize: '16px',
                     fontWeight: 500,
@@ -693,12 +693,13 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                     </div>
                   </Box>
                 )}
-                <DaySelect value={followUp.days} onChange={handleDayChange(index)} displayEmpty>
+                <DaySelect value={followUp.days} onChange={handleDayChange(index)} displayEmpty sx={{ border: 'none' }}>
                   {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
                     <MenuItem
                       key={day}
                       value={day}
                       sx={{
+                        // borderRadius: 50,
                         backgroundColor: theme.palette.common.white,
                         color: theme.palette.primary.main,
                         '&:hover': {
@@ -727,12 +728,40 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
             ))}
           </SequenceBox>
           {followUps.length < 4 && (
-            <Button startIcon={<IoAdd />} onClick={handleAddFollowUp} variant='outlined' color='primary' sx={{ mt: 2 }}>
+            <Button
+              startIcon={<IoAdd />}
+              onClick={handleAddFollowUp}
+              variant='contained'
+              // color='primary'
+              sx={{
+                fontSize: 16,
+                pt: 1.5,
+                mt: 2,
+                background: 'none',
+                color: theme.palette.primary.white,
+                bgcolor: theme.palette.primary.main,
+                borderRadius: 50
+              }}
+            >
               Add Follow-up
             </Button>
           )}
           {followUps.length > 1 && (
-            <Button onClick={handleRemoveLastFollowUp} variant='outlined' color='secondary' sx={{ mt: 2, ml: 2 }}>
+            <Button
+              onClick={handleRemoveLastFollowUp}
+              variant='contained'
+              sx={{
+                textAlign: 'center',
+                pt: 1.5,
+                fontSize: 16,
+                mt: 2,
+                ml: 2,
+                background: 'none',
+                color: theme.palette.primary.white,
+                bgcolor: theme.palette.primary.main,
+                borderRadius: 50
+              }}
+            >
               Remove Last Follow-up
             </Button>
           )}

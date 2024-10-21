@@ -283,18 +283,29 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                   sx={{
                     mb: 3,
                     p: 3,
-                    borderRadius: 2
+                    borderRadius: 2,
+                    bgcolor: theme.palette.primary.white,
+                    border: `1px solid ${theme.palette.primary.main}`
                   }}
                   width='100%'
                 >
-                  <Box width='100%' display='flex' justifyContent='end' alignItems='center'>
+                  <Box width='100%' display='flex' justifyContent='end' alignItems='center' position='relative'>
                     {index > 0 && (
-                      <IconButton onClick={() => handleRemoveFeaturePainPointPair(index)} size='medium' color='primary'>
+                      <IconButton
+                        onClick={() => handleRemoveFeaturePainPointPair(index)}
+                        size='medium'
+                        color='primary'
+                        sx={{
+                          position: 'absolute',
+                          bottom: -30,
+                          right: -5
+                        }}
+                      >
                         <TiDelete />
                       </IconButton>
                     )}
                   </Box>
-                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 0 }}>
+                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                     Select the target Persona
                   </Typography>
                   <FormControl fullWidth sx={{ bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}>
@@ -327,7 +338,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                               label={value}
                               onDelete={() => handleDelete('keyFeatures', index, value)}
                               sx={{
-                                borderColor: theme.palette.primary.main,
+                                border: `1px solid ${theme.palette.primary.main}`,
+
                                 color: theme.palette.primary.main,
                                 '& .MuiChip-deleteIcon': {
                                   color: theme.palette.primary.main
@@ -345,7 +357,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       ))}
                     </Select>
                   </FormControl>
-                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3 }}>
+                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
                     Define the Key Feature of the product
                   </Typography>
                   <TextField
@@ -356,7 +368,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     onChange={e => handleFeaturePainPointChange(index, 'feature', e.target.value)}
                     sx={{ ...commonInputStyle, bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}
                   />
-                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3 }}>
+                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
                     Define the Pain Point of the customer
                   </Typography>
                   <TextareaAutosize
@@ -425,22 +437,29 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       sx={{
                         mb: 3,
                         p: 3,
-                        borderRadius: 2
+                        borderRadius: 2,
+                        bgcolor: theme.palette.primary.white,
+                        border: `1px solid ${theme.palette.primary.main}`
                       }}
                       width='100%'
                     >
-                      <Box width='100%' display='flex' justifyContent='end' alignItems='center'>
+                      <Box width='100%' display='flex' justifyContent='end' alignItems='center' position='relative'>
                         {index > 0 && (
                           <IconButton
                             onClick={() => handleRemoveField(setProofPoints, proofPoints, index)}
                             size='medium'
                             color='primary'
+                            sx={{
+                              position: 'absolute',
+                              bottom: -30,
+                              right: -5
+                            }}
                           >
                             <TiDelete />
                           </IconButton>
                         )}
                       </Box>
-                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 0 }}>
+                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2, pb: 0 }}>
                         Select the target Persona
                       </Typography>
                       <FormControl fullWidth sx={{ bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}>
@@ -475,7 +494,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                                   label={value}
                                   onDelete={() => handleDelete('proofPoints', index, value)}
                                   sx={{
-                                    borderColor: theme.palette.primary.main,
+                                    border: `1px solid ${theme.palette.primary.main}`,
+
                                     color: theme.palette.primary.main,
                                     '& .MuiChip-deleteIcon': {
                                       color: theme.palette.primary.main
@@ -493,7 +513,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                           ))}
                         </Select>
                       </FormControl>
-                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3 }}>
+                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
                         Define the Proof Point
                       </Typography>
                       <TextField

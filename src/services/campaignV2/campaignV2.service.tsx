@@ -182,15 +182,15 @@ export interface GenerateEmailInstruction {
 }
 
 export interface GenerateEmailPayload {
-  name: string;
-  instructions: GenerateEmailInstruction[];
-  saveCheckpoint: boolean;
-  campaignId: number | null;
-  product_service_description: string;
-  product_service: string;
-  pain_point: string;
-  key_feature: string;
-  proof_point: string;
+  name: string
+  instructions: GenerateEmailInstruction[]
+  saveCheckpoint: boolean
+  campaignId: number | null
+  product_service_description: string
+  product_service: string
+  pain_point: string
+  key_feature: string
+  proof_point: string
 }
 
 // Update or add this interface

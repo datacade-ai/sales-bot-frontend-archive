@@ -28,9 +28,10 @@ import { CreateCampaignPayload, CampaignSettings } from 'src/services/campaignV2
 import { GenerateEmailInstruction } from 'src/services/campaignV2/campaignV2.service'
 import { styled } from '@mui/material/styles'
 import { borderBottom } from '@mui/system'
+import Step5 from './step5'
 
 // const steps = ['Campaign Details', 'Set Offer', 'Settings', 'Review & Submit']
-const steps = ['ICP', 'Set Offer', 'Campaign Settings', 'Approch Definition']
+const steps = ['ICP', 'Set Offer', 'Campaign Settings', 'Approch Definition', 'Launch']
 
 interface Feature {
   feature: string
@@ -154,7 +155,7 @@ const CreateCampaignForm: React.FC = () => {
           saturday: 5
         }
         return dayMap[day]
-      }),
+      })
       // emailSendTime: data.campaignSettings.emailSendTime || '',
       // timezone: data.campaignSettings.timezone || ''
     }
@@ -189,14 +190,14 @@ const CreateCampaignForm: React.FC = () => {
   }, [activeTab])
 
   const handleSubmit = async () => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      const transformedPayload = transformToRequiredPayload(campaignData);
-      const response = await createCampaign(transformedPayload);
+      const transformedPayload = transformToRequiredPayload(campaignData)
+      const response = await createCampaign(transformedPayload)
       if (response.success) {
-        console.log('Campaign created successfully');
-        const campaignId = response.data.campaignId;
-
+        console.log('Campaign created successfully')
+        const campaignId = response.data.campaignId
+        debugger
         const emailPayload: GenerateEmailPayload = {
           name: currentBot,
           instructions: currentInstructions,
@@ -207,24 +208,24 @@ const CreateCampaignForm: React.FC = () => {
           pain_point: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.painPoint).join(', '),
           key_feature: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.feature).join(', '),
           proof_point: campaignData.campaignDetails.proofPoints.map((pp: any) => pp.proof).join(', ')
-        };
+        }
 
-        const emailResponse = await generateEmail(emailPayload);
+        const emailResponse = await generateEmail(emailPayload)
         if (emailResponse.success) {
-          console.log('Email generated successfully');
-          router.push('/campaignV2');
+          console.log('Email generated successfully')
+          router.push('/campaignV2')
         } else {
-          console.error('Email generation failed');
+          console.error('Email generation failed')
         }
       } else {
-        console.error('Campaign creation failed');
+        console.error('Campaign creation failed')
       }
     } catch (error) {
-      console.error('Error in handleSubmit:', error);
+      console.error('Error in handleSubmit:', error)
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   return (
     <Box
@@ -254,6 +255,7 @@ const CreateCampaignForm: React.FC = () => {
           <CardContent
             sx={{
               p: 4,
+              pt: 0,
               backgroundColor: 'primary.white'
               // boxShadow: 'none !important'
             }}
@@ -287,7 +289,17 @@ const CreateCampaignForm: React.FC = () => {
                 campaignData={campaignData}
                 setCurrentBot={setCurrentBot}
                 setCurrentPrompt={setCurrentPrompt}
-                isLoading={isLoading}
+                setCurrentInstructions={setCurrentInstructions}
+                numberOfFollowUps={campaignData.campaignSettings.followups.length} // Add this line
+              />
+            )}
+            {activeTab === 4 && (
+              <Step5
+                onSubmit={handleSubmit}
+                campaignData={campaignData}
+                setCurrentBot={setCurrentBot}
+                setCurrentPrompt={setCurrentPrompt}
+                // isLoading={isLoading}
                 setCurrentInstructions={setCurrentInstructions}
               />
             )}

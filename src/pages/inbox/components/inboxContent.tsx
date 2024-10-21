@@ -24,6 +24,9 @@ const InboxContent: React.FC = () => {
     setTabIndex(newValue)
   }
 
+  // Find the selected thread object
+  const selectedThread = emailThreads.find(thread => thread.threadId === selectedThreadId)
+
   return (
     <Box
       sx={{
@@ -91,8 +94,12 @@ const InboxContent: React.FC = () => {
           // bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'red'
         }}
       >
-        {selectedThreadId ? (
-          <EmailDetails threadId={selectedThreadId} onClose={handleCloseEmailDetails} />
+        {selectedThreadId && selectedThread ? (
+          <EmailDetails 
+            threadId={selectedThreadId} 
+            subject={selectedThread.subject} 
+            onClose={handleCloseEmailDetails} 
+          />
         ) : (
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
             <Typography variant='h6' color='textSecondary'>

@@ -99,3 +99,24 @@ export const markEmailAsReadApi = async (threadId: string): Promise<void> => {
     throw error
   }
 }
+
+// New interface for the reply payload
+interface ReplyEmailPayload {
+  threadId: string
+  reply: string
+}
+
+// New function to reply to an email
+export const replyToEmailApi = async (payload: ReplyEmailPayload): Promise<void> => {
+  try {
+    if (!payload.threadId) {
+      throw new Error('Invalid threadId: threadId is required')
+    }
+    const route = '/mail/reply'
+    const response = await postRequest(route, payload)
+    console.log('Reply sent successfully:', response)
+  } catch (error) {
+    console.error('Error in replyToEmailApi:', error)
+    throw error
+  }
+}

@@ -1,26 +1,38 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import parse, { HTMLReactParserOptions, Element } from 'html-react-parser'
 import DOMPurify from 'dompurify'
-import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider } from '@mui/material'
+import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider, Button } from '@mui/material'
 import { formatDistanceToNow } from 'date-fns'
 import { motion } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
 import { EmailMessage } from 'src/services/inbox/inbox.service'
+import { EditorState, convertToRaw } from 'draft-js'
+import dynamic from 'next/dynamic'
+import draftToHtml from 'draftjs-to-html'
+import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
+import { replyToEmailApi } from 'src/services/inbox/inbox.service'
+import { domToReact } from 'html-react-parser'
+import { decodeEmailBody } from 'src/context/inbox/InboxContext'
 
-const decodeHTMLEntities = (text: string): string => {
-  const textArea = document.createElement('textarea')
-  textArea.innerHTML = text
-  return textArea.value
-}
+// Dynamically import the Editor component
+const Editor = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), { ssr: false })
 
+// Define the EmailDetailsProps interface
 interface EmailDetailsProps {
   threadId: string
+  subject: string
   onClose: () => void
 }
 
-const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
+const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, subject, onClose }) => {
   const { emailData, emailThreads, markEmailAsRead } = useInbox()
   const theme = useTheme()
+  const [editorState, setEditorState] = useState(EditorState.createEmpty())
+
+  // Define threadSender and threadReceiver here
+  const firstEmail = emailData[0]
+  const threadSender = firstEmail ? firstEmail.sendFrom : ''
+  const threadReceiver = firstEmail ? firstEmail.sentTo : ''
 
   useEffect(() => {
     const markAsRead = async () => {
@@ -34,15 +46,12 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
     markAsRead()
   }, [threadId])
 
-  const thread = emailThreads.find(t => t.threadId === threadId)
-  const initialMessage = emailData[0]
-
   const getSenderDisplay = (email: EmailMessage): string => {
-    return email.isIncoming ? initialMessage.sentTo : initialMessage.sendFrom
+    return email.isIncoming ? threadReceiver : threadSender
   }
 
   const getReceiverDisplay = (email: EmailMessage): string => {
-    return email.isIncoming ? initialMessage.sendFrom : initialMessage.sentTo
+    return email.isIncoming ? threadSender: threadReceiver
   }
 
   const getAvatarLetter = (email: EmailMessage): string => {
@@ -54,39 +63,45 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
     return DOMPurify.sanitize(html)
   }
 
-  const parseEmailBody = (body: string, isInitial: boolean): React.ReactNode => {
+  const parseEmailBody = (body: string, isFirstEmail: boolean): React.ReactNode => {
     if (typeof body !== 'string') {
       console.error('Email body is not a string:', body)
       return ''
     }
 
-    let contentToRender: string
-
-    if (isInitial) {
-      contentToRender = body
-    } else {
-      // Extract content before <div class="gmail_quote">
-      const parts = body.split('<div class="gmail_quote">')
-      contentToRender = parts[0]
-    }
-
-    // Decode HTML entities
-    contentToRender = decodeHTMLEntities(contentToRender)
-
     // Sanitize the HTML content
-    const sanitizedHtml = DOMPurify.sanitize(contentToRender, {
-      ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span'],
-      ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail']
+    const sanitizedHtml = DOMPurify.sanitize(body, {
+      ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span', 'blockquote'],
+      ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
     })
+
+    // For non-first emails in a thread, extract content from the first div
+    let contentToRender = sanitizedHtml
+    if (!isFirstEmail) {
+      const parser = new DOMParser()
+      const doc = parser.parseFromString(sanitizedHtml, 'text/html')
+      const firstDiv = doc.querySelector('div')
+      if (firstDiv) {
+        contentToRender = firstDiv.innerHTML
+      }
+    }
 
     // Parse options
     const options: HTMLReactParserOptions = {
       replace: domNode => {
-        if (domNode instanceof Element && domNode.attribs) {
+        if (domNode instanceof Element) {
           // Handle links
-          if (domNode.name === 'a' && domNode.attribs.href) {
-            domNode.attribs.target = '_blank'
-            domNode.attribs.rel = 'noopener noreferrer'
+          if (domNode.name === 'a' && domNode.attribs && domNode.attribs.href) {
+            return (
+              <a
+                href={domNode.attribs.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: theme.palette.primary.main, textDecoration: 'none' }}
+              >
+                {domToReact(domNode.children as any, options)}
+              </a>
+            )
           }
           // Handle images
           if (domNode.name === 'img') {
@@ -103,7 +118,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
     }
 
     // Parse the sanitized HTML
-    return parse(sanitizedHtml, options)
+    return parse(contentToRender, options)
   }
 
   const renderEmailBody = (email: any) => {
@@ -123,6 +138,26 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
     return <Box dangerouslySetInnerHTML={{ __html: sanitizedBodyText }} />
   }
 
+  const handleEditorChange = (state: EditorState) => {
+    setEditorState(state)
+  }
+
+  const handleSendReply = async () => {
+    const htmlContent = draftToHtml(convertToRaw(editorState.getCurrentContent()))
+    try {
+      await replyToEmailApi({
+        threadId,
+        reply: htmlContent
+      })
+      console.log('Reply sent successfully')
+      // You might want to update the UI here, e.g., clear the editor, refresh the thread, etc.
+      setEditorState(EditorState.createEmpty())
+    } catch (error) {
+      console.error('Error sending reply:', error)
+      // Handle the error, e.g., show an error message to the user
+    }
+  }
+
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <Paper
@@ -131,22 +166,16 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
           py: 3,
           px: 4,
           my: 3,
-
           maxWidth: 800,
           mx: 'auto',
           borderRadius: 2,
-          // bgcolor: theme.palette.primary.white,
           bgcolor: theme.palette.primary.white,
           color: theme.palette.text.primary
         }}
       >
-        {thread && (
-          <Box sx={{ mb: 4 }}>
-            <Typography variant='h5' fontWeight='bold' sx={{ mb: 2 }}>
-              {thread.subject}
-            </Typography>
-          </Box>
-        )}
+        <Typography variant="h5" sx={{ mb: 3, fontWeight: 'bold' }}>
+          {subject}
+        </Typography>
         {emailData.map((email, index) => (
           <Box key={email.messageId} sx={{ mb: 4, bgcolor: theme.palette.primary.white }}>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
@@ -183,7 +212,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
                 mt: 4,
                 mb: 2,
                 p: 2,
-                // bgcolor: theme.palette.action.hover,
                 bgcolor: theme.palette.primary.white,
                 border: `1px solid ${theme.palette.divider}`,
                 borderRadius: 1,
@@ -198,6 +226,46 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, onClose }) => {
             {index < emailData.length - 1 && <Divider sx={{ my: 3 }} />}
           </Box>
         ))}
+        {/* Add reply field using Draft.js */}
+        <Box sx={{ mt: 4 }}>
+          <Typography variant="h6" sx={{ mb: 2 }}>Reply</Typography>
+          <Box
+            sx={{
+              border: `1px solid ${theme.palette.divider}`,
+              borderRadius: 1,
+              mb: 2,
+              '.rdw-editor-main': {
+                minHeight: 100,
+                maxHeight: 300,
+                overflow: 'auto',
+                padding: '0 1rem'
+              },
+              '.rdw-editor-toolbar': {
+                border: 'none',
+                borderBottom: `1px solid ${theme.palette.divider}`,
+                marginBottom: 0,
+                padding: '0.5rem'
+              }
+            }}
+          >
+            <Editor
+              editorState={editorState}
+              onEditorStateChange={handleEditorChange}
+              toolbar={{
+                options: ['inline', 'list', 'link', 'emoji'],
+                inline: {
+                  options: ['bold', 'italic', 'underline'],
+                },
+                list: {
+                  options: ['unordered', 'ordered'],
+                },
+              }}
+            />
+          </Box>
+          <Button variant="contained" color="primary" onClick={handleSendReply}>
+            Send Reply
+          </Button>
+        </Box>
       </Paper>
     </motion.div>
   )

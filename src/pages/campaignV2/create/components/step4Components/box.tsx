@@ -1,27 +1,10 @@
-import React, { useState } from 'react'
-import {
-  Box,
-  Grid,
-  Avatar,
-  Typography,
-  useTheme,
-  Modal,
-  Card,
-  CardContent,
-  CardMedia,
-  CardActionArea,
-  IconButton,
-  List,
-  ListItem,
-  ListItemText,
-  Divider
-} from '@mui/material'
-import InfoIcon from '@mui/icons-material/Info'
+import React from 'react'
+import { Box, Avatar, Typography, useTheme } from '@mui/material'
 import { keyframes } from '@mui/system'
 
-const waveAnimation = keyframes`
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+const gradientAnimation = keyframes`
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
 `
 
 function BoxComponent({
@@ -34,13 +17,6 @@ function BoxComponent({
   isSelected: boolean
 }) {
   const theme = useTheme()
-  const [open, setOpen] = useState(false)
-
-  const handleOpen = (event: React.MouseEvent) => {
-    event.stopPropagation()
-    setOpen(true)
-  }
-  const handleClose = () => setOpen(false)
 
   const handleBoxClick = () => {
     if (onBotSelect) {
@@ -49,140 +25,73 @@ function BoxComponent({
   }
 
   return (
-    <>
-      <Box
-        mt={10}
-        onClick={handleBoxClick}
+    <Box
+      onClick={handleBoxClick}
+      sx={{
+        width: 200,
+        height: 200,
+        borderRadius: '16px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px',
+        cursor: 'pointer',
+        backgroundColor: isSelected ? '#F4EFF9' : theme.palette.primary.white,
+        border: isSelected ? `1px solid ${theme.palette.primary.main}` : '1px solid #EAECF0',
+        position: 'relative',
+        overflow: 'hidden',
+        transition: 'all 0.3s ease',
+        '&:hover': {
+          boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)'
+        },
+        '&::before': isSelected
+          ? {
+              content: '""',
+              position: 'absolute',
+              top: -2,
+              left: -2,
+              right: -2,
+              bottom: -2,
+              background: 'linear-gradient(45deg, #99faeb, #10b2e1)',
+              zIndex: -1,
+              borderRadius: '18px',
+              animation: `${gradientAnimation} 3s linear infinite`,
+              backgroundSize: '200% 200%'
+            }
+          : {}
+      }}
+    >
+      <Avatar
+        alt={data.name}
+        src={data.image}
         sx={{
-          position: 'relative',
-          width: 250,
-          height: 300,
-          borderRadius: '2em',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          overflow: 'hidden',
-          cursor: 'pointer',
-          backgroundColor: isSelected ? theme.palette.action.selected : theme.palette.customColors.bodyBg,
-          pt: 3,
-          px: 2,
-          '&:hover .wave': {
-            backgroundColor: theme.palette.customColors.highlight,
-            top: '14%'
-          },
-          '&:hover .content': {
-            color: 'white',
-            transition: 'color 0.5s ease'
-          },
-          border: isSelected ? `2px solid ${theme.palette.primary.main}` : 'none'
+          width: 80,
+          height: 80,
+          marginBottom: '16px'
+        }}
+      />
+      <Typography
+        variant='subtitle1'
+        sx={{
+          fontWeight: 'bold',
+          color: theme.palette.text.primary,
+          textAlign: 'center'
         }}
       >
-        <IconButton
-          onClick={handleOpen}
-          sx={{
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            zIndex: 2,
-            color: theme.palette.text.primary
-          }}
-        >
-          <InfoIcon />
-        </IconButton>
-
-        <Box
-          className='wave'
-          sx={{
-            position: 'absolute',
-            top: '105%',
-            left: '-50%',
-            width: '200%',
-            height: '200%',
-            backgroundColor: theme.palette.customColors.highlight,
-            borderRadius: '38%',
-            transform: 'rotate(0deg)',
-            transition: 'all 0.5s ease',
-            animation: `${waveAnimation} 15s linear infinite`,
-            '&:hover': {
-              transform: 'scale(1.05)',
-              cursor: 'pointer'
-            }
-          }}
-        />
-        <Grid
-          container
-          direction='column'
-          justifyContent='center'
-          alignItems='center'
-          spacing={1}
-          sx={{ position: 'relative', zIndex: 1 }}
-          className='content'
-        >
-          <Grid item>
-            <Avatar alt={data.name} src={data.image} sx={{ width: 75, height: 75 }} />
-          </Grid>
-          <Grid item>
-            <Typography className='content'>{data.name}</Typography>
-          </Grid>
-        </Grid>
-      </Box>
-
-      <Modal
-        open={open}
-        onClose={handleClose}
-        aria-labelledby='modal-modal-title'
-        aria-describedby='modal-modal-description'
-        sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+        {data.name}
+      </Typography>
+      <Typography
+        variant='body2'
+        sx={{
+          color: theme.palette.text.secondary,
+          textAlign: 'center',
+          mt: 1
+        }}
       >
-        <Box
-          sx={{
-            width: '90%',
-            maxWidth: 600,
-            bgcolor: theme.palette.background.paper,
-            border: '2px solid',
-            borderColor: theme.palette.divider,
-            boxShadow: 24,
-            borderRadius: 2,
-            p: 4,
-            maxHeight: '90vh',
-            overflowY: 'auto'
-          }}
-        >
-          <Grid container spacing={3}>
-            <Grid item xs={12} sm={4}>
-              <Avatar
-                alt={data.name}
-                src={data.image}
-                sx={{ width: 120, height: 120, margin: 'auto', display: 'block' }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={8}>
-              <Typography variant='h4' component='h2' gutterBottom>
-                {data.name}
-              </Typography>
-              <Typography variant='subtitle1' color='text.secondary' gutterBottom>
-                {data.description}
-              </Typography>
-            </Grid>
-          </Grid>
-          <Divider sx={{ my: 3 }} />
-          <List>
-            <ListItem>
-              <ListItemText primary='Tone' secondary={data.tone} />
-            </ListItem>
-            <ListItem>
-              <ListItemText primary='Language' secondary={data.language} />
-            </ListItem>
-            <ListItem>
-              <ListItemText primary='Formality' secondary={data.formality} />
-            </ListItem>
-            <ListItem>
-              <ListItemText primary='Word Choice' secondary={data.wordChoice} />
-            </ListItem>
-          </List>
-        </Box>
-      </Modal>
-    </>
+        {data.description || 'Concise and straightforward'}
+      </Typography>
+    </Box>
   )
 }
 

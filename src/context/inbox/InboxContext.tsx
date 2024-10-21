@@ -6,6 +6,7 @@ import {
   markEmailAsReadApi,
   EmailMessage as ApiEmailMessage
 } from 'src/services/inbox/inbox.service'
+import he from 'he'; // Add this import at the top of the file
 
 interface InboxValuesType {
   loading: boolean
@@ -101,14 +102,14 @@ const InboxProvider = ({ children }: Props) => {
       const padding = '='.repeat((4 - (base64.length % 4)) % 4)
       const decodedBody = atob(base64 + padding)
 
-      // Try to parse as JSON in case it's a structured message
-      try {
-        const jsonBody = JSON.parse(decodedBody)
-        return jsonBody.body || jsonBody.message || decodedBody
-      } catch {
-        // If not JSON, return the decoded string
-        return decodedBody
-      }
+      // Convert the raw binary data to a UTF-8 string
+      const utf8Decoder = new TextDecoder('utf-8');
+      const utf8Text = utf8Decoder.decode(new Uint8Array([...decodedBody].map(char => char.charCodeAt(0))));
+
+      // Decode HTML entities
+      const decodedHtml = he.decode(utf8Text)
+
+      return decodedHtml
     } catch (error) {
       console.error('Error decoding email body:', error)
       return body // Return original body if decoding fails
@@ -184,3 +185,25 @@ const InboxProvider = ({ children }: Props) => {
 const useInbox = () => useContext(InboxContext)
 
 export { InboxProvider, useInbox }
+
+// Export the decodeEmailBody function
+export const decodeEmailBody = (body: string): string => {
+  try {
+    // Replace URL-safe Base64 characters and add padding
+    const base64 = body.replace(/-/g, '+').replace(/_/g, '/')
+    const padding = '='.repeat((4 - (base64.length % 4)) % 4)
+    const decodedBody = atob(base64 + padding)
+
+    // Convert the raw binary data to a UTF-8 string
+    const utf8Decoder = new TextDecoder('utf-8');
+    const utf8Text = utf8Decoder.decode(new Uint8Array([...decodedBody].map(char => char.charCodeAt(0))));
+
+    // Decode HTML entities
+    const decodedHtml = he.decode(utf8Text)
+
+    return decodedHtml
+  } catch (error) {
+    console.error('Error decoding email body:', error)
+    return body // Return original body if decoding fails
+  }
+}
