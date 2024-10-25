@@ -37,155 +37,174 @@ const ScheduledMessagesList: React.FC = () => {
   }
 
   return (
-    <Container maxWidth='lg'>
-      <Box display='flex' justifyContent='space-between' alignItems='center' mb={3}>
-        <Grid container>
-          <Grid item xs={12} md={6} lg={9}>
-            <Typography variant='h4' component='h1' sx={{ color: '#4a5568' }}>
-              Scheduled Messages
-            </Typography>
-          </Grid>
-          <Grid item xs={12} md={6} lg={3}>
-            <Button
-              variant='contained'
-              startIcon={<RefreshCw size={14} />}
-              onClick={refreshScheduledMessages}
-              sx={{
-                bgcolor: '#7c3aed',
-                '&:hover': { bgcolor: '#6d28d9' },
-                fontSize: '0.875rem',
-                py: 1,
-                px: 2,
-                width: '100%', // Full width for smaller screens
-                textAlign: 'center'
-              }}
-            >
-              Refresh Messages
-            </Button>
-          </Grid>
-        </Grid>
-      </Box>
-      {scheduledMessages.length === 0 ? (
-        <Typography align='center' py={4}>
-          No scheduled messages found.
-        </Typography>
-      ) : (
-        <Grid container spacing={3}>
-          {scheduledMessages.map((message, index) => (
-            <Grid item xs={12} sm={12} md={12} key={message.id}>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: index * 0.1 }}
-              >
-                <Card
-                  elevation={1}
-                  sx={{
-                    bgcolor:
-                      theme.palette.mode !== 'dark' ? theme.palette.primary.white : theme.palette.background.paper,
-                    borderRadius: 2
-                  }}
-                >
-                  <CardContent>
-                    <Grid container spacing={2}>
-                      <Grid item xs={12} sm={6}>
-                        <Box display='flex' flexDirection='column' alignItems='flex-start'>
-                          <Box display='flex' alignItems='center' mb={2}>
-                            <Typography variant='body2' color='textSecondary' mr={1} minWidth='60px'>
-                              To:
-                            </Typography>
-                            <Chip
-                              label={message.to.toUpperCase()}
-                              variant='outlined'
-                              color='primary'
-                              size='small'
-                              sx={{
-                                height: '24px',
-                                '& .MuiChip-label': {
-                                  fontSize: '0.75rem',
-                                  padding: '0 8px'
-                                }
-                              }}
-                            />
-                          </Box>
-                          <Box display='flex' alignItems='center' mb={1}>
-                            <Typography variant='body2' color='textSecondary' mr={1} minWidth='60px'>
-                              Subject:
-                            </Typography>
-                            <Chip
-                              label={message.generatedMessage.subject.toUpperCase()}
-                              variant='outlined'
-                              color='primary'
-                              size='small'
-                              sx={{
-                                height: '24px',
-                                '& .MuiChip-label': {
-                                  fontSize: '0.75rem',
-                                  padding: '0 8px'
-                                }
-                              }}
-                            />
-                          </Box>
-                        </Box>
-                      </Grid>
-                      <Grid item xs={12} sm={6}>
-                        <Box display='flex' flexDirection='column' alignItems='flex-end'>
-                          <Box display='flex' alignItems='center' justifyContent='flex-end' mb={1}>
-                            <Typography variant='body2' color='primary' mr={3}>
-                              Status:
-                            </Typography>
-                            <Chip
-                              label={message.status}
-                              size='small'
-                              sx={{ bgcolor: '#f59e0b', color: '#fff', mb: '8px' }}
-                            />
-                          </Box>
-                          <Box display='flex' alignItems='center' justifyContent='flex-end'>
-                            <Typography variant='body2' color='textSecondary' mr={3}>
-                              Sending window:
-                            </Typography>
-                            <Chip
-                              label={`${formatDate(message.sendingFrom)} - ${formatDate(message.sendingTo)}`}
-                              variant='outlined'
-                              color='primary'
-                              size='small'
-                              sx={{
-                                height: '24px',
-                                '& .MuiChip-label': {
-                                  fontSize: '0.75rem',
-                                  padding: '0 8px'
-                                }
-                              }}
-                            />
-                          </Box>
-                        </Box>
-                      </Grid>
-                    </Grid>
-                    <Typography variant='body2' color='textSecondary' mb={1}>
-                      Message:
-                    </Typography>
-                    <Typography
-                      variant='body2'
-                      sx={{
-                        bgcolor:
-                          theme.palette.mode !== 'dark' ? theme.palette.primary.white : theme.palette.background.paper,
-                        color: theme.palette.primary.black,
-                        p: 2,
-                        borderRadius: 1,
-                        height: '200px',
-                        overflow: 'auto'
-                        // color: 'primary'
-                      }}
-                      dangerouslySetInnerHTML={{ __html: message.generatedMessage.body }}
-                    />
-                  </CardContent>
-                </Card>
-              </motion.div>
+    <>
+      <Container maxWidth='xl'>
+        <Box
+          style={{
+            // marginBottom: '25px',
+            width: '100%',
+            paddingTop: '25px',
+            paddingBottom: '25px',
+            borderBottom: '1px solid #EEEEEE',
+            paddingLeft: '35px'
+          }}
+          display='flex'
+          justifyContent='space-between'
+          alignItems='center'
+          mb={3}
+        >
+          <Grid container>
+            <Grid item xs={12} md={6} lg={9}>
+              <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
+                Primed & Ready to Go! 📤
+              </Typography>
             </Grid>
-          ))}
-        </Grid>
-      )}
-    </Container>
+            <Grid item xs={12} md={6} lg={3}>
+              <Button
+                size='large'
+                variant='contained'
+                startIcon={<RefreshCw size={14} />}
+                onClick={refreshScheduledMessages}
+                sx={{
+                  bgcolor: '#7c3aed',
+                  '&:hover': { bgcolor: '#6d28d9' },
+                  fontSize: '0.875rem',
+                  py: 1,
+                  borderRadius: '50px',
+                  // px: 2,
+                  // width: '100%', // Full width for smaller screens
+                  textAlign: 'center'
+                }}
+              >
+                Refresh Messages
+              </Button>
+            </Grid>
+          </Grid>
+        </Box>
+        {scheduledMessages.length === 0 ? (
+          <Typography align='center' py={4}>
+            No scheduled messages found.
+          </Typography>
+        ) : (
+          <Grid container spacing={3}>
+            {scheduledMessages.map((message, index) => (
+              <Grid item xs={12} sm={12} md={12} key={message.id}>
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: index * 0.1 }}
+                >
+                  <Card
+                    elevation={1}
+                    sx={{
+                      bgcolor:
+                        theme.palette.mode !== 'dark' ? theme.palette.primary.white : theme.palette.background.paper,
+                      borderRadius: 2
+                    }}
+                  >
+                    <CardContent>
+                      <Grid container spacing={2}>
+                        <Grid item xs={12} sm={6}>
+                          <Box display='flex' flexDirection='column' alignItems='flex-start'>
+                            <Box display='flex' alignItems='center' mb={2}>
+                              <Typography variant='body2' color='textSecondary' mr={1} minWidth='60px'>
+                                To:
+                              </Typography>
+                              <Chip
+                                label={message.to.toUpperCase()}
+                                variant='outlined'
+                                color='primary'
+                                size='small'
+                                sx={{
+                                  height: '24px',
+                                  '& .MuiChip-label': {
+                                    fontSize: '0.75rem',
+                                    padding: '0 8px'
+                                  }
+                                }}
+                              />
+                            </Box>
+                            <Box display='flex' alignItems='center' mb={1}>
+                              <Typography variant='body2' color='textSecondary' mr={1} minWidth='60px'>
+                                Subject:
+                              </Typography>
+                              <Chip
+                                label={message.generatedMessage.subject.toUpperCase()}
+                                variant='outlined'
+                                color='primary'
+                                size='small'
+                                sx={{
+                                  height: '24px',
+                                  '& .MuiChip-label': {
+                                    fontSize: '0.75rem',
+                                    padding: '0 8px'
+                                  }
+                                }}
+                              />
+                            </Box>
+                          </Box>
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                          <Box display='flex' flexDirection='column' alignItems='flex-end'>
+                            <Box display='flex' alignItems='center' justifyContent='flex-end' mb={1}>
+                              <Typography variant='body2' color='primary' mr={3}>
+                                Status:
+                              </Typography>
+                              <Chip
+                                label={message.status}
+                                size='small'
+                                sx={{ bgcolor: '#f59e0b', color: '#fff', mb: '8px' }}
+                              />
+                            </Box>
+                            <Box display='flex' alignItems='center' justifyContent='flex-end'>
+                              <Typography variant='body2' color='textSecondary' mr={3}>
+                                Sending window:
+                              </Typography>
+                              <Chip
+                                label={`${formatDate(message.sendingFrom)} - ${formatDate(message.sendingTo)}`}
+                                variant='outlined'
+                                color='primary'
+                                size='small'
+                                sx={{
+                                  height: '24px',
+                                  '& .MuiChip-label': {
+                                    fontSize: '0.75rem',
+                                    padding: '0 8px'
+                                  }
+                                }}
+                              />
+                            </Box>
+                          </Box>
+                        </Grid>
+                      </Grid>
+                      <Typography variant='body2' color='textSecondary' mb={1}>
+                        Message:
+                      </Typography>
+                      <Typography
+                        variant='body2'
+                        sx={{
+                          bgcolor:
+                            theme.palette.mode !== 'dark'
+                              ? theme.palette.primary.white
+                              : theme.palette.background.paper,
+                          color: theme.palette.primary.black,
+                          p: 2,
+                          borderRadius: 1,
+                          height: '200px',
+                          overflow: 'auto'
+                          // color: 'primary'
+                        }}
+                        dangerouslySetInnerHTML={{ __html: message.generatedMessage.body }}
+                      />
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              </Grid>
+            ))}
+          </Grid>
+        )}
+      </Container>
+    </>
   )
 }
 

@@ -369,28 +369,23 @@ const PendingApprovalList: React.FC = () => {
         backgroundColor:
           // theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.background.paper,
           theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
-        borderRadius: '10px',
-        marginTop: '40px'
+        borderRadius: '10px'
+        // marginTop: '40px'
       }}
     >
       <div
         style={{
-          paddingBottom: '20px',
-          paddingTop: '20px',
-          width: '100% !important',
-          borderBottom: '1px solid #e8deef',
-          marginBottom: '20px'
+          // marginBottom: '25px',
+          width: '100%',
+          paddingTop: '25px',
+          paddingBottom: '25px',
+          borderBottom: '1px solid #EEEEEE',
+          paddingLeft: '35px'
         }}
       >
-        <Typography
-          fontWeight={600}
-          color={'primary.black'}
-          pl={9}
-          fontSize={20}
-          fontFamily={'sans-serif'}
-          gutterBottom
-        >
-          Pending Approvals ({totalRecords})
+        <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
+          <span style={{ color: theme.palette.primary.main }}>✨ {totalRecords} ✨</span> emails awaiting your magic
+          touch ✉️
         </Typography>
       </div>
       {pendingEmails.length > 0 ? (

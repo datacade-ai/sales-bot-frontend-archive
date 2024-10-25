@@ -229,20 +229,14 @@ const LeadGrid: React.FC = () => {
     <Box
       sx={{
         py: 3,
-        px: 4,
+        px: 0,
+        // pl: 2,
         backgroundColor: theme.palette.primary.white,
         borderRadius: '12px',
-        mt: 1,
-        boxShadow: '0px 2px 10px 0px rgba(50, 71, 92, 0.1)'
+        mt: 1
+        // boxShadow: '0px 2px 10px 0px rgba(50, 71, 92, 0.1)'
       }}
     >
-      <Typography variant='h4' gutterBottom>
-        Leads
-      </Typography>
-      <Typography variant='body1' color='textSecondary' gutterBottom>
-        Manage your leads efficiently
-      </Typography>
-
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
         <TextField
           variant='outlined'
@@ -482,7 +476,7 @@ const LeadGrid: React.FC = () => {
         </Box>
       </Popover>
 
-      <Box sx={{ height: 600, width: '100%' }}>
+      <Box sx={{ height: 600, width: '100%', px: 0 }}>
         <DataGrid
           rows={leads || []}
           columns={columns}
@@ -500,6 +494,7 @@ const LeadGrid: React.FC = () => {
           disableDensitySelector
           sx={{
             mx: 2,
+            px: 0,
             '& .MuiDataGrid-columnHeaders': {
               backgroundColor: theme.palette.primary.dark,
               color: theme.palette.primary.white
@@ -520,19 +515,22 @@ const LeadGrid: React.FC = () => {
             },
             // Updated scrollbar styles
             '& .MuiDataGrid-virtualScroller': {
+              '&::-webkit-scrollbar': {
+                width: '8px',
+                height: '0px' // Set height to 0 to hide horizontal scrollbar
+              },
               '&::-webkit-scrollbar-track': {
-                // background: theme.palette.background.default
+                background: 'transparent'
               },
               '&::-webkit-scrollbar-thumb': {
-                // backgroundColor: theme.palette.primary.main,
+                backgroundColor: theme.palette.primary.main,
                 borderRadius: '4px',
                 '&:hover': {
                   backgroundColor: theme.palette.primary.dark
                 }
               },
-              scrollbarWidth: 'auto',
-              scrollbarColor: `${theme.palette.primary.main} ${theme.palette.primary.white}`,
-              scrollbarHeight: '8px'
+              scrollbarWidth: 'thin',
+              scrollbarColor: `${theme.palette.primary.main} transparent`
             }
           }}
         />

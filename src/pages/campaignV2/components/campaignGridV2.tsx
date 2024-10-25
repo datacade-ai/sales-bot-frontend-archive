@@ -26,11 +26,20 @@ const CampaignGrid: React.FC = () => {
   }, [campaigns])
 
   return (
-    <Card sx={{ minHeight: '100vh', padding: '20px', position: 'relative', backgroundColor: 'primary.white' }}>
-      <Container>
-        <Grid container spacing={2}>
+    <Card
+      sx={{
+        minHeight: '100vh',
+        pt: '20px',
+        position: 'relative',
+        backgroundColor: 'primary.white',
+
+        boxShadow: 'none'
+      }}
+    >
+      <Container sx={{ boxShadow: 'none', mx: 'auto' }}>
+        <Grid container spacing={2} px={0}>
           {isLoading ? (
-            <Grid item xs={12}>
+            <Grid item xs={12} display='flex' justifyContent='center' alignItems='center' height='50vh'>
               <CircularProgress />
             </Grid>
           ) : campaigns.length > 0 ? (
