@@ -64,23 +64,23 @@ const InboxContent: React.FC = () => {
           }}
         >
           <Tab
-            icon={<AtSign size={16} />}
+            // icon={<AtSign size={16} />}
             iconPosition='start'
-            label='Emails'
+            label=''
             sx={{
               textTransform: 'none',
               bgcolor: theme.palette.primary.white
             }}
           />
-          <Tab icon={<Linkedin size={16} />} iconPosition='start' label='LinkedIn' sx={{ textTransform: 'none' }} />
+          {/* <Tab icon={<Linkedin size={16} />} iconPosition='start' label='LinkedIn' sx={{ textTransform: 'none' }} /> */}
         </Tabs>
         <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
           {tabIndex === 0 && <EmailList threads={emailThreads as any[]} onSelect={handleSelectThread} />}
-          {tabIndex === 1 && (
+          {/* {tabIndex === 1 && (
             <Typography variant='body2' color='textSecondary' sx={{ p: 2 }}>
               LinkedIn content goes here.
             </Typography>
-          )}
+          )} */}
         </Box>
       </Box>
       <Box

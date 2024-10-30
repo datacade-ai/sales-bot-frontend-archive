@@ -264,7 +264,18 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
             >
               Define Key Features and Pain Points of your product and Users
             </Typography>
-            <Box sx={{ mb: 5, py: 5, px: 5, borderRadius: 2, width: '100%', mx: 'auto', bgcolor: '#F4EFF9' }}>
+            <Box
+              sx={{
+                mb: 5,
+                py: 5,
+                px: 5,
+                borderRadius: 2,
+                width: '100%',
+                mx: 'auto',
+                bgcolor: theme.palette.primary.white,
+                border: `1px solid #EAECF0`
+              }}
+            >
               {/* <Box sx={{ mb: 5, py: 5, px: 5, borderRadius: 2, width: '100%', mx: 'auto', bgcolor: 'red' }}> */}
               {/* <Box
               sx={{
@@ -284,8 +295,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     mb: 3,
                     p: 3,
                     borderRadius: 2,
-                    bgcolor: theme.palette.primary.white,
-                    border: `1px solid ${theme.palette.primary.main}`
+                    bgcolor: theme.palette.primary.white
+                    // border: `1px solid ${theme.palette.primary.main}`
                   }}
                   width='100%'
                 >
@@ -305,58 +316,86 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       </IconButton>
                     )}
                   </Box>
-                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
-                    Select the target Persona
-                  </Typography>
-                  <FormControl fullWidth sx={{ bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}>
-                    <Select
-                      multiple
-                      value={item.personas}
-                      onChange={e =>
-                        handleFieldChange(
-                          setFeaturePainPointPairs,
-                          featurePainPointPairs,
-                          index,
-                          'personas',
-                          e.target.value
-                        )
-                      }
-                      MenuProps={{
-                        sx: {
-                          '& .MuiMenu-paper': {
-                            bgcolor: theme.palette.primary.white,
-                            color: theme.palette.primary.main,
-                            border: `1px solid ${theme.palette.primary.main}`
-                          }
-                        }
-                      }}
-                      renderValue={selected => (
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                          {(selected as string[]).map(value => (
-                            <Chip
-                              key={value}
-                              label={value}
-                              onDelete={() => handleDelete('keyFeatures', index, value)}
-                              sx={{
-                                border: `1px solid ${theme.palette.primary.main}`,
+                  {personaOptions.length > 0 && personaOptions.every(option => option !== '') ? (
+                    <>
+                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                        Select the target Persona
+                      </Typography>
+                      <Grid container spacing={1} sx={{ mb: 3 }}>
+                        {personaOptions.map(option => (
+                          <Grid item key={option}>
+                            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                              <Chip
+                                label={option}
+                                clickable
+                                onClick={() => {
+                                  const newPersonas = item.personas.includes(option)
+                                    ? item.personas.filter(p => p !== option)
+                                    : [...item.personas, option]
+                                  handleFieldChange(
+                                    setFeaturePainPointPairs,
+                                    featurePainPointPairs,
+                                    index,
+                                    'personas',
+                                    newPersonas
+                                  )
+                                }}
+                                sx={{
+                                  ml: 1,
+                                  borderRadius: '50px',
+                                  padding: '5px 20px',
+                                  height: 'auto',
+                                  fontSize: '16px',
+                                  fontWeight: 500,
+                                  border: '2px solid',
+                                  borderColor: item.personas.includes(option) ? theme.palette.primary.main : '#e3e3e3',
+                                  color: item.personas.includes(option) ? theme.palette.primary.white : '#344054',
+                                  backgroundColor: item.personas.includes(option)
+                                    ? theme.palette.primary.main
+                                    : theme.palette.primary.white,
+                                  '&:hover': {
+                                    backgroundColor: item.personas.includes(option)
+                                      ? theme.palette.primary.main
+                                      : theme.palette.primary.white,
+                                    color: item.personas.includes(option)
+                                      ? theme.palette.primary.white
+                                      : theme.palette.primary.main,
+                                    border: `2px solid ${theme.palette.primary.main}`
+                                  },
+                                  '& .MuiChip-label': {
+                                    padding: 0
+                                  },
+                                  boxShadow: item.personas.includes(option) ? '0 2px 4px rgba(0,0,0,0.1)' : 'none'
+                                }}
+                              />
+                            </motion.div>
+                          </Grid>
+                        ))}
+                      </Grid>
+                    </>
+                  ) : (
+                    <>
+                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                        Select the target Persona
+                      </Typography>
+                      <Box
+                        sx={{
+                          p: 3,
+                          textAlign: 'center',
 
-                                color: theme.palette.primary.main,
-                                '& .MuiChip-deleteIcon': {
-                                  color: theme.palette.primary.main
-                                }
-                              }}
-                            />
-                          ))}
-                        </Box>
-                      )}
-                    >
-                      {personaOptions.map((option, i) => (
-                        <MenuItem key={i} value={option}>
-                          {option}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
+                          borderRadius: 2,
+                          mb: 3
+                        }}
+                      >
+                        <Typography color='primary.black' sx={{ mb: 1 }}>
+                          No personas created yet 🙃
+                        </Typography>
+                        <Typography variant='body2' color='text.secondary'>
+                          Please create personas on the ICP page first
+                        </Typography>
+                      </Box>
+                    </>
+                  )}
                   <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
                     Define the Key Feature of the product
                   </Typography>
@@ -372,7 +411,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     Define the Pain Point of the customer
                   </Typography>
                   <TextareaAutosize
-                    minRows={5}
+                    minRows={1.25}
                     placeholder={`short staffed, over worked. Weak at calculations.`}
                     value={item.painPoint}
                     onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
@@ -382,7 +421,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       ...commonInputStyle['& .MuiInputBase-input::placeholder'],
                       borderRadius: '12px',
                       width: '100%',
-                      padding: '10px',
+                      padding: '16.5px 14px',
                       backgroundColor: theme.palette.primary.white,
                       marginTop: '8px',
                       borderColor: theme.palette.grey[300],
@@ -393,22 +432,26 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                   />
                 </Box>
               ))}
-              <Button
-                variant='contained'
-                onClick={handleAddFeaturePainPointPair}
-                sx={{
-                  background: 'none',
-                  bgcolor: theme.palette.primary.main,
-                  borderRadius: 50,
-                  fontSize: 15,
-                  fontWeight: 400,
-                  color: theme.palette.primary.white,
-                  py: 2,
-                  px: 5
-                }}
-              >
-                Add Another
-              </Button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button
+                  variant='contained'
+                  onClick={handleAddFeaturePainPointPair}
+                  sx={{
+                    mr: 5,
+                    background: 'none',
+                    bgcolor: theme.palette.primary.main,
+                    borderRadius: 50,
+                    fontSize: 15,
+                    fontWeight: 400,
+                    color: theme.palette.primary.white
+                    // py: 2
+                    // px: 5
+                  }}
+                >
+                  {/* Add Another */}
+                  <AddIcon fontSize='medium' />
+                </Button>
+              </div>
             </Box>
           </Grid>
 
@@ -423,7 +466,18 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
             >
               Proof Points
             </Typography>
-            <Box sx={{ mb: 5, py: 5, px: 5, borderRadius: 2, width: '100%', mx: 'auto', bgcolor: '#F4EFF9' }}>
+            <Box
+              sx={{
+                mb: 5,
+                py: 5,
+                px: 5,
+                borderRadius: 2,
+                width: '100%',
+                mx: 'auto',
+                bgcolor: theme.palette.primary.white,
+                border: `1px solid #EAECF0`
+              }}
+            >
               <AnimatePresence>
                 {proofPoints.map((item, index) => (
                   <motion.div
@@ -436,10 +490,10 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     <Box
                       sx={{
                         mb: 3,
-                        p: 3,
+                        // p: 3,
                         borderRadius: 2,
-                        bgcolor: theme.palette.primary.white,
-                        border: `1px solid ${theme.palette.primary.main}`
+                        bgcolor: theme.palette.primary.white
+                        // border: `1px solid ${theme.palette.primary.main}`
                       }}
                       width='100%'
                     >
@@ -459,7 +513,7 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                           </IconButton>
                         )}
                       </Box>
-                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2, pb: 0 }}>
+                      {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2, pb: 0 }}>
                         Select the target Persona
                       </Typography>
                       <FormControl fullWidth sx={{ bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}>
@@ -512,8 +566,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                             </MenuItem>
                           ))}
                         </Select>
-                      </FormControl>
-                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
+                      </FormControl> */}
+                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                         Define the Proof Point
                       </Typography>
                       <TextField
@@ -530,22 +584,26 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                   </motion.div>
                 ))}
               </AnimatePresence>
-              <Button
-                variant='contained'
-                onClick={() => handleAddField(setProofPoints, proofPoints)}
-                sx={{
-                  background: 'none',
-                  bgcolor: theme.palette.primary.main,
-                  borderRadius: 50,
-                  fontSize: 15,
-                  fontWeight: 400,
-                  color: theme.palette.primary.white,
-                  py: 2,
-                  px: 5
-                }}
-              >
-                Add Another
-              </Button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button
+                  variant='contained'
+                  onClick={() => handleAddField(setProofPoints, proofPoints)}
+                  sx={{
+                    background: 'none',
+                    bgcolor: theme.palette.primary.main,
+                    borderRadius: 50,
+                    fontSize: 15,
+                    fontWeight: 400,
+                    color: theme.palette.primary.white,
+                    py: 2,
+                    px: 5,
+                    mr: 5
+                  }}
+                >
+                  {/* Add Another */}
+                  <AddIcon fontSize='medium' />
+                </Button>
+              </div>
             </Box>
           </Grid>
         </Grid>

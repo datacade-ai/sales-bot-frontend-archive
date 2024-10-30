@@ -12,18 +12,29 @@ interface Persona {
 }
 
 interface CampaignDetails {
-  personas: Persona[]
+  personas: {
+    name: string
+    jobTitles: string[]
+    seniority: string[]
+    painPoints: string[]
+    keyFeatures: string[]
+    proofPoints: string[]
+  }[]
   productServiceDescription: string
   purpose: string
   productServiceName: string
   productService: 'product' | 'service'
-  approach: 'personalized' | string
+  approach: string
   targetCompanyProductService: 'product' | 'service'
   pricePerYearUSD: number
   jobTitles: string[]
   painPoints: string[]
   keyFeatures: string[]
   proofPoints: string[]
+  toneId: number
+  personalityId: number
+  languageId: number
+  instructions: GenerateEmailInstruction[]
 }
 
 interface FollowUp {
@@ -56,36 +67,9 @@ export interface CreateCampaignPayload {
   campaign: {
     name: string
   }
-  campaignDetails: {
-    personas: {
-      name: string
-      jobTitles: string[]
-      seniority: string[]
-      painPoints: string[]
-      keyFeatures: string[]
-    }[]
-    productServiceDescription: string
-    purpose: string
-    productServiceName: string
-    productService: 'product' | 'service'
-    approach: string
-    targetCompanyProductService: 'product' | 'service'
-    pricePerYearUSD: number
-    jobTitles: string[]
-    painPoints: string[]
-    keyFeatures: string[]
-    proofPoints: string[]
-  }
+  campaignDetails: CampaignDetails
   campaignSettings: CampaignSettings
-  searchParameters: {
-    keywords: string[]
-    locations: string[]
-    leadPerCompany: number
-    numEmployeesRange: {
-      minimum: number
-      maximum: number
-    }
-  }
+  searchParameters: SearchParameters
 }
 
 // Function to create a campaign
@@ -182,15 +166,15 @@ export interface GenerateEmailInstruction {
 }
 
 export interface GenerateEmailPayload {
-  name: string
   instructions: GenerateEmailInstruction[]
-  saveCheckpoint: boolean
-  campaignId: number | null
   product_service_description: string
   product_service: string
   pain_point: string
   key_feature: string
   proof_point: string
+  toneId: number
+  personalityId: number
+  languageId: number
 }
 
 // Update or add this interface
@@ -215,6 +199,61 @@ export const generateEmail = async (payload: GenerateEmailPayload): Promise<Gene
     }
   } catch (error) {
     console.error('Error in generateEmail:', error)
+    throw error
+  }
+}
+
+// New interface for AI Tones
+export interface AITone {
+  id: number
+  type: string
+}
+
+// New function to get AI tones
+export const getAITones = async (): Promise<AITone[]> => {
+  try {
+    const route = '/ai/tones'
+    const response = await getRequest(route)
+    return response
+  } catch (error) {
+    console.error('Error in getAITones:', error)
+    throw error
+  }
+}
+
+// New interface for AI Personalities
+export interface AIPersonality {
+  id: number
+  type: string
+}
+
+// New function to get AI personalities
+export const getAIPersonalities = async (): Promise<AIPersonality[]> => {
+  try {
+    const route = '/ai/personalities'
+    const response = await getRequest(route)
+    return response
+  } catch (error) {
+    console.error('Error in getAIPersonalities:', error)
+    throw error
+  }
+}
+
+// New interface for AI Languages
+export interface AILanguage {
+  id: number
+  language: string
+  flagCode: string
+}
+
+// New function to get AI languages
+export const getAILanguages = async (): Promise<AILanguage[]> => {
+  try {
+    const route = '/ai/languages'
+    const response = await getRequest(route)
+    return response
+  } catch (error) {
+    console.error('Error in getAILanguages:', error)
     throw error
   }
 }

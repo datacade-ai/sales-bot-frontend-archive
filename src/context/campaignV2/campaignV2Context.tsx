@@ -1,7 +1,7 @@
 // src/context/Campaign/CampaignContext.tsx
 import React, { createContext, useState, ReactNode, useCallback } from 'react'
 import { useRouter } from 'next/router'
-import { createCampaign, getCampaignsV2, CampaignV2 } from 'src/services/campaignV2/campaignV2.service'
+import { createCampaign, getCampaignsV2, CampaignV2,GenerateEmailInstruction } from 'src/services/campaignV2/campaignV2.service'
 
 interface Persona {
   name: string
@@ -26,6 +26,10 @@ interface CampaignDetails {
   painPoints: string[]
   keyFeatures: string[]
   proofPoints: string[]
+  toneId: number
+  personalityId: number
+  languageId: number
+  instructions: GenerateEmailInstruction[]
 }
 
 interface FollowUp {
@@ -85,7 +89,11 @@ const defaultCampaignData: CreateCampaignPayload = {
     jobTitles: [],
     painPoints: [],
     keyFeatures: [],
-    proofPoints: []
+    proofPoints: [],
+    toneId: 1,
+    personalityId: 1,
+    languageId: 1,
+    instructions: []
   },
   campaignSettings: {
     allowSendingFrom: '',

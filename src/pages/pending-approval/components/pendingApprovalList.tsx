@@ -641,19 +641,26 @@ const PendingApprovalList: React.FC = () => {
         aria-labelledby='confirm-send-dialog-title'
         aria-describedby='confirm-send-dialog-description'
       >
-        <DialogTitle id='confirm-send-dialog-title' sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
+        <DialogTitle
+          id='confirm-send-dialog-title'
+          sx={{ backgroundColor: theme.palette.primary.bodyBg, color: 'primary.black' }}
+        >
           {'Confirm Send'}
         </DialogTitle>
-        <DialogContent sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
-          <DialogContentText id='confirm-send-dialog-description' color='primary'>
-            Are you sure you want to send this email now?
-            {emailIdToSend !== null && (
+        <DialogContent sx={{ pt: '0px !important', mt: 0, backgroundColor: theme.palette.primary.bodyBg }}>
+          <DialogContentText sx={{ pt: '0px !important' }} id='confirm-send-dialog-description' color='primary.black'>
+            {/* <Divider sx={{ my: 2, backgroundColor: 'primary.main' }} /> */}
+            <Typography color='primary.black' fontWeight={500}>
+              Are you sure you want to send this email now?
+            </Typography>
+            {/* {emailIdToSend !== null && (
               <div>
-                <p>ID: {emailIdToSend}</p>
-                <p>Subject: {emailData[emailIdToSend]?.subject}</p>
-                <p>To: {pendingEmails.find(email => email.id === emailIdToSend)?.lead.email}</p>
+                <p>
+                  <span style={{ fontWeight: 600, marginRight: '5px' }}>To:</span>{' '}
+                  {pendingEmails.find(email => email.id === emailIdToSend)?.lead.email}
+                </p>
               </div>
-            )}
+            )} */}
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ backgroundColor: theme.palette.primary.bodyBg }}>

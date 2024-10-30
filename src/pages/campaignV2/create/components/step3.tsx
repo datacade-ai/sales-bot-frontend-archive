@@ -24,9 +24,15 @@ import {
 import { useTheme } from '@mui/material/styles'
 import { motion, AnimatePresence } from 'framer-motion'
 import { IoAdd, IoClose, IoTimeOutline } from 'react-icons/io5'
+import AddIcon from '@mui/icons-material/Add'
+import RemoveIcon from '@mui/icons-material/Remove'
 import { styled } from '@mui/material/styles'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import HorizontalRuleIcon from '@mui/icons-material/HorizontalRule'
+import EmailIcon from '@mui/icons-material/Email'
+import { TimePicker } from '@mui/x-date-pickers/TimePicker'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
 
 const daysOfWeek = [
   { label: 'Monday', value: 'monday' },
@@ -260,11 +266,12 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
   )
   const [purpose, setPurpose] = useState<string>(campaignData.campaignDetails?.purpose || '')
 
-  const [followUps, setFollowUps] = useState<FollowUp[]>([
-    { days: 0, daysAfter: 0 },
-    { days: 0, daysAfter: 0 },
-    { days: 0, daysAfter: 0 }
-  ])
+  const [followUps, setFollowUps] = useState<FollowUp[]>(() => {
+    // Initialize with campaign data if available, otherwise default to one follow-up
+    return campaignData.campaignSettings.followups.length > 0
+      ? campaignData.campaignSettings.followups
+      : [{ days: 0, daysAfter: 0 }]
+  })
 
   useEffect(() => {
     onUpdate({
@@ -302,254 +309,29 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
     </Typography>
   )
 
-  const DigitalClock = ({
-    value,
-    onChange,
-    label
-  }: {
-    value: Date | null
-    onChange: (date: Date | null) => void
-    label: string
-  }) => {
-    const theme = useTheme()
-    const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
-    const [tempHours, setTempHours] = useState<string>(value ? value.getHours().toString().padStart(2, '0') : '00')
-    const [tempMinutes, setTempMinutes] = useState<string>(
-      value ? value.getMinutes().toString().padStart(2, '0') : '00'
-    )
-    const [tempSeconds, setTempSeconds] = useState<string>(
-      value ? value.getSeconds().toString().padStart(2, '0') : '00'
-    )
-    const [tempPeriod, setTempPeriod] = useState<'AM' | 'PM'>(value && value.getHours() >= 12 ? 'PM' : 'AM')
-
-    useEffect(() => {
-      if (value) {
-        const hours = value.getHours()
-        setTempHours(hours === 0 ? '12' : (hours > 12 ? (hours - 12).toString() : hours.toString()).padStart(2, '0'))
-        setTempMinutes(value.getMinutes().toString().padStart(2, '0'))
-        setTempSeconds(value.getSeconds().toString().padStart(2, '0'))
-        setTempPeriod(hours >= 12 ? 'PM' : 'AM')
-      }
-    }, [value])
-
-    const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-      setAnchorEl(event.currentTarget)
-    }
-
-    const handleClose = () => {
-      setAnchorEl(null)
-    }
-
-    const handleApply = () => {
-      let hours = parseInt(tempHours)
-      if (tempPeriod === 'PM' && hours !== 12) {
-        hours += 12
-      } else if (tempPeriod === 'AM' && hours === 12) {
-        hours = 0
-      }
-      const newDate = new Date()
-      newDate.setHours(hours, parseInt(tempMinutes), parseInt(tempSeconds))
-      onChange(newDate)
-      handleClose()
-    }
-
-    const open = Boolean(anchorEl)
-
-    const TimeColumn = ({
-      value,
-      onChange,
-      max
-    }: {
-      value: string
-      onChange: (value: string) => void
-      max: number
-    }) => {
-      const listRef = useRef<HTMLUListElement>(null)
-
-      useEffect(() => {
-        if (listRef.current) {
-          const selectedItem = listRef.current.querySelector('.Mui-selected')
-          if (selectedItem) {
-            selectedItem.scrollIntoView({ block: 'center', behavior: 'auto' })
-          }
-        }
-      }, [value])
-
-      return (
-        <List
-          ref={listRef}
-          sx={{ width: 60, height: 120, overflowY: 'auto', '&::-webkit-scrollbar': { display: 'none' } }}
-        >
-          {Array.from({ length: max + 1 }, (_, i) => i.toString().padStart(2, '0')).map(num => (
-            <ListItem key={num} disablePadding>
-              <ListItemButton
-                selected={num === value}
-                onClick={() => onChange(num)}
-                sx={{
-                  justifyContent: 'center',
-                  backgroundColor: num === value ? theme.palette.primary.main : 'transparent',
-                  '&.Mui-selected': {
-                    backgroundColor: theme.palette.primary.main,
-                    borderRadius: '20%'
-                  },
-                  '&.Mui-selected:hover': {
-                    color: `${theme.palette.primary.main} !important`
-                  },
-                  '&:hover': {
-                    backgroundColor: num === value ? theme.palette.primary.main : 'rgba(0, 0, 0, 0.04)'
-                    // backgroundColor: num === value ? theme.palette.primary.main : 'red'
-                  }
-                }}
-              >
-                <Typography
-                  variant='body1'
-                  sx={{
-                    color: num === value ? 'white' : 'text.secondary'
-                  }}
-                >
-                  {num}
-                </Typography>
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
-      )
-    }
-
-    const displayTime = `${tempHours}:${tempMinutes}:${tempSeconds} ${tempPeriod}`
-
-    return (
-      <Box>
-        <Typography variant='subtitle2' sx={{ mb: 1, color: 'text.secondary' }}>
-          {label}
-        </Typography>
-        <TextField
-          fullWidth
-          placeholder='E.g 7:00 PM'
-          value={displayTime}
-          onClick={handleClick}
-          InputProps={{
-            endAdornment: <IoTimeOutline />,
-            readOnly: true
-          }}
-          sx={{
-            '& .MuiOutlinedInput-root': {
-              borderRadius: '8px'
-            },
-            '& .MuiInputBase-input': {
-              color: 'black'
-            }
-          }}
-        />
-        <Popover
-          open={open}
-          anchorEl={anchorEl}
-          onClose={handleClose}
-          anchorOrigin={{
-            vertical: 'bottom',
-            horizontal: 'left'
-          }}
-          transformOrigin={{
-            vertical: 'top',
-            horizontal: 'left'
-          }}
-          PaperProps={{
-            sx: {
-              borderRadius: '12px',
-              boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
-              backgroundColor: 'white'
-            }
-          }}
-        >
-          <Box sx={{ p: 3, width: 300 }}>
-            <Typography variant='h6' sx={{ mb: 2, color: theme.palette.text.primary }}>
-              Set time
-            </Typography>
-            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', mb: 2 }}>
-              <TimeColumn value={tempHours} onChange={setTempHours} max={12} />
-              <Typography variant='h4' sx={{ pt: 2, mx: 1, color: theme.palette.primary.main }}>
-                :
-              </Typography>
-              <TimeColumn value={tempMinutes} onChange={setTempMinutes} max={59} />
-              <Typography variant='h4' sx={{ pt: 2, mx: 1, color: theme.palette.primary.main }}>
-                :
-              </Typography>
-              <TimeColumn value={tempSeconds} onChange={setTempSeconds} max={59} />
-              <Box sx={{ ml: 2, display: 'flex', flexDirection: 'column' }}>
-                {['AM', 'PM'].map(period => (
-                  <Button
-                    key={period}
-                    onClick={() => setTempPeriod(period as 'AM' | 'PM')}
-                    sx={{
-                      color: tempPeriod === period ? theme.palette.primary.main : 'text.secondary',
-                      '&:hover': {
-                        backgroundColor: 'transparent'
-                      }
-                    }}
-                  >
-                    {period}
-                  </Button>
-                ))}
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
-              <Button
-                onClick={handleClose}
-                variant='outlined'
-                sx={{
-                  background: 'none',
-                  bgcolor: theme.palette.primary.white,
-                  borderRadius: 50,
-                  fontSize: 15,
-                  fontWeight: 400,
-                  color: theme.palette.primary.main,
-
-                  '&:hover': {
-                    bgcolor: theme.palette.primary.main,
-                    color: theme.palette.primary.white
-                  },
-                  textTransform: 'none'
-                  // borderRadius: '20px'
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleApply}
-                variant='contained'
-                sx={{
-                  background: 'none',
-                  bgcolor: theme.palette.primary.main,
-                  borderRadius: 50,
-                  fontSize: 15,
-                  fontWeight: 400,
-                  color: theme.palette.primary.white,
-
-                  '&:hover': {
-                    bgcolor: theme.palette.primary.dark
-                  },
-                  textTransform: 'none'
-                  // borderRadius: '20px'
-                }}
-              >
-                Apply
-              </Button>
-            </Box>
-          </Box>
-        </Popover>
-      </Box>
-    )
-  }
-
   const handleAddFollowUp = () => {
     if (followUps.length < 4) {
-      setFollowUps([...followUps, { days: 0, daysAfter: 0 }])
+      const newFollowUps = [...followUps, { days: 0, daysAfter: 0 }]
+      setFollowUps(newFollowUps)
+      onUpdate({
+        campaignSettings: {
+          ...campaignData.campaignSettings,
+          followups: newFollowUps
+        }
+      })
     }
   }
 
   const handleRemoveLastFollowUp = () => {
     if (followUps.length > 1) {
-      setFollowUps(followUps.slice(0, -1))
+      const newFollowUps = followUps.slice(0, -1)
+      setFollowUps(newFollowUps)
+      onUpdate({
+        campaignSettings: {
+          ...campaignData.campaignSettings,
+          followups: newFollowUps
+        }
+      })
     }
   }
 
@@ -651,25 +433,59 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
         <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={2}>
           Select time ranges:
         </Typography>
-        <Grid container spacing={2} sx={{ mb: 3, alignItems: '' }}>
+        <Grid container spacing={2} sx={{ mb: 3 }}>
           <Grid item xs={12} md={5}>
-            <DigitalClock
-              value={selectedTimeRangeStart}
-              onChange={newValue => setSelectedTimeRangeStart(newValue)}
-              label='Start Time'
-            />
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <TimePicker
+                label='Start Time'
+                value={selectedTimeRangeStart}
+                onChange={handleTimeRangeStartChange}
+                minutesStep={30}
+                shouldDisableTime={(timeValue: Date, view) => {
+                  if (view === 'minutes') {
+                    return timeValue.getMinutes() % 30 !== 0
+                  }
+                  return false
+                }}
+                sx={{
+                  width: '100%',
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '8px'
+                  },
+                  '& .MuiPaper-root': {
+                    backgroundColor: 'white'
+                  },
+                  '& .MuiPickersPopper-paper': {
+                    backgroundColor: 'white !important'
+                  },
+                  '& .MuiClockPicker-root': {
+                    backgroundColor: 'white'
+                  }
+                }}
+              />
+            </LocalizationProvider>
           </Grid>
-          {/* <Grid item xs={12} md={2}>
-            <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} textAlign={'center'}>
-              To
-            </Typography>
-          </Grid> */}
           <Grid item xs={12} md={5}>
-            <DigitalClock
-              value={selectedTimeRangeEnd}
-              onChange={newValue => setSelectedTimeRangeEnd(newValue)}
-              label='End Time'
-            />
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <TimePicker
+                label='End Time'
+                value={selectedTimeRangeEnd}
+                onChange={handleTimeRangeEndChange}
+                minutesStep={30}
+                shouldDisableTime={(timeValue: Date, view) => {
+                  if (view === 'minutes') {
+                    return timeValue.getMinutes() % 30 !== 0
+                  }
+                  return false
+                }}
+                sx={{
+                  width: '100%',
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '8px'
+                  }
+                }}
+              />
+            </LocalizationProvider>
           </Grid>
         </Grid>
 
@@ -680,91 +496,118 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
           <SequenceBox>
             {followUps.map((followUp, index) => (
               <React.Fragment key={index}>
-                {index > 0 && (
-                  <Box sx={{ display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', pt: 4 }}>
-                    <Typography variant='body2' sx={{ mr: 1, color: theme.palette.text.primary }}>
-                      Follow up in
+                {index === 0 ? (
+                  <Typography
+                    variant='body2'
+                    sx={{
+                      color: theme.palette.primary.black,
+                      fontSize: 16,
+                      fontWeight: 600,
+                      pr: 2,
+                      textAlign: 'left'
+                    }}
+                  >
+                    <EmailIcon /> Initial Email
+                  </Typography>
+                ) : (
+                  <>
+                    <Box sx={{ display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', pt: 4 }}>
+                      <Typography variant='body2' sx={{ mr: 1, color: theme.palette.text.primary }}>
+                        Follow up in
+                      </Typography>
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
+                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
+                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
+                        <ArrowForwardIcon sx={{ color: theme.palette.primary.main }} />
+                      </div>
+                    </Box>
+                    <DaySelect
+                      value={followUp.days}
+                      onChange={handleDayChange(index)}
+                      displayEmpty
+                      sx={{ border: 'none' }}
+                    >
+                      {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
+                        <MenuItem
+                          key={day}
+                          value={day}
+                          sx={{
+                            backgroundColor: theme.palette.common.white,
+                            color: theme.palette.primary.main,
+                            '&:hover': {
+                              backgroundColor: theme.palette.action.hover
+                            },
+                            '&.Mui-selected': {
+                              backgroundColor: theme.palette.primary.main,
+                              color: theme.palette.common.white,
+                              '&:hover': {
+                                backgroundColor: theme.palette.primary.dark
+                              }
+                            }
+                          }}
+                        >
+                          {day}
+                        </MenuItem>
+                      ))}
+                    </DaySelect>
+                    <Typography
+                      variant='body2'
+                      sx={{ color: theme.palette.primary.black, fontSize: 16, fontWeight: 600, pr: 2 }}
+                    >
+                      days
                     </Typography>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                      <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                      <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                      <ArrowForwardIcon sx={{ color: theme.palette.primary.main }} />
-                    </div>
+                  </>
+                )}
+                {index === followUps.length - 1 && (
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    {followUps.length > 1 && (
+                      <Button
+                        onClick={handleRemoveLastFollowUp}
+                        variant='contained'
+                        sx={{
+                          minWidth: '40px',
+                          width: '40px',
+                          height: '40px',
+                          p: 0,
+                          background: 'none',
+                          color: theme.palette.primary.white,
+                          bgcolor: theme.palette.primary.main,
+                          borderRadius: '50%',
+                          '&:hover': {
+                            bgcolor: theme.palette.primary.dark
+                          }
+                        }}
+                      >
+                        <RemoveIcon fontSize='medium' />
+                      </Button>
+                    )}
+                    {followUps.length < 4 && (
+                      <Button
+                        onClick={handleAddFollowUp}
+                        variant='contained'
+                        sx={{
+                          minWidth: '40px',
+                          width: '40px',
+                          height: '40px',
+                          p: 0,
+                          background: 'none',
+                          color: theme.palette.primary.white,
+                          bgcolor: theme.palette.primary.main,
+                          borderRadius: '50%',
+                          '&:hover': {
+                            bgcolor: theme.palette.primary.dark
+                          }
+                        }}
+                      >
+                        <AddIcon fontSize='medium' />
+                      </Button>
+                    )}
                   </Box>
                 )}
-                <DaySelect value={followUp.days} onChange={handleDayChange(index)} displayEmpty sx={{ border: 'none' }}>
-                  {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
-                    <MenuItem
-                      key={day}
-                      value={day}
-                      sx={{
-                        // borderRadius: 50,
-                        backgroundColor: theme.palette.common.white,
-                        color: theme.palette.primary.main,
-                        '&:hover': {
-                          backgroundColor: theme.palette.action.hover
-                        },
-                        '&.Mui-selected': {
-                          backgroundColor: theme.palette.primary.main,
-                          color: theme.palette.common.white,
-                          '&:hover': {
-                            backgroundColor: theme.palette.primary.dark
-                          }
-                        }
-                      }}
-                    >
-                      {day}
-                    </MenuItem>
-                  ))}
-                </DaySelect>
-                <Typography
-                  variant='body2'
-                  sx={{ color: theme.palette.primary.black, fontSize: 16, fontWeight: 600, pr: 2 }}
-                >
-                  days
-                </Typography>
               </React.Fragment>
             ))}
           </SequenceBox>
-          {followUps.length < 4 && (
-            <Button
-              startIcon={<IoAdd />}
-              onClick={handleAddFollowUp}
-              variant='contained'
-              // color='primary'
-              sx={{
-                fontSize: 16,
-                pt: 1.5,
-                mt: 2,
-                background: 'none',
-                color: theme.palette.primary.white,
-                bgcolor: theme.palette.primary.main,
-                borderRadius: 50
-              }}
-            >
-              Add Follow-up
-            </Button>
-          )}
-          {followUps.length > 1 && (
-            <Button
-              onClick={handleRemoveLastFollowUp}
-              variant='contained'
-              sx={{
-                textAlign: 'center',
-                pt: 1.5,
-                fontSize: 16,
-                mt: 2,
-                ml: 2,
-                background: 'none',
-                color: theme.palette.primary.white,
-                bgcolor: theme.palette.primary.main,
-                borderRadius: 50
-              }}
-            >
-              Remove Last Follow-up
-            </Button>
-          )}
         </Box>
 
         <Box sx={{ position: 'relative', mb: 2 }}>

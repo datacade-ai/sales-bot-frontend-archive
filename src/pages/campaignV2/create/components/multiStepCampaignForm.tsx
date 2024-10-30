@@ -50,37 +50,81 @@ const StyledTab = styled(Tab)(({ theme }) => ({
   }
 }))
 
+// Add these interfaces at the top of the file
+interface CampaignState {
+  campaign: {
+    name: string
+  }
+  campaignDetails: {
+    personas: any[]
+    productServiceDescription: string
+    purpose: string
+    productServiceName: string
+    productService: 'product' | 'service'
+    approach: string
+    targetCompanyProductService: 'product' | 'service'
+    pricePerYearUSD: number
+    jobTitles: string[]
+    keyFeatures: Feature[]
+    proofPoints: { proof: string; personas: string[] }[]
+    toneId: number
+    personalityId: number
+    languageId: number
+    instructions: GenerateEmailInstruction[]
+  }
+  campaignSettings: {
+    allowSendingFrom: string
+    allowSendingTo: string
+    followups: { order: number; daysAfter: number }[]
+    dayOfWeek: string[]
+  }
+  searchParameters: {
+    keywords: string[]
+    locations: string[]
+    leadPerCompany: number
+    numEmployeesRange: {
+      minimum: number
+      maximum: number
+    }
+  }
+}
+
 const CreateCampaignForm: React.FC = () => {
   const theme = useTheme()
   const [activeTab, setActiveTab] = useState(0) // Tabs state instead of stepper
-  const [campaignData, setCampaignData] = useState({
+  const [campaignData, setCampaignData] = useState<CampaignState>({
     campaign: { name: '' },
     campaignDetails: {
       personas: [],
       productServiceDescription: '',
       purpose: '',
       productServiceName: '',
-      productService: 'product' as 'product' | 'service',
+      productService: 'product',
       approach: 'direct',
-      targetCompanyProductService: 'product' as 'product' | 'service',
-      pricePerYearUSD: 1,
+      targetCompanyProductService: 'product',
+      pricePerYearUSD: 0,
       jobTitles: [],
-      keyFeatures: [] as Feature[],
-      proofPoints: [{ proof: '', personas: [] }]
+      keyFeatures: [],
+      proofPoints: [{ proof: '', personas: [] }],
+      toneId: 1,
+      personalityId: 1,
+      languageId: 1,
+      instructions: []
     },
     campaignSettings: {
       allowSendingFrom: '',
       allowSendingTo: '',
       followups: [],
-      dayOfWeek: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-      emailSendTime: '',
-      timezone: ''
+      dayOfWeek: []
     },
     searchParameters: {
       keywords: [],
       locations: [],
       leadPerCompany: 0,
-      numEmployeesRange: { minimum: 0, maximum: 0 }
+      numEmployeesRange: {
+        minimum: 0,
+        maximum: 0
+      }
     }
   })
 
@@ -134,7 +178,11 @@ const CreateCampaignForm: React.FC = () => {
       jobTitles: data.campaignDetails.jobTitles,
       painPoints: data.campaignDetails.keyFeatures.map((feature: Feature) => feature.painPoint),
       keyFeatures: data.campaignDetails.keyFeatures.map((feature: Feature) => feature.feature),
-      proofPoints: data.campaignDetails.proofPoints.map((pp: any) => pp.proof)
+      proofPoints: data.campaignDetails.proofPoints.map((pp: any) => pp.proof),
+      toneId: data.campaignDetails.toneId || 1,
+      personalityId: data.campaignDetails.personalityId || 1,
+      languageId: data.campaignDetails.languageId || 1,
+      instructions: data.campaignDetails.instructions || []
     }
 
     const campaignSettings: CampaignSettings = {
@@ -190,41 +238,95 @@ const CreateCampaignForm: React.FC = () => {
   }, [activeTab])
 
   const handleSubmit = async () => {
-    setIsLoading(true)
     try {
-      const transformedPayload = transformToRequiredPayload(campaignData)
-      const response = await createCampaign(transformedPayload)
-      if (response.success) {
-        console.log('Campaign created successfully')
-        const campaignId = response.data.campaignId
-        debugger
-        const emailPayload: GenerateEmailPayload = {
-          name: currentBot,
-          instructions: currentInstructions,
-          saveCheckpoint: true,
-          campaignId: campaignId,
-          product_service_description: campaignData.campaignDetails.productServiceDescription,
-          product_service: campaignData.campaignDetails.productService,
-          pain_point: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.painPoint).join(', '),
-          key_feature: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.feature).join(', '),
-          proof_point: campaignData.campaignDetails.proofPoints.map((pp: any) => pp.proof).join(', ')
+      // Transform the data into the required format
+      const payload: CreateCampaignPayload = {
+        campaign: {
+          name: campaignData.campaign.name
+        },
+        campaignDetails: {
+          personas: campaignData.campaignDetails.personas.map((persona: any) => ({
+            name: persona.title,
+            jobTitles: persona.jobFunction,
+            seniority: persona.seniority,
+            painPoints: persona.painPoints || [],
+            keyFeatures: persona.keyFeatures || [],
+            proofPoints: persona.proofPoints || []
+          })),
+          productServiceDescription: campaignData.campaignDetails.productServiceDescription,
+          purpose: campaignData.campaignDetails.purpose,
+          productServiceName: campaignData.campaignDetails.productServiceName,
+          productService: campaignData.campaignDetails.productService,
+          approach: campaignData.campaignDetails.approach,
+          targetCompanyProductService: campaignData.campaignDetails.targetCompanyProductService,
+          pricePerYearUSD: campaignData.campaignDetails.pricePerYearUSD,
+          jobTitles: campaignData.campaignDetails.jobTitles,
+          painPoints: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.painPoint),
+          keyFeatures: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.feature),
+          proofPoints: campaignData.campaignDetails.proofPoints.map((pp: any) => pp.proof),
+          toneId: campaignData.campaignDetails.toneId || 1,
+          personalityId: campaignData.campaignDetails.personalityId || 1,
+          languageId: campaignData.campaignDetails.languageId || 1,
+          instructions: campaignData.campaignDetails.instructions || []
+        },
+        campaignSettings: {
+          allowSendingFrom: campaignData.campaignSettings.allowSendingFrom,
+          allowSendingTo: campaignData.campaignSettings.allowSendingTo,
+          followups: campaignData.campaignSettings.followups.map((followup: any, index: number) => ({
+            order: index + 1,
+            daysAfter: followup.days
+          })),
+          dayOfWeek: campaignData.campaignSettings.dayOfWeek.map((day: string) => {
+            const dayMap: { [key: string]: number } = {
+              monday: 1,
+              tuesday: 2,
+              wednesday: 3,
+              thursday: 4,
+              friday: 5,
+              saturday: 6,
+              sunday: 7
+            }
+            return dayMap[day.toLowerCase()]
+          })
+        },
+        searchParameters: {
+          keywords: campaignData.searchParameters.keywords,
+          locations: campaignData.searchParameters.locations,
+          leadPerCompany: campaignData.searchParameters.leadPerCompany || 0,
+          numEmployeesRange: {
+            minimum: campaignData.searchParameters.numEmployeesRange.minimum,
+            maximum: campaignData.searchParameters.numEmployeesRange.maximum
+          }
         }
-
-        const emailResponse = await generateEmail(emailPayload)
-        if (emailResponse.success) {
-          console.log('Email generated successfully')
-          router.push('/campaignV2')
-        } else {
-          console.error('Email generation failed')
-        }
-      } else {
-        console.error('Campaign creation failed')
       }
+
+      console.log('Submitting campaign with payload:', payload)
+      const response = await createCampaign(payload)
+      console.log('Campaign created:', response)
+
+      // Handle success (e.g., redirect or show success message)
     } catch (error) {
-      console.error('Error in handleSubmit:', error)
-    } finally {
-      setIsLoading(false)
+      console.error('Error creating campaign:', error)
+      // Handle error (e.g., show error message)
     }
+  }
+
+  const handleAISettingsUpdate = (settings: {
+    toneId: number
+    personalityId: number
+    languageId: number
+    instructions: GenerateEmailInstruction[]
+  }) => {
+    setCampaignData(prev => ({
+      ...prev,
+      campaignDetails: {
+        ...prev.campaignDetails,
+        toneId: settings.toneId,
+        personalityId: settings.personalityId,
+        languageId: settings.languageId,
+        instructions: settings.instructions
+      }
+    }))
   }
 
   return (
@@ -290,7 +392,8 @@ const CreateCampaignForm: React.FC = () => {
                 setCurrentBot={setCurrentBot}
                 setCurrentPrompt={setCurrentPrompt}
                 setCurrentInstructions={setCurrentInstructions}
-                numberOfFollowUps={campaignData.campaignSettings.followups.length} // Add this line
+                numberOfFollowUps={campaignData.campaignSettings.followups.length}
+                onAISettingsUpdate={handleAISettingsUpdate}
               />
             )}
             {activeTab === 4 && (

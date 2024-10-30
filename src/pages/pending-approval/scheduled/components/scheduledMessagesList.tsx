@@ -1,14 +1,34 @@
 import React from 'react'
 import { useScheduledContext } from 'src/context/PendingApproval/ScheduledContext'
-import { format, isValid } from 'date-fns'
+import { format, isValid, parse } from 'date-fns'
 import { Box, Button, Card, CardContent, Chip, Grid, Typography, Container } from '@mui/material'
 import { RefreshCw, Mail } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useTheme } from '@mui/material/styles'
 
 const formatDate = (dateString: string) => {
-  const date = new Date(dateString)
-  return isValid(date) ? format(date, 'MMM d, yyyy HH:mm') : 'Invalid date'
+  if (!dateString) return 'No date provided'
+
+  // Check if the dateString is in HH:mm:ss format
+  const timeRegex = /^(\d{2}):(\d{2}):(\d{2})$/
+  const match = dateString.match(timeRegex)
+
+  let date
+  if (match) {
+    // If it's just a time, create a date object for today with this time
+    const [_, hours, minutes, seconds] = match
+    date = new Date()
+    date.setHours(parseInt(hours, 10), parseInt(minutes, 10), parseInt(seconds, 10))
+  } else {
+    // If it's not in HH:mm:ss format, try to parse it as a full date
+    date = new Date(dateString)
+  }
+
+  if (!isValid(date)) {
+    console.error(`Invalid date: ${dateString}`)
+    return 'Invalid date'
+  }
+  return format(date, 'MMM d, yyyy HH:mm')
 }
 
 const ScheduledMessagesList: React.FC = () => {
@@ -99,7 +119,9 @@ const ScheduledMessagesList: React.FC = () => {
                     sx={{
                       bgcolor:
                         theme.palette.mode !== 'dark' ? theme.palette.primary.white : theme.palette.background.paper,
-                      borderRadius: 2
+                      borderRadius: 2,
+                      boxShadow:
+                        '0px 11px 20px -1px rgba(50, 71, 92, 0.2), 0px 1px 1px 0px rgba(50, 71, 92, 0.14), 0px 1px 3px 0px rgba(50, 71, 92, 0.12)'
                     }}
                   >
                     <CardContent>
@@ -146,7 +168,7 @@ const ScheduledMessagesList: React.FC = () => {
                         </Grid>
                         <Grid item xs={12} sm={6}>
                           <Box display='flex' flexDirection='column' alignItems='flex-end'>
-                            <Box display='flex' alignItems='center' justifyContent='flex-end' mb={1}>
+                            <Box display='flex' alignItems='flex-start' justifyContent='flex-end' mb={1}>
                               <Typography variant='body2' color='primary' mr={3}>
                                 Status:
                               </Typography>
@@ -156,7 +178,7 @@ const ScheduledMessagesList: React.FC = () => {
                                 sx={{ bgcolor: '#f59e0b', color: '#fff', mb: '8px' }}
                               />
                             </Box>
-                            <Box display='flex' alignItems='center' justifyContent='flex-end'>
+                            <Box display='flex' alignItems='flex-start' justifyContent='flex-end'>
                               <Typography variant='body2' color='textSecondary' mr={3}>
                                 Sending window:
                               </Typography>

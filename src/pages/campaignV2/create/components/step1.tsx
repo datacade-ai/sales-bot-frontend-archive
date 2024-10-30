@@ -15,7 +15,8 @@ import {
   Collapse,
   MenuItem,
   FormControl,
-  Select
+  Select,
+  Tooltip
 } from '@mui/material'
 import { Layers, Package, CheckCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -26,6 +27,7 @@ import Slider from '@mui/material/Slider'
 
 import { styled, keyframes } from '@mui/system'
 import SmartToyIcon from '@mui/icons-material/SmartToy'
+import AddIcon from '@mui/icons-material/Add'
 import { SelectChangeEvent } from '@mui/material/Select'
 
 // Options
@@ -294,7 +296,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
         </div>
 
         <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
-          <Grid container spacing={12}>
+          <Grid container spacing={3}>
             <Grid item xs={6}>
               <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                 Specify the target company size
@@ -305,7 +307,10 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   onChange={handleEmployeeRangeChange}
                   displayEmpty
                   inputProps={{ 'aria-label': 'Without label' }}
-                  sx={{ bgcolor: theme.palette.primary.white }}
+                  sx={{
+                    bgcolor: theme.palette.primary.white,
+                    height: '56px' // Match the height of other inputs
+                  }}
                 >
                   {employeeRangeOptions.map(option => (
                     <MenuItem
@@ -336,6 +341,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 value={targetCountries}
                 sx={{
                   '& .MuiOutlinedInput-root': {
+                    height: '56px', // Match height with other inputs
                     borderColor: theme.palette.primary.main,
                     borderWidth: '1px'
                   }
@@ -421,7 +427,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
             value={targetCompanyProductService}
             onChange={e => setTargetCompanyProductService(e.target.value as 'product' | 'service')}
           >
-            <Grid container spacing={2}>
+            <Grid container spacing={3}>
               {[
                 {
                   label: 'Services',
@@ -496,6 +502,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
             </Grid>
           </RadioGroup>
         </div>
+
         <div
           style={{
             borderBottom: '1px solid #EEEEEE',
@@ -505,7 +512,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
           }}
         ></div>
         <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
-          <Grid container spacing={12}>
+          <Grid container spacing={3}>
             <Grid item xs={6}>
               <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                 Which Industry does your customer fall into?
@@ -513,32 +520,45 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
               <Autocomplete
                 multiple
                 id='industries-autocomplete'
-                // sx={{
-                //   width: '95%',
-                //   height: '100%',
-                //   '& .MuiOutlinedInput-root': {
-                //     borderColor: theme.palette.primary.main,
-                //     borderWidth: '1px'
-                //   }
-                // }}
-                // componentsProps={{
-                //   popper: {
-                //     sx: {
-                //       '& .MuiPaper-root': {
-                //         backgroundColor: theme.palette.primary.white,
-                //         color: theme.palette.primary.main,
-                //         border: `1px solid ${theme.palette.primary.main}`,
-                //         '& .MuiAutocomplete-option': {
-                //           '&:hover, &.Mui-focused': {
-                //             backgroundColor: theme.palette.primary.light
-                //           }
-                //         }
-                //       }
-                //     }
-                //   }
-                // }}
-                options={[]}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    height: '56px', // Match height with other inputs
+                    borderColor: theme.palette.primary.main,
+                    borderWidth: '1px'
+                  }
+                }}
+                componentsProps={{
+                  popper: {
+                    sx: {
+                      '& .MuiAutocomplete-listbox': {
+                        '&::-webkit-scrollbar': {
+                          mt: 10,
+                          width: '8px'
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          backgroundColor: theme.palette.primary.main,
+                          borderRadius: '4px'
+                        },
+                        '&::-webkit-scrollbar-thumb:hover': {
+                          backgroundColor: theme.palette.primary.dark
+                        }
+                      },
+                      '& .MuiPaper-root': {
+                        backgroundColor: theme.palette.primary.white,
+                        color: theme.palette.primary.main,
+                        border: `1px solid ${theme.palette.primary.main}`,
+                        '& .MuiAutocomplete-option': {
+                          '&:hover, &.Mui-focused': {
+                            backgroundColor: theme.palette.primary.main,
+                            color: theme.palette.primary.white
+                          }
+                        }
+                      }
+                    }
+                  }
+                }}
                 freeSolo
+                options={[]}
                 value={industries}
                 onChange={handleIndustryChange}
                 renderTags={(value: string[], getTagProps) =>
@@ -574,8 +594,45 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
               <Autocomplete
                 multiple
                 id='keywords-autocomplete'
-                options={[]}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    height: '56px', // Match height with other inputs
+                    borderColor: theme.palette.primary.main,
+                    borderWidth: '1px'
+                  }
+                }}
+                componentsProps={{
+                  popper: {
+                    sx: {
+                      '& .MuiAutocomplete-listbox': {
+                        '&::-webkit-scrollbar': {
+                          mt: 10,
+                          width: '8px'
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          backgroundColor: theme.palette.primary.main,
+                          borderRadius: '4px'
+                        },
+                        '&::-webkit-scrollbar-thumb:hover': {
+                          backgroundColor: theme.palette.primary.dark
+                        }
+                      },
+                      '& .MuiPaper-root': {
+                        backgroundColor: theme.palette.primary.white,
+                        color: theme.palette.primary.main,
+                        border: `1px solid ${theme.palette.primary.main}`,
+                        '& .MuiAutocomplete-option': {
+                          '&:hover, &.Mui-focused': {
+                            backgroundColor: theme.palette.primary.main,
+                            color: theme.palette.primary.white
+                          }
+                        }
+                      }
+                    }
+                  }
+                }}
                 freeSolo
+                options={[]}
                 value={keywords}
                 onChange={handleKeywordChange}
                 renderTags={(value: string[], getTagProps) =>
@@ -589,7 +646,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                         label={option}
                         sx={{
                           border: `1px solid ${theme.palette.primary.main}`,
-
+                          p: 0,
                           color: theme.palette.primary.main,
                           '& .MuiChip-deleteIcon': {
                             color: theme.palette.primary.main
@@ -616,7 +673,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
               <Typography fontSize={15} fontWeight={'500'} color={'primary.black'} sx={{ mb: 2 }}>
                 Estimated Revenue of the Company? (USD)
               </Typography>
-              <Box sx={{ width: '95%', display: 'flex', alignItems: 'center' }}>
+              <Box sx={{ width: '100%', display: 'flex', alignItems: 'center' }}>
                 <Box
                   sx={{
                     width: 60,
@@ -679,7 +736,15 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
               <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                 Funding Stage of the company?
               </Typography>
-              <TextField fullWidth sx={{ width: '95%' }} />
+              <TextField
+                fullWidth
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderColor: theme.palette.primary.main,
+                    borderWidth: '1px'
+                  }
+                }}
+              />
             </Grid>
           </Grid>
         </div>
@@ -690,7 +755,16 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
 
       <Box
         ref={personasRef}
-        sx={{ mb: 5, py: 5, px: 5, borderRadius: 2, width: '100%', mx: 'auto', bgcolor: '#F4EFF9' }}
+        sx={{
+          mb: 5,
+          py: 5,
+          px: 5,
+          borderRadius: 2,
+          width: '100%',
+          mx: 'auto',
+          border: `1px solid #EAECF0`,
+          bgcolor: theme.palette.primary.white
+        }}
       >
         <AnimatePresence>
           {personas.map((persona, personaIndex) => (
@@ -714,222 +788,307 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 width='100%'
               >
                 {/* <Box display='flex' justifyContent='space-between' alignItems='center' mb={2}> */}
-                <Box width='100%'>
-                  {/* <Typography variant='subtitle1' sx={{ fontWeight: 'bold' }}>
+                <Grid container spacing={4}>
+                  <Grid item xs={2} display={'none'}>
+                    <Box width='100%'>
+                      {/* <Typography variant='subtitle1' sx={{ fontWeight: 'bold' }}>
                     Persona {personaIndex + 1}
-                  </Typography> */}
-                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
-                    Name the Persona
-                  </Typography>
-                  {personaIndex > 0 && (
-                    <Box width='100%' display='flex' justifyContent='end' alignItems='center' position='relative'>
-                      <IconButton
-                        onClick={() => handleRemovePersona(personaIndex)}
-                        size='medium'
-                        color='primary'
-                        sx={{
-                          position: 'absolute',
-                          bottom: 0,
-                          right: -5
-                        }}
-                      >
-                        {/* // <IconButton onClick={() => handleRemovePersona(personaIndex)} size='small'> */}
-                        <TiDelete />
-                      </IconButton>
+                    </Typography> */}
+
+                      {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                        Name the Persona
+                      </Typography> */}
+                      {personaIndex > 0 && (
+                        <Box width='100%' display='flex' justifyContent='end' alignItems='center' position='relative'>
+                          <IconButton
+                            onClick={() => handleRemovePersona(personaIndex)}
+                            size='medium'
+                            color='primary'
+                            sx={{
+                              position: 'absolute',
+                              bottom: 0,
+                              right: -5
+                            }}
+                          >
+                            {/* // <IconButton onClick={() => handleRemovePersona(personaIndex)} size='small'> */}
+                            <TiDelete />
+                          </IconButton>
+                        </Box>
+                      )}
                     </Box>
-                  )}
-                </Box>
-                <TextField
-                  fullWidth
-                  // label='Title'
-                  // label='Title'
-                  value={persona.title}
-                  onChange={e => handlePersonaChange(personaIndex, 'title', e.target.value)}
-                  sx={{ mb: 2 }}
-                />
-                <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
-                  Job Functions
-                </Typography>
-                <Autocomplete
-                  multiple
-                  sx={{
-                    mb: 2,
-                    '& .MuiOutlinedInput-root': {
-                      borderColor: theme.palette.primary.main,
-                      borderWidth: '1px'
-                    }
-                  }}
-                  componentsProps={{
-                    popper: {
-                      sx: {
-                        '& .MuiAutocomplete-listbox': {
-                          '&::-webkit-scrollbar': {
-                            mt: 10,
-                            width: '8px'
-                          },
-                          '&::-webkit-scrollbar-thumb': {
-                            backgroundColor: theme.palette.primary.main,
-                            borderRadius: '4px'
-                          },
-                          '&::-webkit-scrollbar-thumb:hover': {
-                            backgroundColor: theme.palette.primary.dark
-                          }
-                        },
-                        '& .MuiPaper-root': {
-                          backgroundColor: theme.palette.primary.white,
-                          color: theme.palette.primary.main,
-                          border: `1px solid ${theme.palette.primary.main}`,
-                          '& .MuiAutocomplete-option': {
-                            '&:hover, &.Mui-focused': {
-                              backgroundColor: theme.palette.primary.main,
-                              color: theme.palette.primary.white
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }}
-                  freeSolo
-                  options={jobFunctionOptions}
-                  value={persona.jobFunction}
-                  onChange={(_, newValue) => handlePersonaChange(personaIndex, 'jobFunction', newValue as string[])}
-                  renderTags={(value: string[], getTagProps) =>
-                    value.map((option: string, index: number) => {
-                      const { key, ...tagProps } = getTagProps({ index })
-                      return (
-                        <Chip
-                          key={key}
-                          {...tagProps}
-                          variant='outlined'
-                          label={option}
-                          sx={{
-                            border: `1px solid ${theme.palette.primary.main}`,
 
-                            color: theme.palette.primary.main,
-                            '& .MuiChip-deleteIcon': {
-                              color: theme.palette.primary.main
+                    <TextField
+                      fullWidth
+                      placeholder='Enter a name'
+                      // label='Title'
+                      // label='Title'
+                      // value={persona.title}
+                      value={persona.title}
+                      onChange={e => handlePersonaChange(personaIndex, 'title', e.target.value)}
+                      sx={{ mb: 2 }}
+                    />
+                  </Grid>
+                  <Grid item xs={2}>
+                    <Tooltip title='click and add a persona name' placement='top'>
+                      <div style={{ width: '100%' }}>
+                        <TextField
+                          value={persona.title}
+                          onChange={e => handlePersonaChange(personaIndex, 'title', e.target.value)}
+                          placeholder='Persona name'
+                          variant='outlined'
+                          sx={{
+                            mb: 2,
+                            '& .MuiOutlinedInput-root': {
+                              border: 'none',
+                              bgcolor: 'transparent',
+                              // border: '2px solid #EEEEEE',
+                              borderRadius: 1,
+                              padding: '8.5px 14px',
+                              textAlign: 'center',
+                              '&:hover': {
+                                // borderColor: theme.palette.primary.main
+                              },
+                              '&.Mui-focused': {
+                                // borderColor: theme.palette.primary.main
+                              }
+                            },
+                            '& .MuiOutlinedInput-input': {
+                              border: 'none',
+                              textAlign: 'center',
+                              fontSize: 15,
+                              fontWeight: '600',
+                              color: 'primary.black',
+                              padding: '8px 14px',
+                              '&::placeholder': {
+                                opacity: 0.7,
+                                color: 'primary.black'
+                              }
                             }
                           }}
                         />
-                      )
-                    })
-                  }
-                  renderInput={params => (
-                    <TextField
-                      {...params}
-                      // label='Job Functions'
-                      // label='Job Functions'
-                      variant='outlined'
-                      placeholder={persona.jobFunction.length ? '' : 'Select Job Functions'}
-                    />
-                  )}
-
-                  // ListboxProps={{
-                  //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
-                  // }}
-                />
-                <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
-                  Seniority
-                </Typography>
-                <Autocomplete
-                  multiple
-                  freeSolo
-                  options={seniorityOptions}
-                  value={persona.seniority}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderColor: theme.palette.primary.main,
-                      borderWidth: '1px'
-                    }
-                  }}
-                  componentsProps={{
-                    popper: {
-                      sx: {
-                        '& .MuiAutocomplete-listbox': {
-                          '&::-webkit-scrollbar': {
-                            mt: 10,
-                            width: '8px'
-                          },
-                          '&::-webkit-scrollbar-thumb': {
-                            backgroundColor: theme.palette.primary.main,
-                            borderRadius: '4px'
-                          },
-                          '&::-webkit-scrollbar-thumb:hover': {
-                            backgroundColor: theme.palette.primary.dark
-                          }
-                        },
-                        '& .MuiPaper-root': {
-                          backgroundColor: theme.palette.primary.white,
-                          color: theme.palette.primary.main,
-                          border: `1px solid ${theme.palette.primary.main}`,
-                          '& .MuiAutocomplete-option': {
-                            '&:hover, &.Mui-focused': {
-                              backgroundColor: theme.palette.primary.main,
-                              color: theme.palette.primary.white
+                      </div>
+                    </Tooltip>
+                  </Grid>
+                  <Grid item xs={4}>
+                    {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                      Job Functions
+                    </Typography> */}
+                    <Autocomplete
+                      multiple
+                      sx={{
+                        mb: 2,
+                        '& .MuiOutlinedInput-root': {
+                          borderColor: theme.palette.primary.main,
+                          borderWidth: '1px'
+                        }
+                      }}
+                      componentsProps={{
+                        popper: {
+                          sx: {
+                            '& .MuiAutocomplete-listbox': {
+                              '&::-webkit-scrollbar': {
+                                mt: 10,
+                                width: '8px'
+                              },
+                              '&::-webkit-scrollbar-thumb': {
+                                backgroundColor: theme.palette.primary.main,
+                                borderRadius: '4px'
+                              },
+                              '&::-webkit-scrollbar-thumb:hover': {
+                                backgroundColor: theme.palette.primary.dark
+                              }
+                            },
+                            '& .MuiPaper-root': {
+                              backgroundColor: theme.palette.primary.white,
+                              color: theme.palette.primary.main,
+                              border: `1px solid ${theme.palette.primary.main}`,
+                              '& .MuiAutocomplete-option': {
+                                '&:hover, &.Mui-focused': {
+                                  backgroundColor: theme.palette.primary.main,
+                                  color: theme.palette.primary.white
+                                }
+                              }
                             }
                           }
                         }
+                      }}
+                      freeSolo
+                      options={jobFunctionOptions}
+                      value={persona.jobFunction}
+                      onChange={(_, newValue) => handlePersonaChange(personaIndex, 'jobFunction', newValue as string[])}
+                      renderTags={(value: string[], getTagProps) =>
+                        value.map((option: string, index: number) => {
+                          const { key, ...tagProps } = getTagProps({ index })
+                          return (
+                            <Chip
+                              key={key}
+                              {...tagProps}
+                              variant='outlined'
+                              label={option}
+                              sx={{
+                                border: `1px solid ${theme.palette.primary.main}`,
+
+                                color: theme.palette.primary.main,
+                                '& .MuiChip-deleteIcon': {
+                                  color: theme.palette.primary.main
+                                }
+                              }}
+                            />
+                          )
+                        })
                       }
-                    }
-                  }}
-                  onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
-                  renderTags={(value: string[], getTagProps) =>
-                    value.map((option: string, index: number) => {
-                      const { key, ...tagProps } = getTagProps({ index })
-                      return (
-                        <Chip
-                          key={key}
-                          {...tagProps}
+                      renderInput={params => (
+                        <TextField
+                          {...params}
+                          // label='Job Functions'
+                          // label='Job Functions'
                           variant='outlined'
-                          label={option}
-                          sx={{
-                            borderColor: theme.palette.primary.main,
-                            color: theme.palette.primary.main,
-                            '& .MuiChip-deleteIcon': {
-                              color: theme.palette.primary.main
-                              // color: theme.palette.primary.black
-                            }
-                          }}
+                          placeholder={persona.jobFunction.length ? '' : 'Select Job Functions'}
                         />
-                      )
-                    })
-                  }
-                  renderInput={params => (
-                    <TextField
-                      {...params}
-                      // label='Seniority'
-                      // label='Seniority'
-                      variant='outlined'
-                      placeholder={persona.seniority.length ? '' : 'Select Seniority'}
+                      )}
+
+                      // ListboxProps={{
+                      //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
+                      // }}
                     />
-                  )}
-                  // ListboxProps={{
-                  //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
-                  // }}
-                />
+                  </Grid>
+                  <Grid item xs={4}>
+                    {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                      Seniority
+                    </Typography> */}
+                    <Autocomplete
+                      multiple
+                      freeSolo
+                      options={seniorityOptions}
+                      value={persona.seniority}
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          borderColor: theme.palette.primary.main,
+                          borderWidth: '1px'
+                        }
+                      }}
+                      componentsProps={{
+                        popper: {
+                          sx: {
+                            '& .MuiAutocomplete-listbox': {
+                              '&::-webkit-scrollbar': {
+                                mt: 10,
+                                width: '8px'
+                              },
+                              '&::-webkit-scrollbar-thumb': {
+                                backgroundColor: theme.palette.primary.main,
+                                borderRadius: '4px'
+                              },
+                              '&::-webkit-scrollbar-thumb:hover': {
+                                backgroundColor: theme.palette.primary.dark
+                              }
+                            },
+                            '& .MuiPaper-root': {
+                              backgroundColor: theme.palette.primary.white,
+                              color: theme.palette.primary.main,
+                              border: `1px solid ${theme.palette.primary.main}`,
+                              '& .MuiAutocomplete-option': {
+                                '&:hover, &.Mui-focused': {
+                                  backgroundColor: theme.palette.primary.main,
+                                  color: theme.palette.primary.white
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }}
+                      onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
+                      renderTags={(value: string[], getTagProps) =>
+                        value.map((option: string, index: number) => {
+                          const { key, ...tagProps } = getTagProps({ index })
+                          return (
+                            <Chip
+                              key={key}
+                              {...tagProps}
+                              variant='outlined'
+                              label={option}
+                              sx={{
+                                borderColor: theme.palette.primary.main,
+                                color: theme.palette.primary.main,
+                                '& .MuiChip-deleteIcon': {
+                                  color: theme.palette.primary.main
+                                  // color: theme.palette.primary.black
+                                }
+                              }}
+                            />
+                          )
+                        })
+                      }
+                      renderInput={params => (
+                        <TextField
+                          {...params}
+                          // label='Seniority'
+                          // label='Seniority'
+                          variant='outlined'
+                          placeholder={persona.seniority.length ? '' : 'Select Seniority'}
+                        />
+                      )}
+                      // ListboxProps={{
+                      //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
+                      // }}
+                    />
+                  </Grid>
+                  <Grid item xs={2} sx={{ display: 'flex', alignItems: 'center' }}>
+                    <IconButton
+                      onClick={() => handleRemovePersona(personaIndex)}
+                      size='medium'
+                      color='primary'
+                      sx={
+                        {
+                          // position: 'absolute',
+                          // bottom: 0,
+                          // right: -5
+                        }
+                      }
+                    >
+                      {/* // <IconButton onClick={() => handleRemovePersona(personaIndex)} size='small'> */}
+                      <TiDelete />
+                    </IconButton>
+                  </Grid>
+                </Grid>
               </Box>
             </motion.div>
           ))}
         </AnimatePresence>
-        <Button
-          variant='contained'
-          // color='primary.main'
-          // startIcon={<IoAdd />}
-          onClick={handleAddPersona}
-          // sx={{ mt: 0, bgcolor: `${theme.palette.primary.main} !important` }}
-          sx={{
-            background: 'none',
-            bgcolor: theme.palette.primary.main,
-            borderRadius: 50,
-            fontSize: 15,
-            fontWeight: 400,
-            color: theme.palette.primary.white,
-            py: 2,
-            px: 5
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'end',
+            position: 'relative',
+            left: 50
+            // top: -80
           }}
         >
-          Add Another Persona
-        </Button>
+          <Button
+            variant='contained'
+            // color='primary.main'
+            // startIcon={<IoAdd />}
+            onClick={handleAddPersona}
+            // sx={{ mt: 0, bgcolor: `${theme.palette.primary.main} !important` }}
+            sx={{
+              WebkitFontSmoothing: 'antialiased',
+              MozOsxFontSmoothing: 'grayscale',
+              mr: 20,
+              background: 'none',
+              bgcolor: theme.palette.primary.main,
+              borderRadius: 50,
+              fontSize: 15,
+              fontWeight: 400,
+              color: theme.palette.primary.white,
+              py: 2,
+              px: 5
+            }}
+          >
+            {/* Add Another Persona */}
+            <AddIcon fontSize='medium' />
+          </Button>
+        </div>
       </Box>
     </motion.div>
   )
