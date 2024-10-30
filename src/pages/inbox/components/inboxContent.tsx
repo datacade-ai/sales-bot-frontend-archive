@@ -34,6 +34,7 @@ const InboxContent: React.FC = () => {
         height: '100%',
         overflow: 'hidden',
         bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white
+        // bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'red'
       }}
     >
       <Box
@@ -47,8 +48,8 @@ const InboxContent: React.FC = () => {
       >
         <CardHeader
           title={
-            <Typography variant='h6' fontWeight='bold' sx={{ paddingLeft: '40%' }}>
-              Inbox
+            <Typography color={'primary.black'} variant='h6' fontWeight='bold' sx={{ textAlign: 'center' }}>
+              Conversations
             </Typography>
           }
           sx={{ borderBottom: '1px solid #e0e0e0', p: 2 }}
@@ -58,9 +59,12 @@ const InboxContent: React.FC = () => {
           onChange={handleTabChange}
           variant='fullWidth'
           sx={{
+            display: 'none',
             borderBottom: '1px solid #e0e0e0',
+            // borderBottom: '1px solid yellow',
             backgroundColor:
               theme.palette.mode === 'dark' ? theme.palette.customColors.main : theme.palette.primary.white
+            // theme.palette.mode === 'dark' ? theme.palette.customColors.main : 'red'
           }}
         >
           <Tab
@@ -95,10 +99,11 @@ const InboxContent: React.FC = () => {
         }}
       >
         {selectedThreadId && selectedThread ? (
-          <EmailDetails 
-            threadId={selectedThreadId} 
-            subject={selectedThread.subject} 
-            onClose={handleCloseEmailDetails} 
+          <EmailDetails
+            thread={emailThreads.find(thread => thread.threadId === selectedThreadId)}
+            threadId={selectedThreadId}
+            subject={selectedThread.subject}
+            onClose={handleCloseEmailDetails}
           />
         ) : (
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>

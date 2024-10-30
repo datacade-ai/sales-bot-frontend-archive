@@ -6,36 +6,50 @@ import { formatDistanceToNow } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
 import { EmailMessage } from 'src/services/inbox/inbox.service'
-import { EditorState, convertToRaw } from 'draft-js'
+import { EditorState, convertToRaw, ContentState } from 'draft-js'
 import dynamic from 'next/dynamic'
 import draftToHtml from 'draftjs-to-html'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
 import { replyToEmailApi } from 'src/services/inbox/inbox.service'
 import { domToReact } from 'html-react-parser'
 import { decodeEmailBody } from 'src/context/inbox/InboxContext'
+import { SendHorizonal } from 'lucide-react'
 
 // Dynamically import the Editor component
 const Editor = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), { ssr: false })
 
+interface InboxThreadType {
+  createdAt: string
+  threadId: string
+  subject: string
+  firstName: string
+  lastName: string
+  photoURL: string
+  email: string
+  lastInteractedAt: string | null
+  isRead: boolean // Added isRead property
+}
+
 // Define the EmailDetailsProps interface
 interface EmailDetailsProps {
+  thread?: InboxThreadType
   threadId: string
   subject: string
   onClose: () => void
 }
 
 interface EmailGroup {
-  type: 'single' | 'group' | 'collapsed';
-  messages: EmailMessage[];
-  count?: number;
+  type: 'single' | 'group' | 'collapsed'
+  messages: EmailMessage[]
+  count?: number
 }
 
-const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, subject, onClose }) => {
+const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, onClose }) => {
   const { emailData, emailThreads, markEmailAsRead } = useInbox()
   const theme = useTheme()
   const [editorState, setEditorState] = useState(EditorState.createEmpty())
-  const [isCollapsed, setIsCollapsed] = useState(true);
-  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 0);
+  const [isCollapsed, setIsCollapsed] = useState(true)
+  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 0)
 
   // Define threadSender and threadReceiver here
   const firstEmail = emailData[0]
@@ -56,19 +70,30 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, subject, onClose 
 
   useEffect(() => {
     const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-    };
+      setWindowWidth(window.innerWidth)
+    }
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  useEffect(() => {
+    if (thread?.firstName) {
+      const initialContent = EditorState.createWithContent(ContentState.createFromText(`Dear ${thread.firstName},\n\n`))
+      setEditorState(initialContent)
+    }
+  }, [thread?.firstName])
 
   const getSenderDisplay = (email: EmailMessage): string => {
-    return email.isIncoming ? threadReceiver : threadSender
+    return email.isIncoming ? threadReceiver : 'You'
+  }
+
+  const getEmailSubtext = (email: EmailMessage): string => {
+    return email.isIncoming ? 'Go ahead, share what you have in mind with me.' : email.sendFrom
   }
 
   const getReceiverDisplay = (email: EmailMessage): string => {
-    return email.isIncoming ? threadSender: threadReceiver
+    return email.isIncoming ? threadSender : threadReceiver
   }
 
   const getAvatarLetter = (email: EmailMessage): string => {
@@ -121,8 +146,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, subject, onClose 
             return (
               <a
                 href={domNode.attribs.href}
-                target="_blank"
-                rel="noopener noreferrer"
+                target='_blank'
+                rel='noopener noreferrer'
                 style={{ color: theme.palette.primary.main, textDecoration: 'none' }}
               >
                 {domToReact(domNode.children as any, options)}
@@ -186,26 +211,32 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, subject, onClose 
 
   const groupEmails = (emails: EmailMessage[]): EmailGroup[] => {
     if (emails.length <= 1) {
-      return [{
-        type: 'group',
-        messages: emails
-      }];
+      return [
+        {
+          type: 'group',
+          messages: emails
+        }
+      ]
     }
 
     // For 2 emails, show first and last
     if (emails.length === 2) {
-      return [{
-        type: 'group',
-        messages: emails
-      }];
+      return [
+        {
+          type: 'group',
+          messages: emails
+        }
+      ]
     }
 
     // For 3 emails, show first, last, and second last
     if (emails.length === 3) {
-      return [{
-        type: 'group',
-        messages: emails
-      }];
+      return [
+        {
+          type: 'group',
+          messages: emails
+        }
+      ]
     }
 
     // For more than 3 emails
@@ -221,7 +252,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, subject, onClose 
           type: 'group',
           messages: [emails[emails.length - 1]]
         }
-      ];
+      ]
     } else if (window.innerWidth <= 960) {
       // Tablet view - show first and last
       return [
@@ -238,7 +269,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, subject, onClose 
           type: 'group',
           messages: [emails[emails.length - 1]]
         }
-      ];
+      ]
     } else {
       // Desktop view - show first, last, and second last
       return [
@@ -255,195 +286,297 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ threadId, subject, onClose 
           type: 'group',
           messages: emails.slice(-2)
         }
-      ];
+      ]
     }
-  };
+  }
 
   // Update groupedEmails when window size changes
-  const groupedEmails = useMemo(() => groupEmails(emailData), [emailData, windowWidth]);
+  const groupedEmails = useMemo(() => groupEmails(emailData), [emailData, windowWidth])
 
-  return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-      <Paper
-        elevation={3}
+  const renderEmailMessage = (email: EmailMessage, isLastMessage: boolean, hasCollapsedNext: boolean) => (
+    <Box
+      sx={{
+        mb: 3,
+        bgcolor: 'white',
+        borderRadius: 1
+      }}
+    >
+      {/* Message header */}
+      <Box
         sx={{
-          py: 3,
-          px: 4,
-          my: 3,
-          maxWidth: 1000,
-          mx: 'auto',
-          borderRadius: 2,
-          bgcolor: theme.palette.primary.white,
-          color: theme.palette.text.primary
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: 1.5,
+          mb: 2
         }}
       >
-        <Typography variant="h5" sx={{ mb: 3, fontWeight: 'bold',paddingBottom:'30px',paddingTop:'30px' }}>
-          {subject}
-        </Typography>
-        {groupedEmails.map((group, groupIndex) => (
-          <React.Fragment key={groupIndex}>
-            {group.type === 'collapsed' && isCollapsed ? (
-              <Box
-                onClick={() => setIsCollapsed(false)}
-                sx={{
-                  py: 2,
-                  px: 3,
-                  my: 2,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 1,
-                  bgcolor: theme.palette.action.hover,
-                  '&:hover': {
-                    bgcolor: theme.palette.action.selected
-                  }
-                }}
-              >
-                <Typography color="primary">
-                  {group.count} more emails
-                </Typography>
-              </Box>
-            ) : (
-              <AnimatePresence>
-                {group.messages.map((email, index) => (
-                  <motion.div
-                    key={email.messageId}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.3, ease: "easeInOut" }}
-                  >
-                    <Box sx={{ mb: 4, bgcolor: theme.palette.primary.white }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                        <Avatar
-                          sx={{
-                            bgcolor: theme.palette.primary.main,
-                            mr: 2,
-                            width: 48,
-                            height: 48
-                          }}
-                        >
-                          {getAvatarLetter(email)}
-                        </Avatar>
-                        <Box sx={{ flexGrow: 1 }}>
-                          <Typography variant='subtitle1' fontWeight='bold'>
-                            {getSenderDisplay(email)}
-                          </Typography>
-                          <Typography variant='body2' color='text.secondary' sx={{ mb: 1 }}>
-                            To: {getReceiverDisplay(email)}
-                          </Typography>
-                          
-                        </Box>
-                        <Chip
-                          label={email.isIncoming ? 'Received' : 'Sent'}
-                          color={email.isIncoming ? 'primary' : 'success'}
-                          size='small'
-                          // sx={{  }}
-                        />
-                      </Box>
-                      <Typography variant='caption' color='text.secondary' sx={{ float: 'right',marginTop:'-20px' }}>
-                        {formatDistanceToNow(new Date(email.createdAt), { addSuffix: true })}
-                      </Typography>
-                      <Box
-                        sx={{
-                          mt: 4,
-                          mb: 2,
-                          p: 2,
-                          bgcolor: theme.palette.primary.white,
-                          border: `1px solid ${theme.palette.divider}`,
-                          borderRadius: 1,
-                          '& a': { color: theme.palette.primary.main, textDecoration: 'none' },
-                          '& p': { mt: 1, mb: 1 },
-                          '& img': { maxWidth: '100%', height: 'auto' },
-                          '& div': { whiteSpace: 'pre-wrap' }
-                        }}
-                      >
-                        {parseEmailBody(email.body, index === 0)}
-                      </Box>
-                      {index < group.messages.length - 1 && <Divider sx={{ my: 3 }} />}
-                    </Box>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            )}
-          </React.Fragment>
-        ))}
-        {/* Add collapse button when expanded */}
-        <AnimatePresence>
-          {!isCollapsed && emailData.length > 3 && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
-              <Box
-                onClick={() => setIsCollapsed(true)}
-                sx={{
-                  py: 2,
-                  px: 3,
-                  my: 2,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 1,
-                  bgcolor: theme.palette.action.hover,
-                  '&:hover': {
-                    bgcolor: theme.palette.action.selected
-                  }
-                }}
-              >
-                <Typography color="primary">
-                  Collapse conversation
-                </Typography>
-              </Box>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {/* Add reply field using Draft.js */}
-        <Box sx={{ mt: 4 }}>
-          <Typography variant="h6" sx={{ mb: 2 }}>Reply</Typography>
-          <Box
+        {email.isIncoming ? (
+          <Avatar
+            src={thread?.photoURL}
             sx={{
-              border: `1px solid ${theme.palette.divider}`,
-              borderRadius: 1,
-              mb: 2,
-              '.rdw-editor-main': {
-                minHeight: 100,
-                maxHeight: 300,
-                overflow: 'auto',
-                padding: '0 1rem'
-              },
-              '.rdw-editor-toolbar': {
-                border: 'none',
-                borderBottom: `1px solid ${theme.palette.divider}`,
-                marginBottom: 0,
-                padding: '0.5rem'
-              }
+              width: 30,
+              height: 30,
+              fontSize: '14px'
             }}
           >
-            <Editor
-              editorState={editorState}
-              onEditorStateChange={handleEditorChange}
-              toolbar={{
-                options: ['inline', 'list', 'link', 'emoji'],
-                inline: {
-                  options: ['bold', 'italic', 'underline'],
-                },
-                list: {
-                  options: ['unordered', 'ordered'],
-                },
-              }}
-            />
+            {getAvatarLetter(email)}
+          </Avatar>
+        ) : (
+          <Avatar
+            sx={{
+              width: 30,
+              height: 30,
+              fontSize: '14px',
+              bgcolor: theme.palette.grey[200],
+              color: theme.palette.grey[700]
+            }}
+          >
+            Y
+          </Avatar>
+        )}
+        <Box sx={{ flex: 1 }}>
+          {/* <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}> */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <Typography variant='body2' color='primary.black' sx={{ fontWeight: 500 }}>
+              {getSenderDisplay(email)}
+            </Typography>
+            <Typography variant='caption' color='primary.black'>
+              {formatDistanceToNow(new Date(email.createdAt), { addSuffix: true })}
+            </Typography>
           </Box>
-          <Button variant="contained" color="primary" onClick={handleSendReply}  >
+          {/* <Typography variant='caption' color='primary.black'>
+            {getEmailSubtext(email)}
+          </Typography> */}
+          <Typography variant='caption' color='primary.black'>
+            {email.sendFrom}
+          </Typography>
+        </Box>
+      </Box>
+
+      {/* Message content with vertical line */}
+      <Box sx={{ display: 'flex' }}>
+        <Box
+          sx={{
+            width: '2px',
+            bgcolor: theme.palette.divider,
+            ml: '16px',
+            mr: '24px'
+          }}
+        />
+        <Box
+          sx={{
+            flex: 1,
+            pb: 3,
+            borderBottom: hasCollapsedNext ? 'none' : isLastMessage ? 'none' : '1px solid',
+            borderColor: 'divider'
+          }}
+        >
+          {parseEmailBody(email.body, false)}
+        </Box>
+      </Box>
+    </Box>
+  )
+
+  // Update the collapsed messages section
+  const renderCollapsedSection = (count: number) => (
+    <Box
+      onClick={() => setIsCollapsed(false)}
+      sx={{
+        my: 10,
+        mt: 0,
+        py: 1,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        cursor: 'pointer',
+        '&:hover': {
+          bgcolor: 'rgba(0, 0, 0, 0.02)'
+        }
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: 1,
+            p: 3
+            // borderTop: 'none',
+          }}
+        >
+          <Typography variant='body2' color='primary' fontWeight={500} sx={{ fontSize: '16px' }}>
+            {count}
+          </Typography>
+        </Box>
+        <div style={{ flex: 1, borderTop: '1px solid', borderColor: '#e0e0e0', marginLeft: 5 }} />
+      </div>
+      <Button
+        size='small'
+        sx={{
+          ml: 2,
+          textTransform: 'none',
+          color: 'primary.main'
+        }}
+        onClick={e => {
+          e.stopPropagation()
+          setIsCollapsed(false)
+        }}
+      ></Button>
+    </Box>
+  )
+
+  // Add a collapse button when expanded
+  const renderExpandedControls = () => (
+    <Box
+      sx={{
+        my: 2,
+        display: 'flex',
+        justifyContent: 'center'
+      }}
+    >
+      <Button
+        size='small'
+        sx={{
+          textTransform: 'none',
+          color: 'primary.white',
+          bgcolor: 'primary.main',
+          '&:hover': {
+            bgcolor: 'primary.main'
+          },
+          borderRadius: 5
+        }}
+        onClick={() => setIsCollapsed(true)}
+      >
+        Collapse
+      </Button>
+    </Box>
+  )
+
+  // Update the reply section to match design
+  const renderReplySection = () => (
+    <Box sx={{ mt: 2, borderRadius: 3 }}>
+      <Box
+        sx={{
+          // p: 2,
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: 3
+        }}
+      >
+        <div style={{ backgroundColor: '#F2F6FC', padding: 10, borderRadius: '25px 25px 0 0' }}>
+          <Typography variant='body2' color='primary.black' fontWeight={500} sx={{ pl: 4, my: 2 }}>
+            {/* Dear {threadReceiver.split('@')[0]}, */}
+            {/* Dear {thread?.firstName}, */}
+            Write your reply here...
+          </Typography>
+        </div>
+        <Box sx={{ position: 'relative', mb: 6 }}>
+          <Editor
+            editorState={editorState}
+            onEditorStateChange={handleEditorChange}
+            toolbar={{
+              options: ['inline', 'list'],
+              inline: {
+                options: ['bold', 'italic', 'underline']
+              }
+            }}
+            editorStyle={{
+              minHeight: '180px',
+              paddingLeft: 25,
+              paddingRight: 25
+              // marginBottom: '50px'
+            }}
+            toolbarStyle={{
+              border: 'none',
+              position: 'absolute',
+              bottom: '-40.5%',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              background: 'none',
+              width: 'fit-content'
+            }}
+          />
+        </Box>
+        <Box
+          sx={{
+            mt: 2,
+            display: 'flex',
+            justifyContent: 'flex-end',
+            borderTop: '1px solid',
+            borderColor: 'divider',
+            py: 3
+          }}
+        >
+          <Button
+            variant='contained'
+            size='medium'
+            sx={{
+              textTransform: 'none',
+              px: 3,
+              mr: 3,
+              borderRadius: 5,
+              background: 'none',
+              bgcolor: 'primary.main',
+              '&:hover': {
+                bgcolor: 'primary.main'
+              }
+            }}
+            onClick={handleSendReply}
+            endIcon={<SendHorizonal size={20} />}
+          >
             Send
           </Button>
         </Box>
-      </Paper>
-    </motion.div>
+      </Box>
+    </Box>
+  )
+
+  return (
+    <Box
+      sx={{
+        maxWidth: '100%',
+        p: 3
+      }}
+    >
+      {/* <Box sx={{ mb: 4 }}>
+        <Typography variant='h6' color='primary.black' sx={{ mb: 1 }}>
+          {subject}
+        </Typography>
+      </Box> */}
+
+      {groupedEmails.map((group, index) => (
+        <React.Fragment key={index}>
+          {group.type === 'collapsed' ? (
+            isCollapsed ? (
+              renderCollapsedSection(group.count || 0)
+            ) : (
+              <>
+                {group.messages.map((email, emailIndex) =>
+                  renderEmailMessage(
+                    email,
+                    index === groupedEmails.length - 1 && emailIndex === group.messages.length - 1,
+                    groupedEmails[index + 1]?.type === 'collapsed' && isCollapsed
+                  )
+                )}
+                {renderExpandedControls()}
+              </>
+            )
+          ) : (
+            group.messages.map((email, emailIndex) =>
+              renderEmailMessage(
+                email,
+                index === groupedEmails.length - 1 && emailIndex === group.messages.length - 1,
+                groupedEmails[index + 1]?.type === 'collapsed' && isCollapsed
+              )
+            )
+          )}
+        </React.Fragment>
+      ))}
+      {renderReplySection()}
+    </Box>
   )
 }
 

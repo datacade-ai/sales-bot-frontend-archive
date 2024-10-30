@@ -27,7 +27,7 @@ const IndexPage = () => {
         }}
       >
         <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
-          Craft Your Campaign 🚀
+          Craft Your Campaign 📝
         </Typography>
         <Typography color={'primary.black'}>✨ Your pre-existing campaigns & new possibilities await!</Typography>
       </div>

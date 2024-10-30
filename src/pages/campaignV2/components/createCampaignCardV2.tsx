@@ -10,6 +10,7 @@ import AddCircleIcon from '@mui/icons-material/AddCircle'
 import CreateIcon from '@mui/icons-material/Create'
 import Tooltip from '@mui/material/Tooltip'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import AddIcon from '@mui/icons-material/Add'
 
 // Gradient animation
 const gradientAnimation = keyframes`
@@ -19,8 +20,8 @@ const gradientAnimation = keyframes`
 `
 
 const AnimatedCard = styled(Card)(({ theme }) => ({
-  // background: 'linear-gradient(45deg,#301934, #825AC9, #301934)',
-  background: 'linear-gradient(45deg, #995AEB , #2BCDFC, #995AEB);',
+  background: 'linear-gradient(45deg,#301934, #825AC9, #301934)',
+  // background: 'linear-gradient(45deg, #995AEB , #2BCDFC, #995AEB);',
   backgroundSize: '300% 300%',
   width: '100%',
   height: '180px',
@@ -52,7 +53,8 @@ const CreateNewCampaignCard = () => {
         {/* <AddBoxIcon style={{ height: '100%', width: '100%', color: '#FFF' }} /> */}
         {/* <AddCircleIcon style={{ height: '100%', width: '100%', color: '#FFF' }} /> */}
         {/* <CreateIcon style={{ height: '60%', width: '60%', color: '#FFF' }} /> */}
-        <EditOutlinedIcon style={{ height: '60%', width: '60%', color: '#FFF' }} />
+        {/* <EditOutlinedIcon style={{ height: '60%', width: '60%', color: '#FFF' }} /> */}
+        <AddIcon style={{ fontSize: 60, color: '#FFF' }} />
         {/* <Typography variant='h6' style={{ color: '#FFF', marginTop: '8px' }}>
           Create
           </Typography> */}
