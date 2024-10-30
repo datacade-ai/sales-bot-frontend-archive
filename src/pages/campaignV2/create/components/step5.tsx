@@ -266,30 +266,30 @@ const Step5: React.FC<Step5Props> = ({
           return userInstr || initialInstr
         })
 
-        const payload: GenerateEmailPayload = {
-          name: selectedBot.name,
-          instructions: mergedInstructions,
-          saveCheckpoint: false,
-          campaignId: null,
-          product_service_description: campaignData.campaignDetails.productServiceDescription,
-          product_service: campaignData.campaignDetails.productService,
-          pain_point: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.painPoint).join(', '),
-          key_feature: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.feature).join(', '),
-          proof_point: campaignData.campaignDetails.proofPoints.map((pp: any) => pp.proof).join(', ')
-        }
+        // const payload: GenerateEmailPayload = {
+        //   name: selectedBot.name,
+        //   instructions: mergedInstructions,
+        //   saveCheckpoint: false,
+        //   campaignId: null,
+        //   product_service_description: campaignData.campaignDetails.productServiceDescription,
+        //   product_service: campaignData.campaignDetails.productService,
+        //   pain_point: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.painPoint).join(', '),
+        //   key_feature: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.feature).join(', '),
+        //   proof_point: campaignData.campaignDetails.proofPoints.map((pp: any) => pp.proof).join(', ')
+        // }
 
-        const response = await generateEmail(payload)
+        // const response = await generateEmail(payload)
 
         clearInterval(timer)
         setProgress(100)
 
-        setGeneratedEmails(prevEmails => [
-          {
-            bot: selectedBot,
-            prompt: prompt,
-            email: response.data
-          }
-        ])
+        // setGeneratedEmails(prevEmails => [
+        //   {
+        //     bot: selectedBot,
+        //     prompt: prompt,
+        //     email: response.data
+        //   }
+        // ])
 
         setNavigateToBotId(selectedBot.id)
 
