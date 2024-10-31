@@ -25,6 +25,37 @@ interface InboxThreadType {
   email: string
   lastInteractedAt: string | null
   isRead: boolean // Added isRead property
+  classificationType: ClassificationType
+}
+
+// Add ClassificationType enum
+export enum ClassificationType {
+  VERY_POSITIVE = "Very Positive",
+  POSITIVE = "Positive",
+  NEUTRAL = "Neutral",
+  NEGATIVE = "Negative",
+  NO_RESPONSE = "No Response",
+  OUT_OF_OFFICE = "Out of Office"
+}
+
+// Add this helper function at the top of the file
+const getClassificationColor = (type: ClassificationType): string => {
+  switch (type) {
+    case ClassificationType.VERY_POSITIVE:
+      return '#03BD6E' // dark green
+    case ClassificationType.POSITIVE:
+      return '#03BD6E' // green
+    case ClassificationType.NEUTRAL:
+      return '#FAC302' // amber
+    case ClassificationType.NEGATIVE:
+      return 'red' // red
+    case ClassificationType.NO_RESPONSE:
+      return '#9E9E9E' // grey
+    case ClassificationType.OUT_OF_OFFICE:
+      return '#2196F3' // blue
+    default:
+      return '#9E9E9E'
+  }
 }
 
 type EmailListProps = {
@@ -99,9 +130,24 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
                 </Avatar>
               </ListItemAvatar>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500}>
-                  {`${thread.firstName} ${thread.lastName}`}
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: getClassificationColor(thread.classificationType),
+                      display: 'inline-block',
+                      position:'relative',
+                      left: '-80px',
+                      top:'20px'
+                    }}
+                  />
+                </Box>
+                  <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500}>
+                    {`${thread.firstName} ${thread.lastName}`}
+                  </Typography>
+                  
                 <Typography
                   variant='body2'
                   color='text.secondary'

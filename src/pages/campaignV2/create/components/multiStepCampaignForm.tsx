@@ -154,17 +154,28 @@ const CreateCampaignForm: React.FC = () => {
   }
 
   const transformToRequiredPayload = (data: any): CreateCampaignPayload => {
-    const personas = data.campaignDetails.personas.map((persona: any) => ({
-      name: persona.title,
-      jobTitles: persona.jobFunction,
-      seniority: persona.seniority,
-      painPoints: data.campaignDetails.keyFeatures
+    const personas = data.campaignDetails.personas.map((persona: any) => {
+      const personaFeatures = data.campaignDetails.keyFeatures
         .filter((feature: Feature) => feature.personas.includes(persona.title))
-        .map((feature: Feature) => feature.painPoint),
-      keyFeatures: data.campaignDetails.keyFeatures
+        .map((feature: Feature) => feature.feature);
+
+      const personaPainPoints = data.campaignDetails.keyFeatures
         .filter((feature: Feature) => feature.personas.includes(persona.title))
-        .map((feature: Feature) => feature.feature)
-    }))
+        .map((feature: Feature) => feature.painPoint);
+
+      const personaProofPoints = data.campaignDetails.proofPoints
+        .filter((proof: any) => proof.personas.includes(persona.title))
+        .map((proof: any) => proof.proof);
+
+      return {
+        name: persona.title,
+        jobTitles: persona.jobFunction,
+        seniority: persona.seniority,
+        painPoints: personaPainPoints,
+        keyFeatures: personaFeatures,
+        proofPoints: personaProofPoints
+      };
+    });
 
     const campaignDetails = {
       personas: personas,
@@ -212,9 +223,11 @@ const CreateCampaignForm: React.FC = () => {
       keywords: data.searchParameters.keywords,
       locations: data.searchParameters.locations,
       leadPerCompany: data.searchParameters.leadPerCompany,
-      numEmployeesRange: {
-        minimum: data.searchParameters.employeeRange ? parseInt(data.searchParameters.employeeRange.split('-')[0]) : 0,
-        maximum: data.searchParameters.employeeRange ? parseInt(data.searchParameters.employeeRange.split('-')[1]) : 0
+      numEmployeesRange: data.searchParameters.numEmployeesRange || {
+        minimum: parseInt(data.searchParameters.employeeRange.split('-')[0]),
+        maximum: data.searchParameters.employeeRange.split('-')[1] === '10001+' 
+          ? 1000000 
+          : parseInt(data.searchParameters.employeeRange.split('-')[1])
       }
     }
 
@@ -239,20 +252,33 @@ const CreateCampaignForm: React.FC = () => {
 
   const handleSubmit = async () => {
     try {
-      // Transform the data into the required format
       const payload: CreateCampaignPayload = {
         campaign: {
           name: campaignData.campaign.name
         },
         campaignDetails: {
-          personas: campaignData.campaignDetails.personas.map((persona: any) => ({
-            name: persona.title,
-            jobTitles: persona.jobFunction,
-            seniority: persona.seniority,
-            painPoints: persona.painPoints || [],
-            keyFeatures: persona.keyFeatures || [],
-            proofPoints: persona.proofPoints || []
-          })),
+          personas: campaignData.campaignDetails.personas.map((persona: any) => {
+            const personaFeatures = campaignData.campaignDetails.keyFeatures
+              .filter((feature: any) => feature.personas.includes(persona.title))
+              .map((feature: any) => feature.feature);
+
+            const personaPainPoints = campaignData.campaignDetails.keyFeatures
+              .filter((feature: any) => feature.personas.includes(persona.title))
+              .map((feature: any) => feature.painPoint);
+
+            const personaProofPoints = campaignData.campaignDetails.proofPoints
+              .filter((proof: any) => proof.personas.includes(persona.title))
+              .map((proof: any) => proof.proof);
+
+            return {
+              name: persona.title,
+              jobTitles: persona.jobFunction,
+              seniority: persona.seniority,
+              painPoints: personaPainPoints,
+              keyFeatures: personaFeatures,
+              proofPoints: personaProofPoints
+            };
+          }),
           productServiceDescription: campaignData.campaignDetails.productServiceDescription,
           purpose: campaignData.campaignDetails.purpose,
           productServiceName: campaignData.campaignDetails.productServiceName,

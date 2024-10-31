@@ -6,6 +6,7 @@ interface EmailThread {
   threadId: string
   lastInteractedAt: string | null
   isRead: boolean // Added isRead property
+  classificationType: ClassificationType
   generatedMessage: {
     subject: string
     lead: {
@@ -15,6 +16,16 @@ interface EmailThread {
       email: string
     }
   } | null
+}
+
+// Add ClassificationType enum
+export enum ClassificationType {
+  VERY_POSITIVE = "Very Positive",
+  POSITIVE = "Positive",
+  NEUTRAL = "Neutral",
+  NEGATIVE = "Negative",
+  NO_RESPONSE = "No Response",
+  OUT_OF_OFFICE = "Out of Office"
 }
 
 // Updated function to fetch email threads

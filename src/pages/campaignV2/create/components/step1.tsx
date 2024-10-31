@@ -255,15 +255,21 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
   )
 
   const handleEmployeeRangeChange = (event: SelectChangeEvent<string>) => {
-    const newEmployeeRange = event.target.value as string
-    setEmployeeRange(newEmployeeRange)
+    const newEmployeeRange = event.target.value as string;
+    const [min, max] = newEmployeeRange.split('-');
+    
+    setEmployeeRange(newEmployeeRange);
     onUpdate({
       searchParameters: {
         ...campaignData.searchParameters,
-        employeeRange: newEmployeeRange
+        employeeRange: newEmployeeRange,
+        numEmployeesRange: {
+          minimum: parseInt(min),
+          maximum: max === '10001+' ? 1000000 : parseInt(max)
+        }
       }
-    })
-  }
+    });
+  };
 
   const handleRevenueChange = (event: Event, newValue: number | number[]) => {
     setRevenueRange(newValue as [number, number])
@@ -795,7 +801,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     Persona {personaIndex + 1}
                     </Typography> */}
 
-                      {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                    {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                         Name the Persona
                       </Typography> */}
                       {personaIndex > 0 && (

@@ -4,7 +4,8 @@ import {
   getEmailsForThreadApi,
   sendMailApi,
   markEmailAsReadApi,
-  EmailMessage as ApiEmailMessage
+  EmailMessage as ApiEmailMessage,
+  ClassificationType
 } from 'src/services/inbox/inbox.service'
 import he from 'he'; // Add this import at the top of the file
 
@@ -29,6 +30,7 @@ interface InboxThreadType {
   email: string
   lastInteractedAt: string | null
   isRead: boolean
+  classificationType: ClassificationType
 }
 
 type EmailMessage = ApiEmailMessage
@@ -70,7 +72,8 @@ const InboxProvider = ({ children }: Props) => {
           photoURL: thread.generatedMessage?.lead?.photoURL || '',
           email: thread.generatedMessage?.lead?.email || '',
           lastInteractedAt: thread.lastInteractedAt,
-          isRead: thread.isRead
+          isRead: thread.isRead,
+          classificationType: thread.classificationType
         }))
 
         // Sort threads based on lastInteractedAt and createdAt
