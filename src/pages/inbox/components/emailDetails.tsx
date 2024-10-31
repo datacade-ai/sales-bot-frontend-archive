@@ -102,7 +102,10 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   }
 
   const sanitizeHtml = (html: string): string => {
-    return DOMPurify.sanitize(html)
+    return DOMPurify.sanitize(html, {
+      ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span', 'blockquote'],
+      ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
+    })
   }
 
   const parseEmailBody = (body: string, isFirstEmail: boolean): React.ReactNode => {
@@ -113,7 +116,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
 
     // Sanitize the HTML content
     const sanitizedHtml = DOMPurify.sanitize(body, {
-      ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span', 'blockquote'],
+      ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span', 'blockquote'],
       ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
     })
 
@@ -141,6 +144,17 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
     const options: HTMLReactParserOptions = {
       replace: domNode => {
         if (domNode instanceof Element) {
+          // Handle text formatting
+          if (['b', 'strong'].includes(domNode.name)) {
+            return <strong>{domToReact(domNode.children as any, options)}</strong>
+          }
+          if (['i', 'em'].includes(domNode.name)) {
+            return <em>{domToReact(domNode.children as any, options)}</em>
+          }
+          if (domNode.name === 'u') {
+            return <u>{domToReact(domNode.children as any, options)}</u>
+          }
+          
           // Handle links
           if (domNode.name === 'a' && domNode.attribs && domNode.attribs.href) {
             return (
