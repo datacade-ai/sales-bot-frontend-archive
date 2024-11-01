@@ -266,9 +266,8 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
             const formattedCountry = country.trim().toLowerCase().replace(/\s+/g, '')
 
             return (
-              <Tooltip title={country}>
+              <Tooltip key={`${country}-${index}`} title={country}>
                 <Avatar
-                  key={index}
                   alt={`${country} flag`}
                   src={`/assets/roundedFlags/${formattedCountry}-flag-circular.svg`}
                   sizes='24px'
