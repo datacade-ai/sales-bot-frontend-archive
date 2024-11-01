@@ -329,6 +329,7 @@ const CreateCampaignForm: React.FC = () => {
       console.log('Submitting campaign with payload:', payload)
       const response = await createCampaign(payload)
       console.log('Campaign created:', response)
+      router.push(`/campaignV2/`)
 
       // Handle success (e.g., redirect or show success message)
     } catch (error) {
