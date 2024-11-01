@@ -44,7 +44,8 @@ const InboxContent: React.FC = () => {
     >
       <Box
         sx={{
-          width: { xs: '100%', sm: '350px' },
+          width: { xs: '100%', sm: '470px' },
+
           borderRight: '1px solid #e0e0e0',
           display: 'flex',
           flexDirection: 'column',

@@ -30,12 +30,12 @@ interface InboxThreadType {
 
 // Add ClassificationType enum
 export enum ClassificationType {
-  VERY_POSITIVE = "Very Positive",
-  POSITIVE = "Positive",
-  NEUTRAL = "Neutral",
-  NEGATIVE = "Negative",
-  NO_RESPONSE = "No Response",
-  OUT_OF_OFFICE = "Out of Office"
+  VERY_POSITIVE = 'Very Positive',
+  POSITIVE = 'Positive',
+  NEUTRAL = 'Neutral',
+  NEGATIVE = 'Negative',
+  NO_RESPONSE = 'No Response',
+  OUT_OF_OFFICE = 'Out of Office'
 }
 
 // Add this helper function at the top of the file
@@ -112,6 +112,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
               // borderBottom: `1px solid ${theme.palette.divider}`,
               borderTop: `1px solid ${theme.palette.divider}`,
               borderRadius: '0px',
+              height: '100px',
               '&:hover': {
                 bgcolor: selectedThreadId === thread.threadId ? '#F7F3FC' : theme.palette.action.hover
               },
@@ -124,7 +125,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
               minHeight: '90px'
             }}
           >
-            <Box sx={{ display: 'flex', width: '100%', pr: 8 }}>
+            <Box sx={{ ml: 3, display: 'flex', width: '100%', pr: 8 }}>
               <ListItemAvatar>
                 <Avatar src={thread.photoURL} sx={{ width: 48, height: 48 }}>
                   {thread.firstName.charAt(0).toUpperCase()}
@@ -132,30 +133,30 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
               </ListItemAvatar>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Box
+                  <Box
                     sx={{
                       width: 8,
                       height: 8,
                       borderRadius: '50%',
                       backgroundColor: getClassificationColor(thread.classificationType),
                       display: 'inline-block',
-                      position:'relative',
+                      position: 'relative',
                       left: '-80px',
-                      top:'20px'
+                      top: '20px'
                     }}
                   />
                 </Box>
-                  <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500}>
-                    {`${thread.firstName} ${thread.lastName}`}
-                  </Typography>
-                  
+                <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500}>
+                  {`${thread.firstName} ${thread.lastName}`}
+                </Typography>
+
                 <Typography
                   variant='body2'
-                  color='text.secondary'
+                  color='primary.black'
                   fontWeight={500}
                   sx={{
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
+                    // overflow: 'hidden',
+                    // textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
                     maxWidth: isMobile ? '100%' : '70%'
                   }}

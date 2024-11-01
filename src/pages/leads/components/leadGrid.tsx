@@ -260,7 +260,8 @@ const LeadGrid: React.FC = () => {
             backgroundColor: theme.palette.primary.white,
             // color: theme.palette.primary.white,
             color: '#1d283df0',
-
+            width: '40px',
+            height: '40px',
             '&:hover': {
               border: `1px solid ${theme.palette.primary.main}`,
               backgroundColor: theme.palette.primary.white,
