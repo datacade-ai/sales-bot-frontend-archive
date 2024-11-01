@@ -256,8 +256,10 @@ const LeadGrid: React.FC = () => {
           onClick={handleClick}
           aria-describedby={id}
           sx={{
-            backgroundColor: theme.palette.primary.main,
-            color: theme.palette.primary.white,
+            border: `1px solid ${'#d2d7db'}`,
+            backgroundColor: theme.palette.primary.white,
+            // color: theme.palette.primary.white,
+            color: '#1d283df0',
 
             '&:hover': {
               border: `1px solid ${theme.palette.primary.main}`,
@@ -476,7 +478,7 @@ const LeadGrid: React.FC = () => {
         </Box>
       </Popover>
 
-      <Box sx={{ height: 600, width: '100%', px: 0 }}>
+      <Box sx={{ height: 550, width: '100%', px: 0 }}>
         <DataGrid
           rows={leads || []}
           columns={columns}
@@ -496,7 +498,7 @@ const LeadGrid: React.FC = () => {
             mx: 2,
             px: 0,
             '& .MuiDataGrid-columnHeaders': {
-              backgroundColor: theme.palette.primary.dark,
+              backgroundColor: '#1d283df0',
               color: theme.palette.primary.white
             },
             '& .MuiDataGrid-columnHeader': {
@@ -523,14 +525,14 @@ const LeadGrid: React.FC = () => {
                 background: 'transparent'
               },
               '&::-webkit-scrollbar-thumb': {
-                backgroundColor: theme.palette.primary.main,
+                backgroundColor: '#1d283df0',
                 borderRadius: '4px',
                 '&:hover': {
                   backgroundColor: theme.palette.primary.dark
                 }
               },
               scrollbarWidth: 'thin',
-              scrollbarColor: `${theme.palette.primary.main} transparent`
+              scrollbarColor: `${'#1d283df0'} transparent`
             }
           }}
         />

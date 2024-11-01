@@ -30,9 +30,7 @@ import { styled } from '@mui/material/styles'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import HorizontalRuleIcon from '@mui/icons-material/HorizontalRule'
 import EmailIcon from '@mui/icons-material/Email'
-import { TimePicker } from '@mui/x-date-pickers/TimePicker'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
+import TimePicker from 'react-time-picker'
 
 const daysOfWeek = [
   { label: 'Monday', value: 'monday' },
@@ -254,15 +252,11 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
     campaignData.campaignSettings?.dayOfWeek || ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
   )
   const [includeHolidays, setIncludeHolidays] = useState(campaignData.campaignSettings?.includeHolidays || false)
-  const [selectedTimeRangeStart, setSelectedTimeRangeStart] = useState<Date | null>(
-    campaignData.campaignSettings?.timeRangeStart
-      ? new Date(`1970-01-01T${campaignData.campaignSettings.timeRangeStart}:00`)
-      : null
+  const [selectedTimeRangeStart, setSelectedTimeRangeStart] = useState<string | null>(
+    campaignData.campaignSettings?.timeRangeStart ? campaignData.campaignSettings.timeRangeStart : null
   )
-  const [selectedTimeRangeEnd, setSelectedTimeRangeEnd] = useState<Date | null>(
-    campaignData.campaignSettings?.timeRangeEnd
-      ? new Date(`1970-01-01T${campaignData.campaignSettings.timeRangeEnd}:00`)
-      : null
+  const [selectedTimeRangeEnd, setSelectedTimeRangeEnd] = useState<string | null>(
+    campaignData.campaignSettings?.timeRangeEnd ? campaignData.campaignSettings.timeRangeEnd : null
   )
   const [purpose, setPurpose] = useState<string>(campaignData.campaignDetails?.purpose || '')
 
@@ -277,8 +271,8 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
     onUpdate({
       campaignSettings: {
         dayOfWeek: selectedDays,
-        allowSendingFrom: selectedTimeRangeStart ? selectedTimeRangeStart.toTimeString().slice(0, 5) : '',
-        allowSendingTo: selectedTimeRangeEnd ? selectedTimeRangeEnd.toTimeString().slice(0, 5) : '',
+        allowSendingFrom: selectedTimeRangeStart ? selectedTimeRangeStart : '',
+        allowSendingTo: selectedTimeRangeEnd ? selectedTimeRangeEnd : '',
         includeHolidays: includeHolidays,
         followups: followUps.map((followUp, index) => ({
           order: index + 1,
@@ -295,12 +289,17 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
     setSelectedDays(prev => (prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]))
   }
 
-  const handleTimeRangeStartChange = (date: Date | null) => {
-    setSelectedTimeRangeStart(date)
-  }
-
-  const handleTimeRangeEndChange = (date: Date | null) => {
-    setSelectedTimeRangeEnd(date)
+  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>, setter: (time: string | null) => void) => {
+    let value = e.target.value
+    if (value) {
+      const [hours, minutes] = value.split(':')
+      // Round minutes to nearest 30
+      const roundedMinutes = parseInt(minutes) < 30 ? '00' : '30'
+      const formattedTime = `${hours}:${roundedMinutes}`
+      setter(formattedTime)
+    } else {
+      setter(null)
+    }
   }
 
   const SectionTitle = ({ children }: { children: React.ReactNode }) => (
@@ -435,57 +434,42 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
         </Typography>
         <Grid container spacing={2} sx={{ mb: 3 }}>
           <Grid item xs={12} md={5}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <TimePicker
-                label='Start Time'
-                value={selectedTimeRangeStart}
-                onChange={handleTimeRangeStartChange}
-                minutesStep={30}
-                shouldDisableTime={(timeValue: Date, view) => {
-                  if (view === 'minutes') {
-                    return timeValue.getMinutes() % 30 !== 0
-                  }
-                  return false
-                }}
-                sx={{
-                  width: '100%',
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: '8px'
-                  },
-                  '& .MuiPaper-root': {
-                    backgroundColor: 'white'
-                  },
-                  '& .MuiPickersPopper-paper': {
-                    backgroundColor: 'white !important'
-                  },
-                  '& .MuiClockPicker-root': {
-                    backgroundColor: 'white'
-                  }
-                }}
+            <div
+              style={{
+                width: '100%',
+                height: '56px',
+                borderRadius: '8px',
+                border: '1px solid rgba(0, 0, 0, 0.23)',
+                padding: '8px 14px'
+              }}
+            >
+              <input
+                aria-label='Time'
+                type='time'
+                onChange={e => handleTimeChange(e, setSelectedTimeRangeStart)}
+                value={selectedTimeRangeStart || ''}
+                style={{ width: '100%', height: '100%', border: 'none', outline: 'none' }}
               />
-            </LocalizationProvider>
+            </div>
           </Grid>
           <Grid item xs={12} md={5}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <TimePicker
-                label='End Time'
-                value={selectedTimeRangeEnd}
-                onChange={handleTimeRangeEndChange}
-                minutesStep={30}
-                shouldDisableTime={(timeValue: Date, view) => {
-                  if (view === 'minutes') {
-                    return timeValue.getMinutes() % 30 !== 0
-                  }
-                  return false
-                }}
-                sx={{
-                  width: '100%',
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: '8px'
-                  }
-                }}
+            <div
+              style={{
+                width: '100%',
+                height: '56px',
+                borderRadius: '8px',
+                border: '1px solid rgba(0, 0, 0, 0.23)',
+                padding: '8px 14px'
+              }}
+            >
+              <input
+                aria-label='Time'
+                type='time'
+                onChange={e => handleTimeChange(e, setSelectedTimeRangeEnd)}
+                value={selectedTimeRangeEnd || ''}
+                style={{ width: '100%', height: '100%', border: 'none', outline: 'none' }}
               />
-            </LocalizationProvider>
+            </div>
           </Grid>
         </Grid>
 
@@ -610,16 +594,16 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
           </SequenceBox>
         </Box>
 
-        <Box sx={{ position: 'relative', mb: 2 }}>
-          <Tooltip title='Coming Soon' arrow>
+        {/* <Box sx={{ position: 'relative', mb: 2 }}> */}
+        {/* <Tooltip title='Coming Soon' arrow>
             <FormControlLabel
               control={<Checkbox disabled checked={false} color='primary' />}
               label='Exclude selected leads'
               sx={{ filter: 'blur(2px)', opacity: 0.6 }}
             />
-          </Tooltip>
-          {/* <ComingSoonOverlay message='Coming Soon' /> */}
-        </Box>
+          </Tooltip> */}
+        {/* <ComingSoonOverlay message='Coming Soon' /> */}
+        {/* </Box> */}
       </Box>
     </motion.div>
   )

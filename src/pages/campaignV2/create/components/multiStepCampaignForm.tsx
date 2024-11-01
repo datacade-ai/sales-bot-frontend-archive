@@ -130,8 +130,12 @@ const CreateCampaignForm: React.FC = () => {
 
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
 
+  const [unlockedTabs, setUnlockedTabs] = useState<number[]>([0]) // Track unlocked tabs
+
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
-    setActiveTab(newValue)
+    if (unlockedTabs.includes(newValue)) {
+      setActiveTab(newValue)
+    }
   }
 
   const handleDataUpdate = (stepData: any) => {
@@ -356,6 +360,20 @@ const CreateCampaignForm: React.FC = () => {
     }))
   }
 
+  const handleNext = () => {
+    const nextTab = activeTab + 1
+    setActiveTab(nextTab)
+
+    // If we haven't reached tab 4 yet, only unlock the next tab
+    if (nextTab <= 3 && !unlockedTabs.includes(nextTab)) {
+      setUnlockedTabs(prev => [...prev, nextTab])
+    }
+    // When we reach tab 4, unlock all remaining tabs
+    if (nextTab === 3) {
+      setUnlockedTabs([0, 1, 2, 3, 4])
+    }
+  }
+
   return (
     <Box
       sx={{
@@ -404,7 +422,15 @@ const CreateCampaignForm: React.FC = () => {
                 variant={isMobile ? 'scrollable' : 'standard'}
               >
                 {steps.map((label, index) => (
-                  <StyledTab key={index} label={label} />
+                  <StyledTab
+                    key={index}
+                    label={label}
+                    disabled={!unlockedTabs.includes(index)}
+                    sx={{
+                      opacity: unlockedTabs.includes(index) ? 1 : 0.5,
+                      cursor: unlockedTabs.includes(index) ? 'pointer' : 'not-allowed'
+                    }}
+                  />
                 ))}
               </Tabs>
             </div>
@@ -500,7 +526,7 @@ const CreateCampaignForm: React.FC = () => {
           ) : (
             <Button
               variant='contained'
-              onClick={() => setActiveTab(prev => Math.min(prev + 1, steps.length - 1))} // Move to the next tab
+              onClick={handleNext}
               endIcon={<ArrowRight size={18} />}
               sx={{
                 // bgcolor: theme.palette.primary.main,

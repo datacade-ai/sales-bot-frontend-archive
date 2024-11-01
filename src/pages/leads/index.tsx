@@ -9,7 +9,7 @@ const Leads: React.FC = () => {
     <LeadsProvider>
       <div
         style={{
-          marginBottom: '25px',
+          // marginBottom: '25px',
           width: '100%',
           paddingTop: '25px',
           paddingBottom: '25px',

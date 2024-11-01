@@ -597,7 +597,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     color: theme.palette.primary.white,
                     py: 2,
                     px: 5,
-                    mr: 5
+                    mr: 3,
+                    mt: 4
                   }}
                 >
                   {/* Add Another */}

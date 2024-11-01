@@ -79,12 +79,11 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
     <List
       sx={{
         p: 2,
-        // bgcolor: theme.palette.background.paper,
         bgcolor: theme.palette.primary.white,
-        // bgcolor: theme.palette.primary.main,
         width: '100%',
         color: theme.palette.text.primary,
-        height: '100vh',
+        height: 'calc(100vh - 64px)',
+        maxHeight: '100%',
         overflowY: 'auto',
         '&::-webkit-scrollbar': {
           width: '8px'
@@ -109,15 +108,17 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
             button
             onClick={() => onSelect(thread.threadId)}
             sx={{
-              bgcolor: selectedThreadId === thread.threadId ? '#F4F1FE' : '#fff',
-              borderBottom: `1px solid ${theme.palette.divider}`,
+              bgcolor: selectedThreadId === thread.threadId ? '#F7F3FC' : '#fff',
+              // borderBottom: `1px solid ${theme.palette.divider}`,
+              borderTop: `1px solid ${theme.palette.divider}`,
+              borderRadius: '0px',
               '&:hover': {
-                bgcolor: selectedThreadId === thread.threadId ? '#F4F1FE' : theme.palette.action.hover
+                bgcolor: selectedThreadId === thread.threadId ? '#F7F3FC' : theme.palette.action.hover
               },
               width: '100% !important',
-              borderRadius: '8px',
+              // borderRadius: '8px',
               transition: 'background-color 0.2s',
-              my: 1,
+              my: 0,
               padding: 2,
               position: 'relative',
               minHeight: '90px'

@@ -74,12 +74,10 @@ const ScheduledMessagesList: React.FC = () => {
           mb={3}
         >
           <Grid container>
-            <Grid item xs={12} md={6} lg={9}>
+            <Grid display='flex' alignItems='center' justifyContent='space-between' item xs={12} md={6} lg={12}>
               <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
                 Primed & Ready to Go! 📤
               </Typography>
-            </Grid>
-            <Grid item xs={12} md={6} lg={3}>
               <Button
                 size='large'
                 variant='contained'

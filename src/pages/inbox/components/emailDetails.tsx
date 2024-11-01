@@ -85,6 +85,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   }, [thread?.firstName])
 
   const getSenderDisplay = (email: EmailMessage): string => {
+    console.log('email', email)
+    console.log('threadReceiver', threadReceiver)
     return email.isIncoming ? threadReceiver : 'You'
   }
 
@@ -548,11 +550,30 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
     </Box>
   )
 
+  // Add this useEffect to scroll to bottom on render
+  useEffect(() => {
+    const scrollTimeout = setTimeout(() => {
+      const container = document.querySelector('.email-details-container')
+      if (container) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: 'smooth'
+        })
+      }
+    }, 100) // 100ms delay
+
+    return () => clearTimeout(scrollTimeout) // Cleanup timeout
+  }, [emailData])
+
   return (
     <Box
+      className='email-details-container'
       sx={{
         maxWidth: '100%',
-        p: 3
+        height: '90vh',
+        p: 3,
+        overflowY: 'auto',
+        scrollBehavior: 'smooth' // Add smooth scrolling to the container
       }}
     >
       {/* <Box sx={{ mb: 4 }}>
