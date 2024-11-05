@@ -45,7 +45,7 @@ const InboxContent: React.FC = () => {
       <Box
         sx={{
           width: { xs: '100%', sm: '470px' },
-
+          p: 0,
           borderRight: '1px solid #e0e0e0',
           display: 'flex',
           flexDirection: 'column',
@@ -128,7 +128,7 @@ const InboxContent: React.FC = () => {
           />
           {/* <Tab icon={<Linkedin size={16} />} iconPosition='start' label='LinkedIn' sx={{ textTransform: 'none' }} /> */}
         </Tabs>
-        <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
+        <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 0 }}>
           {tabIndex === 0 && (
             <EmailList
               selectedThreadId={selectedThreadId || undefined}

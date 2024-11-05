@@ -29,6 +29,7 @@ import { styled, keyframes } from '@mui/system'
 import SmartToyIcon from '@mui/icons-material/SmartToy'
 import AddIcon from '@mui/icons-material/Add'
 import { SelectChangeEvent } from '@mui/material/Select'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 
 // Options
 const customerOptions = ['B2B', 'Technology', 'Enterprise', 'Startups', 'E-commerce']
@@ -37,6 +38,18 @@ const seniorityOptions = ['Entry Level', 'Mid Level', 'Senior', 'Manager', 'Dire
 // const employeeRangeOptions = ['1', '10', '20', '50', '100', '500', '1000', '5000', '10000', '50000', '100000+']
 const employeeRangeOptions = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1001-5000', '5001-10000', '10001+']
 const revenueRangeOptions = ['0', '1M', '10M', '50M', '100M', '500M', '1B', '5B', '10B', '50B', '100B+']
+const fundingStageOptions = [
+  'Pre-Seed',
+  'Seed',
+  'Series A',
+  'Series B',
+  'Series C',
+  'Series D+',
+  'IPO',
+  'Public',
+  'Bootstrapped',
+  'Private Equity'
+]
 
 interface Persona {
   title: string
@@ -123,10 +136,13 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
   )
   const [industries, setIndustries] = useState<string[]>(campaignData.searchParameters.industries || [])
   const [keywords, setKeywords] = useState<string[]>(campaignData.searchParameters.keywords || [])
+  const [fundingStages, setFundingStages] = useState<string[]>(campaignData.searchParameters.fundingStages || [])
 
   const targetCompaniesRef = useRef<HTMLDivElement>(null)
   const personasRef = useRef<HTMLDivElement>(null)
   const advancedRef = useRef<HTMLDivElement>(null)
+
+  const [employeeRangeValues, setEmployeeRangeValues] = useState<[number, number]>([1, 1000])
 
   useEffect(() => {
     const handleScroll = () => {
@@ -159,7 +175,8 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
         keywords: [...industries, ...keywords], // Combine industries and keywords
         locations: targetCountries,
         employeeRange: employeeRange,
-        revenueRange: revenueRange
+        revenueRange: revenueRange,
+        fundingStages: fundingStages
       }
     })
   }, [
@@ -171,7 +188,8 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     keywords,
     targetCountries,
     employeeRange,
-    revenueRange
+    revenueRange,
+    fundingStages
   ])
 
   const handleAddPersona = () => {
@@ -179,7 +197,9 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
   }
 
   const handleRemovePersona = (index: number) => {
-    setPersonas(personas.filter((_, i) => i !== index))
+    if (index > 0) {
+      setPersonas(personas.filter((_, i) => i !== index))
+    }
   }
 
   const handlePersonaChange = (index: number, field: keyof Persona, value: string | string[]) => {
@@ -254,22 +274,24 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     </TextField>
   )
 
-  const handleEmployeeRangeChange = (event: SelectChangeEvent<string>) => {
-    const newEmployeeRange = event.target.value as string;
-    const [min, max] = newEmployeeRange.split('-');
-    
-    setEmployeeRange(newEmployeeRange);
+  const handleEmployeeRangeChange = (event: Event, newValue: number | number[]) => {
+    const values = newValue as [number, number]
+    setEmployeeRangeValues(values)
+
+    // Convert the range values to the format expected by the API
+    const rangeString = `${values[0]}-${values[1]}`
+    setEmployeeRange(rangeString)
     onUpdate({
       searchParameters: {
         ...campaignData.searchParameters,
-        employeeRange: newEmployeeRange,
+        employeeRange: rangeString,
         numEmployeesRange: {
-          minimum: parseInt(min),
-          maximum: max === '10001+' ? 1000000 : parseInt(max)
+          minimum: values[0],
+          maximum: values[1]
         }
       }
-    });
-  };
+    })
+  }
 
   const handleRevenueChange = (event: Event, newValue: number | number[]) => {
     setRevenueRange(newValue as [number, number])
@@ -299,124 +321,6 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
             Ideal Customer Profile (ICP) Definition
           </Typography>
           <Typography color={'primary.black'}>Define the target customer profile</Typography>
-        </div>
-
-        <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
-          <Grid container spacing={3}>
-            <Grid item xs={6}>
-              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
-                Specify the target company size
-              </Typography>
-              <FormControl fullWidth>
-                <Select
-                  value={employeeRange}
-                  onChange={handleEmployeeRangeChange}
-                  displayEmpty
-                  inputProps={{ 'aria-label': 'Without label' }}
-                  sx={{
-                    bgcolor: theme.palette.primary.white,
-                    height: '56px' // Match the height of other inputs
-                  }}
-                >
-                  {employeeRangeOptions.map(option => (
-                    <MenuItem
-                      key={option}
-                      value={option}
-                      sx={{
-                        bgcolor: theme.palette.primary.white,
-                        my: 0,
-                        color: theme.palette.primary.main,
-                        py: 2,
-                        '&:hover': { bgcolor: theme.palette.primary.main, color: theme.palette.primary.white },
-                        '&.Mui-selected': { bgcolor: theme.palette.primary.main, color: theme.palette.primary.white }
-                      }}
-                    >
-                      {option} employees
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6}>
-              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
-                Where is the customer based geographically?
-              </Typography>
-              <Autocomplete
-                multiple
-                options={allCountries}
-                value={targetCountries}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    height: '56px', // Match height with other inputs
-                    borderColor: theme.palette.primary.main,
-                    borderWidth: '1px'
-                  }
-                }}
-                componentsProps={{
-                  popper: {
-                    sx: {
-                      '& .MuiAutocomplete-listbox': {
-                        '&::-webkit-scrollbar': {
-                          mt: 10,
-                          width: '8px'
-                        },
-                        '&::-webkit-scrollbar-thumb': {
-                          backgroundColor: theme.palette.primary.main,
-                          borderRadius: '4px'
-                        },
-                        '&::-webkit-scrollbar-thumb:hover': {
-                          backgroundColor: theme.palette.primary.dark
-                        }
-                      },
-                      '& .MuiPaper-root': {
-                        backgroundColor: theme.palette.primary.white,
-                        color: theme.palette.primary.main,
-                        border: `1px solid ${theme.palette.primary.main}`,
-                        '& .MuiAutocomplete-option': {
-                          '&:hover, &.Mui-focused': {
-                            backgroundColor: theme.palette.primary.main,
-                            color: theme.palette.primary.white
-                          }
-                        }
-                      }
-                    }
-                  }
-                }}
-                onChange={(_, newValue) => setTargetCountries(newValue as string[])}
-                renderTags={(value: string[], getTagProps) =>
-                  value.map((option: string, index: number) => {
-                    const { key, ...tagProps } = getTagProps({ index })
-                    return (
-                      <Chip
-                        key={key}
-                        {...tagProps}
-                        variant='outlined'
-                        label={option}
-                        sx={{
-                          border: `1px solid ${theme.palette.primary.main}`,
-
-                          color: theme.palette.primary.main,
-                          '& .MuiChip-deleteIcon': {
-                            color: theme.palette.primary.main
-                          }
-                        }}
-                      />
-                    )
-                  })
-                }
-                renderInput={params => (
-                  <TextField
-                    {...params}
-                    variant='outlined'
-                    // label='Target Countries'
-                    // label='Target Countries'
-                    placeholder={targetCountries.length ? '' : 'Select target countries'}
-                    InputLabelProps={{ shrink: true }}
-                  />
-                )}
-              />
-            </Grid>
-          </Grid>
         </div>
         <div
           style={{
@@ -508,12 +412,158 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
             </Grid>
           </RadioGroup>
         </div>
+        <div style={{ borderBottom: '1px solid #EEEEEE', paddingTop: 15, paddingBottom: 15, textAlign: 'left' }}>
+          <Grid container spacing={3}>
+            <Grid item xs={6}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 4 }}>
+                Specify the target company size
+              </Typography>
+              <Box sx={{ width: '100%', display: 'flex', alignItems: 'center' }}>
+                <Box
+                  sx={{
+                    width: 60,
+                    height: 40,
+                    border: '1px solid',
+                    borderColor: '#EEEEEE',
+                    borderRadius: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mr: 2,
+                    color: theme.palette.primary.black,
+                    fontSize: 14,
+                    fontWeight: 400
+                  }}
+                >
+                  {employeeRangeValues[0]}
+                </Box>
+                <Slider
+                  value={employeeRangeValues}
+                  onChange={handleEmployeeRangeChange}
+                  valueLabelDisplay='auto'
+                  min={1}
+                  max={10000}
+                  sx={{
+                    flex: 1,
+                    mx: 2,
+                    '& .MuiSlider-rail': { backgroundColor: theme.palette.primary.main, opacity: 0.3 },
+                    '& .MuiSlider-track': { backgroundColor: theme.palette.primary.main },
+                    '& .MuiSlider-thumb': {
+                      backgroundColor: theme.palette.primary.main,
+                      border: '2px solid white',
+                      '&:hover, &.Mui-focusVisible': {
+                        boxShadow: `0px 0px 0px 8px ${theme.palette.primary.main}33`
+                      }
+                    }
+                  }}
+                />
+                <Box
+                  sx={{
+                    width: 60,
+                    height: 40,
+                    border: '1px solid',
+                    borderColor: '#EEEEEE',
+                    borderRadius: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    ml: 2,
+                    color: theme.palette.primary.black,
+                    fontSize: 14,
+                    fontWeight: 400
+                  }}
+                >
+                  {employeeRangeValues[1]}
+                </Box>
+              </Box>
+            </Grid>
+            <Grid item xs={6}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                Where is the customer based geographically?
+              </Typography>
+              <Autocomplete
+                multiple
+                options={allCountries}
+                value={targetCountries}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    height: '56px', // Match height with other inputs
+                    borderColor: theme.palette.primary.main,
+                    borderWidth: '1px'
+                  }
+                }}
+                componentsProps={{
+                  popper: {
+                    sx: {
+                      '& .MuiAutocomplete-listbox': {
+                        '&::-webkit-scrollbar': {
+                          mt: 10,
+                          width: '8px'
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          backgroundColor: theme.palette.primary.main,
+                          borderRadius: '4px'
+                        },
+                        '&::-webkit-scrollbar-thumb:hover': {
+                          backgroundColor: theme.palette.primary.dark
+                        }
+                      },
+                      '& .MuiPaper-root': {
+                        backgroundColor: theme.palette.primary.white,
+                        color: theme.palette.primary.main,
+                        border: `1px solid ${theme.palette.primary.main}`,
+                        '& .MuiAutocomplete-option': {
+                          '&:hover, &.Mui-focused': {
+                            backgroundColor: theme.palette.primary.main,
+                            color: theme.palette.primary.white
+                          }
+                        }
+                      }
+                    }
+                  }
+                }}
+                onChange={(_, newValue) => setTargetCountries(newValue as string[])}
+                renderTags={(value: string[], getTagProps) =>
+                  value.map((option: string, index: number) => {
+                    const { key, ...tagProps } = getTagProps({ index })
+                    return (
+                      <Chip
+                        key={key}
+                        {...tagProps}
+                        variant='outlined'
+                        label={option}
+                        sx={{
+                          border: `1px solid ${theme.palette.primary.main}`,
+
+                          color: theme.palette.primary.main,
+                          '& .MuiChip-deleteIcon': {
+                            color: theme.palette.primary.main
+                          }
+                        }}
+                      />
+                    )
+                  })
+                }
+                renderInput={params => (
+                  <TextField
+                    {...params}
+                    variant='outlined'
+                    // label='Target Countries'
+                    // label='Target Countries'
+                    placeholder={targetCountries.length ? '' : 'Select target countries'}
+                    InputLabelProps={{ shrink: true }}
+                  />
+                )}
+              />
+            </Grid>
+          </Grid>
+        </div>
 
         <div
           style={{
             borderBottom: '1px solid #EEEEEE',
-            paddingBottom: 15,
-            paddingTop: 15,
+
+            // paddingTop: 15,
             textAlign: 'left'
           }}
         ></div>
@@ -602,9 +652,18 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 id='keywords-autocomplete'
                 sx={{
                   '& .MuiOutlinedInput-root': {
-                    height: '56px', // Match height with other inputs
+                    minHeight: '56px', // Changed from fixed height to minHeight
+                    height: 'auto', // Allow height to grow
                     borderColor: theme.palette.primary.main,
-                    borderWidth: '1px'
+                    borderWidth: '1px',
+                    padding: '4px 8px' // Add some padding for chips
+                  },
+                  '& .MuiAutocomplete-tag': {
+                    margin: '2px', // Add margin between chips
+                    maxWidth: 'calc(100% - 4px)' // Prevent chips from overflowing
+                  },
+                  '& .MuiAutocomplete-input': {
+                    padding: '4px !important' // Adjust input padding
                   }
                 }}
                 componentsProps={{
@@ -651,9 +710,14 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                         variant='outlined'
                         label={option}
                         sx={{
+                          maxWidth: '100%', // Ensure chips don't overflow
                           border: `1px solid ${theme.palette.primary.main}`,
-                          p: 0,
                           color: theme.palette.primary.main,
+                          '& .MuiChip-label': {
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                          },
                           '& .MuiChip-deleteIcon': {
                             color: theme.palette.primary.main
                           }
@@ -665,9 +729,6 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 renderInput={params => (
                   <TextField {...params} variant='outlined' placeholder='Type and press enter to add keywords' />
                 )}
-                ListboxProps={{
-                  sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
-                }}
               />
             </Grid>
           </Grid>
@@ -676,7 +737,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
         <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
           <Grid container spacing={3}>
             <Grid item xs={6}>
-              <Typography fontSize={15} fontWeight={'500'} color={'primary.black'} sx={{ mb: 2 }}>
+              <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                 Estimated Revenue of the Company? (USD)
               </Typography>
               <Box sx={{ width: '100%', display: 'flex', alignItems: 'center' }}>
@@ -742,27 +803,102 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
               <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                 Funding Stage of the company?
               </Typography>
-              <TextField
-                fullWidth
+              <Autocomplete
+                multiple
+                options={fundingStageOptions}
+                value={fundingStages}
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     borderColor: theme.palette.primary.main,
                     borderWidth: '1px'
                   }
                 }}
+                componentsProps={{
+                  popper: {
+                    sx: {
+                      '& .MuiAutocomplete-listbox': {
+                        '&::-webkit-scrollbar': {
+                          mt: 10,
+                          width: '8px'
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                          backgroundColor: theme.palette.primary.main,
+                          borderRadius: '4px'
+                        },
+                        '&::-webkit-scrollbar-thumb:hover': {
+                          backgroundColor: theme.palette.primary.dark
+                        }
+                      },
+                      '& .MuiPaper-root': {
+                        backgroundColor: theme.palette.primary.white,
+                        color: theme.palette.primary.main,
+                        border: `1px solid ${theme.palette.primary.main}`,
+                        '& .MuiAutocomplete-option': {
+                          '&:hover, &.Mui-focused': {
+                            backgroundColor: theme.palette.primary.main,
+                            color: theme.palette.primary.white
+                          }
+                        }
+                      }
+                    }
+                  }
+                }}
+                onChange={(_, newValue) => setFundingStages(newValue)}
+                renderTags={(value: string[], getTagProps) =>
+                  value.map((option: string, index: number) => {
+                    const { key, ...tagProps } = getTagProps({ index })
+                    return (
+                      <Chip
+                        key={key}
+                        {...tagProps}
+                        variant='outlined'
+                        label={option}
+                        sx={{
+                          border: `1px solid ${theme.palette.primary.main}`,
+                          color: theme.palette.primary.main,
+                          '& .MuiChip-deleteIcon': {
+                            color: theme.palette.primary.main
+                          }
+                        }}
+                      />
+                    )
+                  })
+                }
+                renderInput={params => (
+                  <TextField
+                    {...params}
+                    variant='outlined'
+                    placeholder={fundingStages.length ? '' : 'Select funding stages'}
+                  />
+                )}
               />
             </Grid>
           </Grid>
         </div>
       </Box>
-      <Typography fontSize={18} sx={{ pb: 4 }} fontWeight={'500'} color={'primary.black'}>
-        Customer Personas
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+        <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
+          Customer Personas
+        </Typography>
+        <Tooltip
+          title='Define the key decision-makers and influencers you want to target. Each persona represents a distinct role in the buying process with their specific job functions and seniority levels.'
+          placement='right'
+          arrow
+        >
+          <InfoOutlinedIcon
+            sx={{
+              color: theme.palette.primary.main,
+              cursor: 'pointer',
+              fontSize: 20
+            }}
+          />
+        </Tooltip>
+      </Box>
 
       <Box
         ref={personasRef}
         sx={{
-          mb: 5,
+          // mb: 5,
           py: 5,
           px: 5,
           borderRadius: 2,
@@ -783,7 +919,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
             >
               <Box
                 sx={{
-                  mb: 3,
+                  // mb: 3,
 
                   p: 3,
                   // border: '1px solid',
@@ -801,7 +937,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     Persona {personaIndex + 1}
                     </Typography> */}
 
-                    {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                      {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                         Name the Persona
                       </Typography> */}
                       {personaIndex > 0 && (
@@ -862,7 +998,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                               border: 'none',
                               textAlign: 'center',
                               fontSize: 15,
-                              fontWeight: '600',
+                              // fontWeight: '600',
                               color: 'primary.black',
                               padding: '8px 14px',
                               '&::placeholder': {
@@ -1040,21 +1176,11 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     />
                   </Grid>
                   <Grid item xs={2} sx={{ display: 'flex', alignItems: 'center' }}>
-                    <IconButton
-                      onClick={() => handleRemovePersona(personaIndex)}
-                      size='medium'
-                      color='primary'
-                      sx={
-                        {
-                          // position: 'absolute',
-                          // bottom: 0,
-                          // right: -5
-                        }
-                      }
-                    >
-                      {/* // <IconButton onClick={() => handleRemovePersona(personaIndex)} size='small'> */}
-                      <TiDelete />
-                    </IconButton>
+                    {personaIndex > 0 && (
+                      <IconButton onClick={() => handleRemovePersona(personaIndex)} size='medium' color='primary'>
+                        <TiDelete />
+                      </IconButton>
+                    )}
                   </Grid>
                 </Grid>
               </Box>

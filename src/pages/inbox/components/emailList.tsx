@@ -78,23 +78,28 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
   return (
     <List
       sx={{
-        p: 2,
+        // p: 2,
         bgcolor: theme.palette.primary.white,
         width: '100%',
         color: theme.palette.text.primary,
         height: 'calc(100vh - 64px)',
         maxHeight: '100%',
         overflowY: 'auto',
+        // Hide scrollbar for Chrome, Safari and Opera
         '&::-webkit-scrollbar': {
-          width: '8px'
+          display: 'none'
         },
-        '&::-webkit-scrollbar-thumb': {
-          backgroundColor: theme.palette.primary.main,
-          borderRadius: '4px'
-        },
-        '&::-webkit-scrollbar-thumb:hover': {
-          backgroundColor: theme.palette.primary.dark
-        }
+        // Hide scrollbar for IE, Edge and Firefox
+        msOverflowStyle: 'none', // IE and Edge
+        scrollbarWidth: 'none' // Firefox
+        // Remove the previous scrollbar styles
+        // '&::-webkit-scrollbar-thumb': {
+        //   backgroundColor: theme.palette.primary.main,
+        //   borderRadius: '4px'
+        // },
+        // '&::-webkit-scrollbar-thumb:hover': {
+        //   backgroundColor: theme.palette.primary.dark
+        // }
       }}
     >
       {sortedThreads.map((thread, index) => (
@@ -125,7 +130,107 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
               minHeight: '90px'
             }}
           >
-            <Box sx={{ ml: 3, display: 'flex', width: '100%', pr: 8 }}>
+            <Box width='100%'>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1, width: '100%' }}>
+                {/* <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
+                  {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), {
+                    addSuffix: true
+                  })}
+                </Typography> */}
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
+                  gap: '8px'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-start',
+                    gap: 10,
+                    flex: 1,
+                    minWidth: 0
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: getClassificationColor(thread.classificationType),
+                      flexShrink: 0
+                    }}
+                  />
+                  <Avatar
+                    src={thread.photoURL}
+                    sx={{
+                      width: 56,
+                      height: 56,
+                      flexShrink: 0
+                    }}
+                  >
+                    {thread.firstName.charAt(0).toUpperCase()}
+                  </Avatar>
+                  <div
+                    style={{
+                      width: '40%',
+                      minWidth: 0
+                    }}
+                  >
+                    <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500} noWrap>
+                      {`${thread.firstName} ${thread.lastName}`}
+                    </Typography>
+                    <Typography
+                      variant='body2'
+                      color='primary.black'
+                      fontWeight={thread.isRead ? 'regular' : 'bold'}
+                      sx={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      <span style={{ fontWeight: 'regular !important' }}>Subject:</span> {thread.subject}
+                    </Typography>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-end',
+                    justifyContent: 'flex-end',
+                    gap: '8px'
+                  }}
+                >
+                  <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
+                    {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), {
+                      addSuffix: true
+                    })}
+                  </Typography>
+                  <Chip
+                    label={thread.isRead ? 'Read' : 'Unread'}
+                    size='small'
+                    sx={{
+                      bgcolor: thread.isRead ? 'primary.white' : 'primary.main',
+                      border: `1px solid ${theme.palette.divider}`,
+                      borderRadius: '4px',
+                      color: thread.isRead ? 'text.secondary' : 'white',
+                      height: '24px',
+                      fontSize: '0.75rem',
+                      flexShrink: 0
+                    }}
+                  />
+                </div>
+              </div>
+              <div style={{ width: '100%' }}></div>
+            </Box>
+            {/* <Box sx={{ ml: 3, display: 'flex', width: '100%', pr: 8 }}>
               <ListItemAvatar>
                 <Avatar src={thread.photoURL} sx={{ width: 48, height: 48 }}>
                   {thread.firstName.charAt(0).toUpperCase()}
@@ -164,8 +269,8 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
                   Subject: {thread.subject}
                 </Typography>
               </Box>
-            </Box>
-            <Box
+            </Box> */}
+            {/* <Box
               sx={{
                 position: 'absolute',
                 top: 12,
@@ -193,7 +298,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
                   fontSize: '0.75rem'
                 }}
               />
-            </Box>
+            </Box> */}
           </ListItem>
         </motion.div>
       ))}

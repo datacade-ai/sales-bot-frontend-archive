@@ -10,7 +10,11 @@ const IndexPage = () => {
 
   // Check if the user has permission to view the campaign page
   if (!ability?.can('read', 'campaign')) {
-    return <Typography>You do not have permission to view this page</Typography>
+    return (
+      <div style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+        <Typography>You do not have permission to view this page</Typography>
+      </div>
+    )
   }
 
   return (

@@ -13,12 +13,14 @@ import {
   useTheme,
   Divider,
   Box,
-  TextareaAutosize
+  TextareaAutosize,
+  Tooltip
 } from '@mui/material'
 
 import { FaPlus as AddIcon, FaTrash as DeleteIcon } from 'react-icons/fa'
 import { motion, AnimatePresence } from 'framer-motion'
 import { TiDelete } from 'react-icons/ti'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 
 // Define the types for the data structures used in the component
 interface Feature {
@@ -188,6 +190,17 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
     }
   }
 
+  // Add this effect to handle auto-selection of persona when there's only one option
+  useEffect(() => {
+    if (personaOptions.length === 1) {
+      featurePainPointPairs.forEach((item, index) => {
+        if (item.personas.length === 0) {
+          handleFieldChange(setFeaturePainPointPairs, featurePainPointPairs, index, 'personas', [personaOptions[0]])
+        }
+      })
+    }
+  }, [personaOptions, featurePainPointPairs])
+
   return (
     <>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
@@ -316,13 +329,13 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       </IconButton>
                     )}
                   </Box>
-                  {personaOptions.length > 0 && personaOptions.every(option => option !== '') ? (
+                  {personaOptions.length > 1 ? (
                     <>
                       <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                         Select the target Persona
                       </Typography>
                       <Grid container spacing={1} sx={{ mb: 3 }}>
-                        {personaOptions.map(option => (
+                        {personaOptions.map((option, optionIndex) => (
                           <Grid item key={option}>
                             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                               <Chip
@@ -373,7 +386,19 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                         ))}
                       </Grid>
                     </>
+                  ) : personaOptions.length === 1 ? (
+                    // If there's only one persona, don't show any selection UI
+                    <Typography sx={{ display: 'none' }}>
+                      {item.personas.length === 0 &&
+                        (() => {
+                          handleFieldChange(setFeaturePainPointPairs, featurePainPointPairs, index, 'personas', [
+                            personaOptions[0]
+                          ])
+                          return null
+                        })()}
+                    </Typography>
                   ) : (
+                    // Show the "No personas created yet" message
                     <>
                       <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                         Select the target Persona
@@ -382,7 +407,6 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                         sx={{
                           p: 3,
                           textAlign: 'center',
-
                           borderRadius: 2,
                           mb: 3
                         }}
@@ -396,20 +420,27 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       </Box>
                     </>
                   )}
-                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
-                    Define the Key Feature of the product
-                  </Typography>
-                  <TextField
-                    placeholder='Seamless and fast. Saves time'
-                    fullWidth
-                    variant='outlined'
-                    value={item.feature}
-                    onChange={e => handleFeaturePainPointChange(index, 'feature', e.target.value)}
-                    sx={{ ...commonInputStyle, bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}
-                  />
-                  <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
-                    Define the Pain Point of the customer
-                  </Typography>
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
+                      Define the Pain Point of the customer
+                    </Typography>
+                    <Tooltip
+                      title='What are the "pain point" or the "problem" faced by the customer?'
+                      placement='right'
+                      arrow
+                    >
+                      <InfoOutlinedIcon
+                        sx={{
+                          color: theme.palette.primary.main,
+                          cursor: 'pointer',
+                          fontSize: 20,
+                          mt: 3,
+                          mb: 2,
+                          ml: 1
+                        }}
+                      />
+                    </Tooltip>
+                  </div>
                   <TextareaAutosize
                     minRows={1.25}
                     placeholder={`short staffed, over worked. Weak at calculations.`}
@@ -427,8 +458,38 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       borderColor: theme.palette.grey[300],
                       fontFamily: 'inherit',
                       fontSize: 'inherit',
-                      resize: 'none'
+                      resize: 'none',
+                      color: '#4D5F71'
                     }}
+                  />
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
+                      Define the Key Feature of the product
+                    </Typography>
+                    <Tooltip
+                      title='What are the "key feature" or "solutions" provided by your product for the above pain point.'
+                      placement='right'
+                      arrow
+                    >
+                      <InfoOutlinedIcon
+                        sx={{
+                          color: theme.palette.primary.main,
+                          cursor: 'pointer',
+                          fontSize: 20,
+                          mt: 3,
+                          mb: 2,
+                          ml: 1
+                        }}
+                      />
+                    </Tooltip>
+                  </div>
+                  <TextField
+                    placeholder='Seamless and fast. Saves time'
+                    fullWidth
+                    variant='outlined'
+                    value={item.feature}
+                    onChange={e => handleFeaturePainPointChange(index, 'feature', e.target.value)}
+                    sx={{ ...commonInputStyle, bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}
                   />
                 </Box>
               ))}

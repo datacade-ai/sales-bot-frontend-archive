@@ -105,7 +105,23 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
 
   const sanitizeHtml = (html: string): string => {
     return DOMPurify.sanitize(html, {
-      ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span', 'blockquote'],
+      ALLOWED_TAGS: [
+        'div',
+        'p',
+        'br',
+        'strong',
+        'em',
+        'i',
+        'b',
+        'u',
+        'a',
+        'ul',
+        'ol',
+        'li',
+        'img',
+        'span',
+        'blockquote'
+      ],
       ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
     })
   }
@@ -118,7 +134,23 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
 
     // Sanitize the HTML content
     const sanitizedHtml = DOMPurify.sanitize(body, {
-      ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span', 'blockquote'],
+      ALLOWED_TAGS: [
+        'div',
+        'p',
+        'br',
+        'strong',
+        'em',
+        'i',
+        'b',
+        'u',
+        'a',
+        'ul',
+        'ol',
+        'li',
+        'img',
+        'span',
+        'blockquote'
+      ],
       ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
     })
 
@@ -156,7 +188,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
           if (domNode.name === 'u') {
             return <u>{domToReact(domNode.children as any, options)}</u>
           }
-          
+
           // Handle links
           if (domNode.name === 'a' && domNode.attribs && domNode.attribs.href) {
             return (
@@ -570,10 +602,17 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
       className='email-details-container'
       sx={{
         maxWidth: '100%',
-        height: '90vh',
+        height: '100vh',
         p: 3,
         overflowY: 'auto',
-        scrollBehavior: 'smooth' // Add smooth scrolling to the container
+        scrollBehavior: 'smooth',
+        // Hide scrollbar for Chrome, Safari and Opera
+        '&::-webkit-scrollbar': {
+          display: 'none'
+        },
+        // Hide scrollbar for IE, Edge and Firefox
+        msOverflowStyle: 'none', // IE and Edge
+        scrollbarWidth: 'none' // Firefox
       }}
     >
       {/* <Box sx={{ mb: 4 }}>

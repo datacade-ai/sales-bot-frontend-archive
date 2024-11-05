@@ -82,6 +82,7 @@ interface Step5Props {
   setCurrentBot: (bot: string) => void
   setCurrentPrompt: (prompt: string) => void
   setCurrentInstructions: React.Dispatch<React.SetStateAction<GenerateEmailInstruction[]>>
+  onUpdate: (data: Partial<any>) => void
 }
 
 // Update or add this interface if not already present
@@ -165,7 +166,8 @@ const Step5: React.FC<Step5Props> = ({
   campaignData,
   setCurrentBot,
   setCurrentPrompt,
-  setCurrentInstructions
+  setCurrentInstructions,
+  onUpdate
 }) => {
   const theme = useTheme()
   const isXs = useMediaQuery(theme.breakpoints.only('xs'))
@@ -496,6 +498,18 @@ const Step5: React.FC<Step5Props> = ({
     )
   }
 
+  const [campaignName, setCampaignName] = useState<string>(campaignData.campaign.name || '')
+
+  const handleCampaignNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const newName = event.target.value
+    setCampaignName(newName)
+    onUpdate({
+      campaign: {
+        name: newName
+      }
+    })
+  }
+
   return (
     <StrictMode>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
@@ -513,84 +527,100 @@ const Step5: React.FC<Step5Props> = ({
           </Typography>
           <Typography color={'primary.black'}>Great job! Get ready to launch our campaign</Typography>
         </div>
-
-        <div style={{ paddingTop: 20 }}>
+        <div style={{ paddingTop: '20px' }}>
           <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-            How many leads do you want to contact?
+            Finally, give your campaign a name
           </Typography>
-          <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', mt: 2 }}>
-            <Slider
-              value={numberOfLeads}
-              onChange={handleLeadsChange}
-              valueLabelDisplay='auto'
-              min={0}
-              max={500}
-              sx={{
-                flex: 1,
-                mx: 2,
-                '& .MuiSlider-rail': { backgroundColor: theme.palette.primary.main, opacity: 0.3 },
-                '& .MuiSlider-track': { backgroundColor: theme.palette.primary.main },
-                '& .MuiSlider-thumb': {
-                  backgroundColor: theme.palette.primary.main,
-                  border: '2px solid white',
-                  '&:hover, &.Mui-focusVisible': {
-                    boxShadow: `0px 0px 0px 8px ${theme.palette.primary.main}33`
-                  }
-                }
-              }}
-            />
-            <Box
-              sx={{
-                width: 60,
-                height: 40,
-                border: '1px solid',
-                borderColor: '#EEEEEE',
-                borderRadius: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                ml: 2,
-                color: theme.palette.primary.black,
-                fontSize: 14,
-                fontWeight: 400
-              }}
-            >
-              {numberOfLeads}0
-            </Box>
-          </Box>
-        </div>
-      </motion.div>
-
-      <Box sx={{ width: '100%', mx: 'auto' }}>
-        <Box sx={{ color: theme.palette.primary.black, my: 4 }}>
-          <Typography color={theme.palette.primary.black} variant='h6' gutterBottom>
-            Connect Mailboxes
-          </Typography>
-          <DataGrid
-            rows={mailboxes}
-            columns={columns}
-            initialState={{
-              pagination: {
-                paginationModel: { pageSize: 5, page: 0 }
-              }
-            }}
-            pageSizeOptions={[5]}
-            checkboxSelection
-            disableRowSelectionOnClick
-            autoHeight
-            sx={{
-              color: theme.palette.primary.black,
-              '& .MuiDataGrid-cell:hover': {
-                color: theme.palette.primary.main
-              }
-            }}
+          <TextField
+            sx={{ mt: 2 }}
+            label='Campaign Name'
+            variant='outlined'
+            fullWidth
+            value={campaignName}
+            onChange={handleCampaignNameChange}
           />
-          {/* Remove the Add Mailbox button */}
-          {/* <Button startIcon={<AddIcon />} onClick={handleAddMailbox} sx={{ mt: 2 }}>
+        </div>
+        <Tooltip title='Coming Soon' placement='left'>
+          <>
+            <div style={{ paddingTop: 20, filter: 'blur(2px)', opacity: 0.6 }}>
+              <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
+                How many leads do you want to contact?
+              </Typography>
+              <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', mt: 2 }}>
+                <Slider
+                  value={numberOfLeads}
+                  onChange={handleLeadsChange}
+                  valueLabelDisplay='auto'
+                  min={0}
+                  max={500}
+                  sx={{
+                    flex: 1,
+                    mx: 2,
+                    '& .MuiSlider-rail': { backgroundColor: theme.palette.primary.main, opacity: 0.3 },
+                    '& .MuiSlider-track': { backgroundColor: theme.palette.primary.main },
+                    '& .MuiSlider-thumb': {
+                      backgroundColor: theme.palette.primary.main,
+                      border: '2px solid white',
+                      '&:hover, &.Mui-focusVisible': {
+                        boxShadow: `0px 0px 0px 8px ${theme.palette.primary.main}33`
+                      }
+                    }
+                  }}
+                />
+                <Box
+                  sx={{
+                    width: 60,
+                    height: 40,
+                    border: '1px solid',
+                    borderColor: '#EEEEEE',
+                    borderRadius: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    ml: 2,
+                    color: theme.palette.primary.black,
+                    fontSize: 14,
+                    fontWeight: 400
+                  }}
+                >
+                  {numberOfLeads}0
+                </Box>
+              </Box>
+            </div>
+
+            <Box sx={{ width: '100%', mx: 'auto', filter: 'blur(2px)', opacity: 0.6 }}>
+              <Box sx={{ color: theme.palette.primary.black, my: 4 }}>
+                <Typography color={theme.palette.primary.black} variant='h6' gutterBottom>
+                  Connect Mailboxes
+                </Typography>
+                <DataGrid
+                  rows={mailboxes}
+                  columns={columns}
+                  initialState={{
+                    pagination: {
+                      paginationModel: { pageSize: 5, page: 0 }
+                    }
+                  }}
+                  pageSizeOptions={[5]}
+                  checkboxSelection
+                  disableRowSelectionOnClick
+                  autoHeight
+                  sx={{
+                    color: theme.palette.primary.black,
+                    '& .MuiDataGrid-cell:hover': {
+                      color: theme.palette.primary.main
+                    }
+                  }}
+                />
+                {/* Remove the Add Mailbox button */}
+                {/* <Button startIcon={<AddIcon />} onClick={handleAddMailbox} sx={{ mt: 2 }}>
             Add Mailbox
-          </Button> */}
-        </Box>
-      </Box>
+            </Button> */}
+              </Box>
+            </Box>
+          </>
+        </Tooltip>
+      </motion.div>
     </StrictMode>
   )
 }

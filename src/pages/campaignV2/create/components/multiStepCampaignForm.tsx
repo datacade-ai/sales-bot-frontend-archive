@@ -161,15 +161,15 @@ const CreateCampaignForm: React.FC = () => {
     const personas = data.campaignDetails.personas.map((persona: any) => {
       const personaFeatures = data.campaignDetails.keyFeatures
         .filter((feature: Feature) => feature.personas.includes(persona.title))
-        .map((feature: Feature) => feature.feature);
+        .map((feature: Feature) => feature.feature)
 
       const personaPainPoints = data.campaignDetails.keyFeatures
         .filter((feature: Feature) => feature.personas.includes(persona.title))
-        .map((feature: Feature) => feature.painPoint);
+        .map((feature: Feature) => feature.painPoint)
 
       const personaProofPoints = data.campaignDetails.proofPoints
         .filter((proof: any) => proof.personas.includes(persona.title))
-        .map((proof: any) => proof.proof);
+        .map((proof: any) => proof.proof)
 
       return {
         name: persona.title,
@@ -178,8 +178,8 @@ const CreateCampaignForm: React.FC = () => {
         painPoints: personaPainPoints,
         keyFeatures: personaFeatures,
         proofPoints: personaProofPoints
-      };
-    });
+      }
+    })
 
     const campaignDetails = {
       personas: personas,
@@ -229,9 +229,10 @@ const CreateCampaignForm: React.FC = () => {
       leadPerCompany: data.searchParameters.leadPerCompany,
       numEmployeesRange: data.searchParameters.numEmployeesRange || {
         minimum: parseInt(data.searchParameters.employeeRange.split('-')[0]),
-        maximum: data.searchParameters.employeeRange.split('-')[1] === '10001+' 
-          ? 1000000 
-          : parseInt(data.searchParameters.employeeRange.split('-')[1])
+        maximum:
+          data.searchParameters.employeeRange.split('-')[1] === '10001+'
+            ? 1000000
+            : parseInt(data.searchParameters.employeeRange.split('-')[1])
       }
     }
 
@@ -264,15 +265,15 @@ const CreateCampaignForm: React.FC = () => {
           personas: campaignData.campaignDetails.personas.map((persona: any) => {
             const personaFeatures = campaignData.campaignDetails.keyFeatures
               .filter((feature: any) => feature.personas.includes(persona.title))
-              .map((feature: any) => feature.feature);
+              .map((feature: any) => feature.feature)
 
             const personaPainPoints = campaignData.campaignDetails.keyFeatures
               .filter((feature: any) => feature.personas.includes(persona.title))
-              .map((feature: any) => feature.painPoint);
+              .map((feature: any) => feature.painPoint)
 
             const personaProofPoints = campaignData.campaignDetails.proofPoints
               .filter((proof: any) => proof.personas.includes(persona.title))
-              .map((proof: any) => proof.proof);
+              .map((proof: any) => proof.proof)
 
             return {
               name: persona.title,
@@ -281,7 +282,7 @@ const CreateCampaignForm: React.FC = () => {
               painPoints: personaPainPoints,
               keyFeatures: personaFeatures,
               proofPoints: personaProofPoints
-            };
+            }
           }),
           productServiceDescription: campaignData.campaignDetails.productServiceDescription,
           purpose: campaignData.campaignDetails.purpose,
@@ -455,8 +456,8 @@ const CreateCampaignForm: React.FC = () => {
                 campaignData={campaignData}
                 setCurrentBot={setCurrentBot}
                 setCurrentPrompt={setCurrentPrompt}
-                // isLoading={isLoading}
                 setCurrentInstructions={setCurrentInstructions}
+                onUpdate={handleDataUpdate}
               />
             )}
           </CardContent>

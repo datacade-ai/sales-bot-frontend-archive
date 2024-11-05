@@ -38,12 +38,11 @@ const CampaignGrid: React.FC = () => {
     >
       <Container sx={{ boxShadow: 'none', width: '100%' }}>
         <Grid container spacing={2} px={0}>
-          {isLoading && (
+          {isLoading ? (
             <Grid item xs={12} display='flex' justifyContent='center' alignItems='center' height='50vh'>
               <CircularProgress />
             </Grid>
-          )}
-          {campaigns.length > 0 ? (
+          ) : campaigns.length > 0 ? (
             campaigns.map(campaign => (
               <Grid item xs={12} md={12} key={campaign.id}>
                 <ExistingCampaignCard campaign={campaign} />
@@ -51,7 +50,19 @@ const CampaignGrid: React.FC = () => {
             ))
           ) : (
             <Grid item xs={12}>
-              <Typography variant='body1'>No existing campaigns found. Want to create one?</Typography>
+              <div
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  position: 'absolute',
+                  zIndex: 3
+                }}
+              >
+                <Typography variant='body1'>No existing campaigns found. Want to create one?</Typography>
+              </div>
             </Grid>
           )}
         </Grid>

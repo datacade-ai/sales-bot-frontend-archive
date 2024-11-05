@@ -1,29 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
-import {
-  Box,
-  Paper,
-  Typography,
-  TextField,
-  Grid,
-  Chip,
-  Button,
-  IconButton,
-  FormControl,
-  Select,
-  MenuItem,
-  FormControlLabel,
-  Checkbox,
-  Tooltip,
-  SelectChangeEvent,
-  Popover,
-  List,
-  ListItem,
-  ListItemButton,
-  InputAdornment
-} from '@mui/material'
+import { Box, Typography, TextField, Grid, Chip, Button, Select, MenuItem, SelectChangeEvent } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { motion, AnimatePresence } from 'framer-motion'
-import { IoAdd, IoClose, IoTimeOutline } from 'react-icons/io5'
+import { motion } from 'framer-motion'
 import AddIcon from '@mui/icons-material/Add'
 import RemoveIcon from '@mui/icons-material/Remove'
 import { styled } from '@mui/material/styles'
@@ -248,9 +226,10 @@ const FollowUpSequence: React.FC = () => {
 
 const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
   const theme = useTheme()
-  const [selectedDays, setSelectedDays] = useState<string[]>(
-    campaignData.campaignSettings?.dayOfWeek || ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
-  )
+  console.log('campaignData.campaignSettings?.dayOfWeek:', campaignData.campaignSettings?.dayOfWeek)
+
+  const [selectedDays, setSelectedDays] = useState<string[]>(['monday', 'tuesday', 'wednesday', 'thursday', 'friday'])
+  console.log('selectedDays:', selectedDays)
   const [includeHolidays, setIncludeHolidays] = useState(campaignData.campaignSettings?.includeHolidays || false)
   const [selectedTimeRangeStart, setSelectedTimeRangeStart] = useState<string | null>(
     campaignData.campaignSettings?.timeRangeStart ? campaignData.campaignSettings.timeRangeStart : null
@@ -388,44 +367,43 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
         </Typography>
 
         <Grid container spacing={1} sx={{ mb: 3 }}>
-          {daysOfWeek.map(day => (
-            <Grid item key={day.value} mb={5}>
-              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                <Chip
-                  label={day.label}
-                  clickable
-                  onClick={() => handleDayToggle(day.value)}
-                  sx={{
-                    ml: 1,
-                    borderRadius: '50px',
-                    padding: '5px 20px',
-                    height: 'auto',
-                    fontSize: '16px',
-                    fontWeight: 500,
-                    border: '2px solid',
-                    borderColor: selectedDays.includes(day.value) ? theme.palette.primary.main : '#e3e3e3',
-                    color: selectedDays.includes(day.value) ? theme.palette.primary.white : '#344054',
-                    backgroundColor: selectedDays.includes(day.value)
-                      ? theme.palette.primary.main
-                      : theme.palette.primary.white,
-                    '&:hover': {
-                      backgroundColor: selectedDays.includes(day.value)
-                        ? theme.palette.primary.main
-                        : theme.palette.primary.white,
-                      color: selectedDays.includes(day.value)
-                        ? theme.palette.primary.white
-                        : theme.palette.primary.main,
-                      border: `2px solid ${theme.palette.primary.main}`
-                    },
-                    '& .MuiChip-label': {
-                      padding: 0
-                    },
-                    boxShadow: selectedDays.includes(day.value) ? '0 2px 4px rgba(0,0,0,0.1)' : 'none'
-                  }}
-                />
-              </motion.div>
-            </Grid>
-          ))}
+          {daysOfWeek.map(day => {
+            const isSelected = selectedDays.includes(day.value)
+            console.log(`Day ${day.value} selected:`, isSelected)
+
+            return (
+              <Grid item key={day.value} mb={5}>
+                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                  <Chip
+                    label={day.label}
+                    clickable
+                    onClick={() => handleDayToggle(day.value)}
+                    sx={{
+                      ml: 1,
+                      borderRadius: '50px',
+                      padding: '5px 20px',
+                      height: 'auto',
+                      fontSize: '16px',
+                      fontWeight: 500,
+                      border: '2px solid',
+                      borderColor: isSelected ? theme.palette.primary.main : '#e3e3e3',
+                      color: isSelected ? theme.palette.primary.white : '#344054',
+                      backgroundColor: isSelected ? theme.palette.primary.main : theme.palette.primary.white,
+                      '&:hover': {
+                        backgroundColor: isSelected ? theme.palette.primary.main : theme.palette.primary.white,
+                        color: isSelected ? theme.palette.primary.white : theme.palette.primary.main,
+                        border: `2px solid ${theme.palette.primary.main}`
+                      },
+                      '& .MuiChip-label': {
+                        padding: 0
+                      },
+                      boxShadow: isSelected ? '0 2px 4px rgba(0,0,0,0.1)' : 'none'
+                    }}
+                  />
+                </motion.div>
+              </Grid>
+            )
+          })}
         </Grid>
 
         <div style={{ borderTop: '1px solid #EEEEEE', paddingTop: 20, paddingBottom: 20 }}></div>
@@ -506,35 +484,37 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                         <ArrowForwardIcon sx={{ color: theme.palette.primary.main }} />
                       </div>
                     </Box>
-                    <DaySelect
-                      value={followUp.days}
-                      onChange={handleDayChange(index)}
-                      displayEmpty
-                      sx={{ border: 'none' }}
-                    >
-                      {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
-                        <MenuItem
-                          key={day}
-                          value={day}
-                          sx={{
-                            backgroundColor: theme.palette.common.white,
-                            color: theme.palette.primary.main,
-                            '&:hover': {
-                              backgroundColor: theme.palette.action.hover
-                            },
-                            '&.Mui-selected': {
-                              backgroundColor: theme.palette.primary.main,
-                              color: theme.palette.common.white,
+                    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                      <DaySelect
+                        value={followUp.days}
+                        onChange={handleDayChange(index)}
+                        displayEmpty
+                        sx={{ border: 'none' }}
+                      >
+                        {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
+                          <MenuItem
+                            key={day}
+                            value={day}
+                            sx={{
+                              backgroundColor: theme.palette.common.white,
+                              color: theme.palette.primary.main,
                               '&:hover': {
-                                backgroundColor: theme.palette.primary.dark
+                                backgroundColor: theme.palette.action.hover
+                              },
+                              '&.Mui-selected': {
+                                backgroundColor: theme.palette.primary.main,
+                                color: theme.palette.common.white,
+                                '&:hover': {
+                                  backgroundColor: theme.palette.primary.dark
+                                }
                               }
-                            }
-                          }}
-                        >
-                          {day}
-                        </MenuItem>
-                      ))}
-                    </DaySelect>
+                            }}
+                          >
+                            {day}
+                          </MenuItem>
+                        ))}
+                      </DaySelect>
+                    </motion.div>
                     <Typography
                       variant='body2'
                       sx={{ color: theme.palette.primary.black, fontSize: 16, fontWeight: 600, pr: 2 }}

@@ -495,6 +495,7 @@ const LeadGrid: React.FC = () => {
           disableColumnFilter
           disableColumnSelector
           disableDensitySelector
+          disableColumnMenu
           sx={{
             mx: 2,
             px: 0,

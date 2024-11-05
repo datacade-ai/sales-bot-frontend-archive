@@ -43,7 +43,7 @@ const Inbox: React.FC = () => {
           <Typography color={'primary.black'}>Managing Messages, Maximizing Productivity</Typography>
         </div>
       </div>
-      <Card sx={{ height: 'auto', overflow: 'hidden', boxShadow: 'none', border: 'none' }}>
+      <Card sx={{ height: 'auto', overflow: 'hidden', boxShadow: 'none', border: 'none', p: 0, m: 0 }}>
         <CssBaseline />
         <InboxProvider>
           <InboxContent />
