@@ -145,7 +145,7 @@ const Step5 = forwardRef<{ validateForm: () => boolean }, Step5Props>(({
 
         <div style={{ paddingTop: 20 }}>
           <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-            How many leads do you want to contact?
+            How many leads do you want to contact per day?
           </Typography>
           <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', mt: 2 }}>
             <Slider
