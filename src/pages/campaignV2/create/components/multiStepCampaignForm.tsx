@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   Box,
   Button,
@@ -31,7 +31,7 @@ import { borderBottom } from '@mui/system'
 import Step5 from './step5'
 
 // const steps = ['Campaign Details', 'Set Offer', 'Settings', 'Review & Submit']
-const steps = ['ICP', 'Set Offer', 'Campaign Settings', 'Approch Definition', 'Launch']
+const steps = ['ICP', 'Set Offer', 'Campaign Settings', 'Approach Definition', 'Launch']
 
 interface Feature {
   feature: string
@@ -70,7 +70,8 @@ interface CampaignState {
     toneId: number
     personalityId: number
     languageId: number
-    instructions: GenerateEmailInstruction[]
+    instructions: GenerateEmailInstruction[],
+    leadsPerDay: number
   }
   campaignSettings: {
     allowSendingFrom: string
@@ -109,7 +110,8 @@ const CreateCampaignForm: React.FC = () => {
       toneId: 1,
       personalityId: 1,
       languageId: 1,
-      instructions: []
+      instructions: [],
+      leadsPerDay: 20
     },
     campaignSettings: {
       allowSendingFrom: '',
@@ -123,7 +125,7 @@ const CreateCampaignForm: React.FC = () => {
       leadPerCompany: 0,
       numEmployeesRange: {
         minimum: 0,
-        maximum: 0
+        maximum: 1000
       }
     }
   })
@@ -197,30 +199,31 @@ const CreateCampaignForm: React.FC = () => {
       toneId: data.campaignDetails.toneId || 1,
       personalityId: data.campaignDetails.personalityId || 1,
       languageId: data.campaignDetails.languageId || 1,
-      instructions: data.campaignDetails.instructions || []
+      instructions: data.campaignDetails.instructions || [],
+      leadsPerDay:data.campaignDetails.leadsPerDay || 20
     }
 
     const campaignSettings: CampaignSettings = {
       allowSendingFrom: data.campaignSettings.allowSendingFrom || '',
       allowSendingTo: data.campaignSettings.allowSendingTo || '',
-      followups: data.campaignSettings.followups.map((f: any, i: number) => ({
-        order: i + 1,
-        daysAfter: f.daysAfter
-      })),
-      dayOfWeek: data.campaignSettings.dayOfWeek.map((day: string) => {
+      followups: data.campaignSettings.followups
+        .slice(1)
+        .map((f: any, i: number) => ({
+          order: i + 1,
+          daysAfter: f.daysAfter
+        })),
+      dayOfWeek: (data.campaignSettings.dayOfWeek || []).map((day: string) => {
         const dayMap: { [key: string]: number } = {
-          sunday: 6,
-          monday: 0,
-          tuesday: 1,
-          wednesday: 2,
-          thursday: 3,
-          friday: 4,
-          saturday: 5
+          sunday: 0,
+          monday: 1,
+          tuesday: 2,
+          wednesday: 3,
+          thursday: 4,
+          friday: 5,
+          saturday: 6
         }
-        return dayMap[day]
+        return dayMap[day.toLowerCase()]
       })
-      // emailSendTime: data.campaignSettings.emailSendTime || '',
-      // timezone: data.campaignSettings.timezone || ''
     }
 
     const searchParameters = {
@@ -228,11 +231,8 @@ const CreateCampaignForm: React.FC = () => {
       locations: data.searchParameters.locations,
       leadPerCompany: data.searchParameters.leadPerCompany,
       numEmployeesRange: data.searchParameters.numEmployeesRange || {
-        minimum: parseInt(data.searchParameters.employeeRange.split('-')[0]),
-        maximum:
-          data.searchParameters.employeeRange.split('-')[1] === '10001+'
-            ? 1000000
-            : parseInt(data.searchParameters.employeeRange.split('-')[1])
+        minimum: 1,
+        maximum: 5000
       }
     }
 
@@ -298,16 +298,19 @@ const CreateCampaignForm: React.FC = () => {
           toneId: campaignData.campaignDetails.toneId || 1,
           personalityId: campaignData.campaignDetails.personalityId || 1,
           languageId: campaignData.campaignDetails.languageId || 1,
-          instructions: campaignData.campaignDetails.instructions || []
+          instructions: campaignData.campaignDetails.instructions || [],
+          leadsPerDay: campaignData.campaignDetails.leadsPerDay || 20
         },
         campaignSettings: {
-          allowSendingFrom: campaignData.campaignSettings.allowSendingFrom,
-          allowSendingTo: campaignData.campaignSettings.allowSendingTo,
-          followups: campaignData.campaignSettings.followups.map((followup: any, index: number) => ({
-            order: index + 1,
-            daysAfter: followup.days
-          })),
-          dayOfWeek: campaignData.campaignSettings.dayOfWeek.map((day: string) => {
+          allowSendingFrom: campaignData.campaignSettings.allowSendingFrom || '',
+          allowSendingTo: campaignData.campaignSettings.allowSendingTo || '',
+          followups: campaignData.campaignSettings.followups
+            .slice(1) // Remove the initial email
+            .map((followup: any, index: number) => ({
+              order: index + 1,
+              daysAfter: followup.daysAfter
+            })),
+          dayOfWeek: (campaignData.campaignSettings.dayOfWeek || []).map((day: string) => {
             const dayMap: { [key: string]: number } = {
               monday: 1,
               tuesday: 2,
@@ -315,7 +318,7 @@ const CreateCampaignForm: React.FC = () => {
               thursday: 4,
               friday: 5,
               saturday: 6,
-              sunday: 7
+              sunday: 0
             }
             return dayMap[day.toLowerCase()]
           })
@@ -324,9 +327,9 @@ const CreateCampaignForm: React.FC = () => {
           keywords: campaignData.searchParameters.keywords,
           locations: campaignData.searchParameters.locations,
           leadPerCompany: campaignData.searchParameters.leadPerCompany || 0,
-          numEmployeesRange: {
-            minimum: campaignData.searchParameters.numEmployeesRange.minimum,
-            maximum: campaignData.searchParameters.numEmployeesRange.maximum
+          numEmployeesRange: campaignData.searchParameters.numEmployeesRange || {
+            minimum: 1,
+            maximum: 5000
           }
         }
       }
@@ -361,15 +364,33 @@ const CreateCampaignForm: React.FC = () => {
     }))
   }
 
+  const step1Ref = useRef<{ validateForm: () => boolean }>(null)
+  const step2Ref = useRef<{ validateForm: () => boolean }>(null)
+  const step3Ref = useRef<{ validateForm: () => boolean }>(null)
+
   const handleNext = () => {
+    if (activeTab === 0) {
+      if (step1Ref.current && !step1Ref.current.validateForm()) {
+        return
+      }
+    }
+    if (activeTab === 1) {
+      if (step2Ref.current && !step2Ref.current.validateForm()) {
+        return
+      }
+    }
+    if (activeTab === 2) {
+      if (step3Ref.current && !step3Ref.current.validateForm()) {
+        return
+      }
+    }
+    
     const nextTab = activeTab + 1
     setActiveTab(nextTab)
 
-    // If we haven't reached tab 4 yet, only unlock the next tab
     if (nextTab <= 3 && !unlockedTabs.includes(nextTab)) {
       setUnlockedTabs(prev => [...prev, nextTab])
     }
-    // When we reach tab 4, unlock all remaining tabs
     if (nextTab === 3) {
       setUnlockedTabs([0, 1, 2, 3, 4])
     }
@@ -436,9 +457,27 @@ const CreateCampaignForm: React.FC = () => {
               </Tabs>
             </div>
             {/* Render content based on the selected tab */}
-            {activeTab === 0 && <Step1 campaignData={campaignData} onUpdate={handleDataUpdate} />}
-            {activeTab === 1 && <Step2 campaignData={campaignData} onUpdate={handleDataUpdate} />}
-            {activeTab === 2 && <Step3 campaignData={campaignData} onUpdate={handleDataUpdate} />}
+            {activeTab === 0 && (
+              <Step1 
+                ref={step1Ref}
+                campaignData={campaignData} 
+                onUpdate={handleDataUpdate} 
+              />
+            )}
+            {activeTab === 1 && (
+              <Step2 
+                ref={step2Ref}
+                campaignData={campaignData} 
+                onUpdate={handleDataUpdate} 
+              />
+            )}
+            {activeTab === 2 && (
+              <Step3 
+                ref={step3Ref}
+                campaignData={campaignData} 
+                onUpdate={handleDataUpdate} 
+              />
+            )}
             {activeTab === 3 && (
               <Step4
                 onSubmit={handleSubmit}
@@ -446,7 +485,7 @@ const CreateCampaignForm: React.FC = () => {
                 setCurrentBot={setCurrentBot}
                 setCurrentPrompt={setCurrentPrompt}
                 setCurrentInstructions={setCurrentInstructions}
-                numberOfFollowUps={campaignData.campaignSettings.followups.length}
+                numberOfFollowUps={campaignData.campaignSettings?.followups?.length || 1}
                 onAISettingsUpdate={handleAISettingsUpdate}
               />
             )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, forwardRef, useImperativeHandle, useEffect } from 'react'
 import {
   TextField,
   Grid,
@@ -14,7 +14,9 @@ import {
   Divider,
   Box,
   TextareaAutosize,
-  Tooltip
+  Tooltip,
+  Alert,
+  FormHelperText
 } from '@mui/material'
 
 import { FaPlus as AddIcon, FaTrash as DeleteIcon } from 'react-icons/fa'
@@ -57,8 +59,16 @@ interface Step2Props {
   onUpdate: (data: Partial<CampaignData>) => void
 }
 
-const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
+// Add forwardRef and necessary imports at the top
+import { Step2Validation, validateStep2, ValidationError } from 'src/utils/formValidation'
+
+// Update component definition to use forwardRef
+const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaignData, onUpdate }, ref) => {
   const theme = useTheme()
+
+  // Add validation states
+  const [errors, setErrors] = useState<ValidationError[]>([])
+  const [showErrors, setShowErrors] = useState(false)
 
   // Initialize featurePainPointPairs with at least one item
   const [featurePainPointPairs, setFeaturePainPointPairs] = useState<Feature[]>(
@@ -201,8 +211,48 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
     }
   }, [personaOptions, featurePainPointPairs])
 
+  // Add validation function
+  const validateForm = (): boolean => {
+    const validationData: Step2Validation = {
+      productServiceName: campaignData.campaignDetails.productServiceName,
+      productServiceDescription: campaignData.campaignDetails.productServiceDescription,
+      keyFeatures: featurePainPointPairs,
+      proofPoints: proofPoints
+    }
+
+    const validationErrors = validateStep2(validationData)
+    setErrors(validationErrors)
+    setShowErrors(true)
+    
+    return validationErrors.length === 0
+  }
+
+  // Expose validateForm to parent
+  useImperativeHandle(ref, () => ({
+    validateForm
+  }))
+
+  // Add error message helper
+  const getErrorMessage = (fieldName: string): string | undefined => {
+    return errors.find(error => error.field === fieldName)?.message
+  }
+
   return (
     <>
+      {/* Add error summary at the top */}
+      {showErrors && errors.length > 0 && (
+        <Box sx={{ mb: 3 }}>
+          <Alert severity="error">
+            <Typography variant="subtitle2">Please fix the following errors:</Typography>
+            <Box component="ul" sx={{ m: 0, pl: 2 }}>
+              {errors.map((error, index) => (
+                <li key={index}>{error.message}</li>
+              ))}
+            </Box>
+          </Alert>
+        </Box>
+      )}
+
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
         <Grid container spacing={3} width={'95%'} mx={'auto'}>
           {/* Product Details Section */}
@@ -238,6 +288,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       campaignDetails: { ...campaignData.campaignDetails, productServiceName: e.target.value }
                     })
                   }
+                  error={showErrors && !!getErrorMessage('productServiceName')}
+                  helperText={showErrors && getErrorMessage('productServiceName')}
                 />
               </Grid>
             </Grid>
@@ -262,6 +314,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       campaignDetails: { ...campaignData.campaignDetails, productServiceDescription: e.target.value }
                     })
                   }
+                  error={showErrors && !!getErrorMessage('productServiceDescription')}
+                  helperText={showErrors && getErrorMessage('productServiceDescription')}
                 />
               </Grid>
             </Grid>
@@ -455,13 +509,20 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                       padding: '16.5px 14px',
                       backgroundColor: theme.palette.primary.white,
                       marginTop: '8px',
-                      borderColor: theme.palette.grey[300],
+                      borderColor: showErrors && getErrorMessage(`keyFeatures[${index}].painPoint`)
+                        ? theme.palette.error.main
+                        : theme.palette.grey[300],
                       fontFamily: 'inherit',
                       fontSize: 'inherit',
                       resize: 'none',
                       color: '#4D5F71'
                     }}
                   />
+                  {showErrors && getErrorMessage(`keyFeatures[${index}].painPoint`) && (
+                    <FormHelperText error>
+                      {getErrorMessage(`keyFeatures[${index}].painPoint`)}
+                    </FormHelperText>
+                  )}
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
                       Define the Key Feature of the product
@@ -489,6 +550,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                     variant='outlined'
                     value={item.feature}
                     onChange={e => handleFeaturePainPointChange(index, 'feature', e.target.value)}
+                    error={showErrors && !!getErrorMessage(`keyFeatures[${index}].feature`)}
+                    helperText={showErrors && getErrorMessage(`keyFeatures[${index}].feature`)}
                     sx={{ ...commonInputStyle, bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}
                   />
                 </Box>
@@ -639,6 +702,8 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
                         rows={4}
                         value={item.proof}
                         onChange={e => handleFieldChange(setProofPoints, proofPoints, index, 'proof', e.target.value)}
+                        error={showErrors && !!getErrorMessage(`proofPoints[${index}].proof`)}
+                        helperText={showErrors && getErrorMessage(`proofPoints[${index}].proof`)}
                         sx={{ ...commonInputStyle, bgcolor: theme.palette.primary.white, mt: 1, borderRadius: '12px' }}
                       />
                     </Box>
@@ -672,6 +737,6 @@ const Step2: React.FC<Step2Props> = ({ campaignData, onUpdate }) => {
       </motion.div>
     </>
   )
-}
-
+})
+Step2.displayName = 'Step2'
 export default Step2

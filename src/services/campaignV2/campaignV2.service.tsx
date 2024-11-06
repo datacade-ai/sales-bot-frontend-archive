@@ -35,6 +35,7 @@ interface CampaignDetails {
   personalityId: number
   languageId: number
   instructions: GenerateEmailInstruction[]
+  leadsPerDay: number
 }
 
 interface FollowUp {

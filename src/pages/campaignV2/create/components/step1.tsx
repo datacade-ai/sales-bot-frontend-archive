@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react'
 import {
   Typography,
   RadioGroup,
@@ -16,10 +16,12 @@ import {
   MenuItem,
   FormControl,
   Select,
-  Tooltip
+  Tooltip,
+  Alert,
+  FormHelperText
 } from '@mui/material'
 import { Layers, Package, CheckCircle } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, color } from 'framer-motion'
 import { TiDelete } from 'react-icons/ti'
 import { IoAdd, IoSettingsOutline } from 'react-icons/io5'
 import allCountries from 'src/utils/countries' // Ensure this import path is correct
@@ -30,6 +32,7 @@ import SmartToyIcon from '@mui/icons-material/SmartToy'
 import AddIcon from '@mui/icons-material/Add'
 import { SelectChangeEvent } from '@mui/material/Select'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import { Step1Validation, validateStep1, ValidationError } from 'src/utils/formValidation'
 
 // Options
 const customerOptions = ['B2B', 'Technology', 'Enterprise', 'Startups', 'E-commerce']
@@ -38,7 +41,7 @@ const seniorityOptions = ['Entry Level', 'Mid Level', 'Senior', 'Manager', 'Dire
 // const employeeRangeOptions = ['1', '10', '20', '50', '100', '500', '1000', '5000', '10000', '50000', '100000+']
 const employeeRangeOptions = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1001-5000', '5001-10000', '10001+']
 const revenueRangeOptions = ['0', '1M', '10M', '50M', '100M', '500M', '1B', '5B', '10B', '50B', '100B+']
-const fundingStageOptions = [
+export const fundingStageOptions = [
   'Pre-Seed',
   'Seed',
   'Series A',
@@ -60,6 +63,7 @@ interface Persona {
 interface Step1Props {
   campaignData: any
   onUpdate: (data: Partial<any>) => void
+  onNext?: () => void
 }
 
 // Define the props interface for StyledRadioCard
@@ -109,7 +113,7 @@ const StyledRadioCard = styled(Box)<StyledRadioCardProps>(({ theme, selected }) 
   justifyContent: 'flex-start' // Align content to the left
 }))
 
-const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
+const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaignData, onUpdate, onNext }, ref) => {
   const theme = useTheme()
 
   const [campaignName, setCampaignName] = useState<string>(campaignData.campaign.name || '')
@@ -144,6 +148,9 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
 
   const [employeeRangeValues, setEmployeeRangeValues] = useState<[number, number]>([1, 1000])
 
+  const [errors, setErrors] = useState<ValidationError[]>([])
+  const [showErrors, setShowErrors] = useState(false)
+
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY
@@ -160,7 +167,46 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  const validateForm = (): boolean => {
+    const validationData: Step1Validation = {
+      personas: personas.map(p => ({
+        title: p.title,
+        jobFunction: p.jobFunction,
+        seniority: p.seniority
+      })),
+      targetCompanyProductService,
+      employeeRange: {
+        min: employeeRangeValues[0],
+        max: employeeRangeValues[1]
+      },
+      targetCountries,
+      industries,
+      keywords,
+      revenueRange: {
+        min: revenueRange[0],
+        max: revenueRange[1]
+      },
+      fundingStages,
+      productService,
+      customerDescriptions
+    }
+
+    const validationErrors = validateStep1(validationData)
+    setErrors(validationErrors)
+    setShowErrors(true)
+    
+    return validationErrors.length === 0
+  }
+
+  useImperativeHandle(ref, () => ({
+    validateForm
+  }))
+
   useEffect(() => {
+    if (showErrors) {
+      validateForm()
+    }
+    
     onUpdate({
       campaign: {
         name: campaignName
@@ -202,11 +248,19 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     }
   }
 
-  const handlePersonaChange = (index: number, field: keyof Persona, value: string | string[]) => {
-    const newPersonas = [...personas]
-    newPersonas[index] = { ...newPersonas[index], [field]: value }
-    setPersonas(newPersonas)
-  }
+  const handlePersonaChange = (index: number, field: string, value: any) => {
+    const updatedPersonas = [...personas];
+    updatedPersonas[index] = {
+      ...updatedPersonas[index],
+      [field]: value
+    };
+    setPersonas(updatedPersonas);
+    
+    // Trigger validation if showErrors is true
+    if (showErrors) {
+      validateForm();
+    }
+  };
 
   const toggleAdvancedSection = () => {
     setShowAdvanced(!showAdvanced)
@@ -249,13 +303,13 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 onMouseDown={event => {
                   event.stopPropagation()
                 }}
+
                 sx={{
-                  border: `1px solid ${theme.palette.primary.main}`,
-                  backgroundColor: '#F4EFF9',
-                  color: theme.palette.primary.black,
+                               
+                  border: `1px solid ${theme.palette.primary.main} !important`,
+                  color: theme.palette.primary.main,
                   '& .MuiChip-deleteIcon': {
                     color: theme.palette.primary.main
-                    // border: `1px solid ${theme.palette.primary.main}`
                   }
                 }}
               />
@@ -278,13 +332,9 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     const values = newValue as [number, number]
     setEmployeeRangeValues(values)
 
-    // Convert the range values to the format expected by the API
-    const rangeString = `${values[0]}-${values[1]}`
-    setEmployeeRange(rangeString)
+    // Update the campaign data with the new range values
     onUpdate({
       searchParameters: {
-        ...campaignData.searchParameters,
-        employeeRange: rangeString,
         numEmployeesRange: {
           minimum: values[0],
           maximum: values[1]
@@ -305,8 +355,37 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
     setKeywords(newValue)
   }
 
+  const getErrorMessage = (fieldName: string): string | undefined => {
+    // Handle nested field names (for personas)
+    if (fieldName.includes('.')) {
+      const [parent, index, child] = fieldName.split('.');
+      return errors.find(error => error.field === `${parent}[${index}].${child}`)?.message;
+    }
+    return errors.find(error => error.field === fieldName)?.message;
+  };
+
+  const getErrorStyling = (fieldName: string) => ({
+    '& .MuiOutlinedInput-root': {
+      borderColor: getErrorMessage(fieldName) ? theme.palette.error.main : undefined,
+    },
+    '& .MuiFormHelperText-root': {
+      color: theme.palette.error.main
+    }
+  })
+
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+      {showErrors && errors.length > 0 && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          Please fix the following errors before proceeding
+          <Box component="ul" sx={{ m: 0, pl: 2 }}>
+              {errors.map((error, index) => (
+                <li key={index}>{error.message}</li>
+              ))}
+            </Box>
+        </Alert>
+      )}
+      
       <Box ref={targetCompaniesRef} sx={{ mb: 5, textAlign: 'center' }}>
         <div
           style={{
@@ -336,6 +415,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
           <RadioGroup
             value={targetCompanyProductService}
             onChange={e => setTargetCompanyProductService(e.target.value as 'product' | 'service')}
+            // onError={!!getErrorMessage('targetCompanyProductService')}
           >
             <Grid container spacing={3}>
               {[
@@ -410,6 +490,11 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 </Grid>
               ))}
             </Grid>
+            {showErrors && getErrorMessage('targetCompanyProductService') && (
+              <FormHelperText error sx={{ mt: 1, ml: 2 }}>
+                {getErrorMessage('targetCompanyProductService')}
+              </FormHelperText>
+            )}
           </RadioGroup>
         </div>
         <div style={{ borderBottom: '1px solid #EEEEEE', paddingTop: 15, paddingBottom: 15, textAlign: 'left' }}>
@@ -442,7 +527,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   onChange={handleEmployeeRangeChange}
                   valueLabelDisplay='auto'
                   min={1}
-                  max={10000}
+                  max={5000}
                   sx={{
                     flex: 1,
                     mx: 2,
@@ -476,6 +561,11 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                   {employeeRangeValues[1]}
                 </Box>
               </Box>
+              {showErrors && (getErrorMessage('employeeRange.min') || getErrorMessage('employeeRange.max')) && (
+                <FormHelperText error sx={{ mt: 1, ml: 2 }}>
+                  {getErrorMessage('employeeRange.min') || getErrorMessage('employeeRange.max')}
+                </FormHelperText>
+              )}
             </Grid>
             <Grid item xs={6}>
               <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
@@ -485,11 +575,19 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 multiple
                 options={allCountries}
                 value={targetCountries}
+                onChange={(_, newValue) => setTargetCountries(newValue as string[])}
                 sx={{
                   '& .MuiOutlinedInput-root': {
-                    height: '56px', // Match height with other inputs
-                    borderColor: theme.palette.primary.main,
-                    borderWidth: '1px'
+                    height: '56px',
+                    borderColor: showErrors && getErrorMessage('targetCountries') 
+                      ? theme.palette.error.main 
+                      : theme.palette.primary.main,
+                    borderWidth: '1px',
+                    ...(showErrors && !!getErrorMessage('targetCountries') && {
+                      '& fieldset': {
+                        borderColor: `${theme.palette.error.main} !important`
+                      }
+                    })
                   }
                 }}
                 componentsProps={{
@@ -522,7 +620,6 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     }
                   }
                 }}
-                onChange={(_, newValue) => setTargetCountries(newValue as string[])}
                 renderTags={(value: string[], getTagProps) =>
                   value.map((option: string, index: number) => {
                     const { key, ...tagProps } = getTagProps({ index })
@@ -544,14 +641,12 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     )
                   })
                 }
-                renderInput={params => (
+                renderInput={(params) => (
                   <TextField
                     {...params}
-                    variant='outlined'
-                    // label='Target Countries'
-                    // label='Target Countries'
-                    placeholder={targetCountries.length ? '' : 'Select target countries'}
-                    InputLabelProps={{ shrink: true }}
+                    error={showErrors && !!getErrorMessage('targetCountries')}
+                    helperText={showErrors && getErrorMessage('targetCountries')}
+                    placeholder="Select target countries"
                   />
                 )}
               />
@@ -576,47 +671,24 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
               <Autocomplete
                 multiple
                 id='industries-autocomplete'
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    height: '56px', // Match height with other inputs
-                    borderColor: theme.palette.primary.main,
-                    borderWidth: '1px'
-                  }
-                }}
-                componentsProps={{
-                  popper: {
-                    sx: {
-                      '& .MuiAutocomplete-listbox': {
-                        '&::-webkit-scrollbar': {
-                          mt: 10,
-                          width: '8px'
-                        },
-                        '&::-webkit-scrollbar-thumb': {
-                          backgroundColor: theme.palette.primary.main,
-                          borderRadius: '4px'
-                        },
-                        '&::-webkit-scrollbar-thumb:hover': {
-                          backgroundColor: theme.palette.primary.dark
-                        }
-                      },
-                      '& .MuiPaper-root': {
-                        backgroundColor: theme.palette.primary.white,
-                        color: theme.palette.primary.main,
-                        border: `1px solid ${theme.palette.primary.main}`,
-                        '& .MuiAutocomplete-option': {
-                          '&:hover, &.Mui-focused': {
-                            backgroundColor: theme.palette.primary.main,
-                            color: theme.palette.primary.white
-                          }
-                        }
-                      }
-                    }
-                  }
-                }}
                 freeSolo
                 options={[]}
                 value={industries}
                 onChange={handleIndustryChange}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    height: '56px',
+                    borderColor: showErrors && getErrorMessage('industries') 
+                      ? theme.palette.error.main
+                      : theme.palette.primary.main,
+                    borderWidth: '1px',
+                    ...(showErrors && !!getErrorMessage('industries') && {
+                      '& fieldset': {
+                        borderColor: `${theme.palette.error.main} !important`
+                      }
+                    })
+                  }
+                }}
                 renderTags={(value: string[], getTagProps) =>
                   value.map((option: string, index: number) => {
                     const { key, ...tagProps } = getTagProps({ index })
@@ -638,8 +710,13 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     )
                   })
                 }
-                renderInput={params => (
-                  <TextField {...params} variant='outlined' placeholder='Type and press enter to add industries' />
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    error={showErrors && !!getErrorMessage('industries')}
+                    helperText={showErrors && getErrorMessage('industries')}
+                    placeholder="Type and press enter to add industries"
+                  />
                 )}
               />
             </Grid>
@@ -650,56 +727,25 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
               <Autocomplete
                 multiple
                 id='keywords-autocomplete'
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    minHeight: '56px', // Changed from fixed height to minHeight
-                    height: 'auto', // Allow height to grow
-                    borderColor: theme.palette.primary.main,
-                    borderWidth: '1px',
-                    padding: '4px 8px' // Add some padding for chips
-                  },
-                  '& .MuiAutocomplete-tag': {
-                    margin: '2px', // Add margin between chips
-                    maxWidth: 'calc(100% - 4px)' // Prevent chips from overflowing
-                  },
-                  '& .MuiAutocomplete-input': {
-                    padding: '4px !important' // Adjust input padding
-                  }
-                }}
-                componentsProps={{
-                  popper: {
-                    sx: {
-                      '& .MuiAutocomplete-listbox': {
-                        '&::-webkit-scrollbar': {
-                          mt: 10,
-                          width: '8px'
-                        },
-                        '&::-webkit-scrollbar-thumb': {
-                          backgroundColor: theme.palette.primary.main,
-                          borderRadius: '4px'
-                        },
-                        '&::-webkit-scrollbar-thumb:hover': {
-                          backgroundColor: theme.palette.primary.dark
-                        }
-                      },
-                      '& .MuiPaper-root': {
-                        backgroundColor: theme.palette.primary.white,
-                        color: theme.palette.primary.main,
-                        border: `1px solid ${theme.palette.primary.main}`,
-                        '& .MuiAutocomplete-option': {
-                          '&:hover, &.Mui-focused': {
-                            backgroundColor: theme.palette.primary.main,
-                            color: theme.palette.primary.white
-                          }
-                        }
-                      }
-                    }
-                  }
-                }}
                 freeSolo
                 options={[]}
                 value={keywords}
                 onChange={handleKeywordChange}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    minHeight: '56px',
+                    height: 'auto',
+                    borderColor: showErrors && getErrorMessage('keywords') 
+                      ? theme.palette.error.main 
+                      : theme.palette.primary.main,
+                    borderWidth: '1px',
+                    ...(showErrors && !!getErrorMessage('keywords') && {
+                      '& fieldset': {
+                        borderColor: `${theme.palette.error.main} !important`
+                      }
+                    })
+                  }
+                }}
                 renderTags={(value: string[], getTagProps) =>
                   value.map((option: string, index: number) => {
                     const { key, ...tagProps } = getTagProps({ index })
@@ -710,14 +756,9 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                         variant='outlined'
                         label={option}
                         sx={{
-                          maxWidth: '100%', // Ensure chips don't overflow
                           border: `1px solid ${theme.palette.primary.main}`,
+
                           color: theme.palette.primary.main,
-                          '& .MuiChip-label': {
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis'
-                          },
                           '& .MuiChip-deleteIcon': {
                             color: theme.palette.primary.main
                           }
@@ -726,8 +767,13 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     )
                   })
                 }
-                renderInput={params => (
-                  <TextField {...params} variant='outlined' placeholder='Type and press enter to add keywords' />
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    error={showErrors && !!getErrorMessage('keywords')}
+                    helperText={showErrors && getErrorMessage('keywords')}
+                    placeholder="Type and press enter to add keywords"
+                  />
                 )}
               />
             </Grid>
@@ -807,10 +853,19 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                 multiple
                 options={fundingStageOptions}
                 value={fundingStages}
+                onChange={(_, newValue) => setFundingStages(newValue)}
                 sx={{
                   '& .MuiOutlinedInput-root': {
-                    borderColor: theme.palette.primary.main,
-                    borderWidth: '1px'
+                    height: '56px',
+                    borderColor: showErrors && getErrorMessage('fundingStages') 
+                      ? theme.palette.error.main 
+                      : theme.palette.primary.main,
+                    borderWidth: '1px',
+                    ...(showErrors && !!getErrorMessage('fundingStages') && {
+                      '& fieldset': {
+                        borderColor: `${theme.palette.error.main} !important`
+                      }
+                    })
                   }
                 }}
                 componentsProps={{
@@ -843,7 +898,6 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     }
                   }
                 }}
-                onChange={(_, newValue) => setFundingStages(newValue)}
                 renderTags={(value: string[], getTagProps) =>
                   value.map((option: string, index: number) => {
                     const { key, ...tagProps } = getTagProps({ index })
@@ -855,6 +909,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                         label={option}
                         sx={{
                           border: `1px solid ${theme.palette.primary.main}`,
+
                           color: theme.palette.primary.main,
                           '& .MuiChip-deleteIcon': {
                             color: theme.palette.primary.main
@@ -864,11 +919,12 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     )
                   })
                 }
-                renderInput={params => (
+                renderInput={(params) => (
                   <TextField
                     {...params}
-                    variant='outlined'
-                    placeholder={fundingStages.length ? '' : 'Select funding stages'}
+                    error={showErrors && !!getErrorMessage('fundingStages')}
+                    helperText={showErrors && getErrorMessage('fundingStages')}
+                    placeholder="Select funding stages"
                   />
                 )}
               />
@@ -937,7 +993,7 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     Persona {personaIndex + 1}
                     </Typography> */}
 
-                      {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                    {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                         Name the Persona
                       </Typography> */}
                       {personaIndex > 0 && (
@@ -978,27 +1034,26 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                           onChange={e => handlePersonaChange(personaIndex, 'title', e.target.value)}
                           placeholder='Persona name'
                           variant='outlined'
+                          error={showErrors && !!getErrorMessage(`personas.${personaIndex}.title`)}
+                          helperText={showErrors && getErrorMessage(`personas.${personaIndex}.title`)}
                           sx={{
                             mb: 2,
                             '& .MuiOutlinedInput-root': {
                               border: 'none',
                               bgcolor: 'transparent',
-                              // border: '2px solid #EEEEEE',
                               borderRadius: 1,
                               padding: '8.5px 14px',
                               textAlign: 'center',
-                              '&:hover': {
-                                // borderColor: theme.palette.primary.main
-                              },
-                              '&.Mui-focused': {
-                                // borderColor: theme.palette.primary.main
-                              }
+                              ...(showErrors && !!getErrorMessage(`personas.${personaIndex}.title`) && {
+                                '& fieldset': {
+                                  borderColor: `${theme.palette.error.main} !important`
+                                }
+                              })
                             },
                             '& .MuiOutlinedInput-input': {
                               border: 'none',
                               textAlign: 'center',
                               fontSize: 15,
-                              // fontWeight: '600',
                               color: 'primary.black',
                               padding: '8px 14px',
                               '&::placeholder': {
@@ -1017,13 +1072,10 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                     </Typography> */}
                     <Autocomplete
                       multiple
-                      sx={{
-                        mb: 2,
-                        '& .MuiOutlinedInput-root': {
-                          borderColor: theme.palette.primary.main,
-                          borderWidth: '1px'
-                        }
-                      }}
+                      freeSolo
+                      options={jobFunctionOptions}
+                      value={persona.jobFunction}
+                      onChange={(_, newValue) => handlePersonaChange(personaIndex, 'jobFunction', newValue as string[])}
                       componentsProps={{
                         popper: {
                           sx: {
@@ -1054,10 +1106,20 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                           }
                         }
                       }}
-                      freeSolo
-                      options={jobFunctionOptions}
-                      value={persona.jobFunction}
-                      onChange={(_, newValue) => handlePersonaChange(personaIndex, 'jobFunction', newValue as string[])}
+                      sx={{
+                        mb: 2,
+                        '& .MuiOutlinedInput-root': {
+                          borderColor: showErrors && getErrorMessage(`personas.${personaIndex}.jobFunction`) 
+                            ? theme.palette.error.main 
+                            : theme.palette.primary.main,
+                          borderWidth: '1px',
+                          ...(showErrors && !!getErrorMessage(`personas.${personaIndex}.jobFunction`) && {
+                            '& fieldset': {
+                              borderColor: `${theme.palette.error.main} !important`
+                            }
+                          })
+                        }
+                      }}
                       renderTags={(value: string[], getTagProps) =>
                         value.map((option: string, index: number) => {
                           const { key, ...tagProps } = getTagProps({ index })
@@ -1068,8 +1130,8 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                               variant='outlined'
                               label={option}
                               sx={{
+                               
                                 border: `1px solid ${theme.palette.primary.main}`,
-
                                 color: theme.palette.primary.main,
                                 '& .MuiChip-deleteIcon': {
                                   color: theme.palette.primary.main
@@ -1082,16 +1144,11 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                       renderInput={params => (
                         <TextField
                           {...params}
-                          // label='Job Functions'
-                          // label='Job Functions'
-                          variant='outlined'
+                          error={showErrors && !!getErrorMessage(`personas.${personaIndex}.jobFunction`)}
+                          helperText={showErrors && getErrorMessage(`personas.${personaIndex}.jobFunction`)}
                           placeholder={persona.jobFunction.length ? '' : 'Select Job Functions'}
                         />
                       )}
-
-                      // ListboxProps={{
-                      //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
-                      // }}
                     />
                   </Grid>
                   <Grid item xs={4}>
@@ -1103,10 +1160,18 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                       freeSolo
                       options={seniorityOptions}
                       value={persona.seniority}
+                      onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
                       sx={{
                         '& .MuiOutlinedInput-root': {
-                          borderColor: theme.palette.primary.main,
-                          borderWidth: '1px'
+                          borderColor: showErrors && getErrorMessage(`personas.${personaIndex}.seniority`) 
+                            ? theme.palette.error.main 
+                            : theme.palette.primary.main,
+                          borderWidth: '1px',
+                          ...(showErrors && !!getErrorMessage(`personas.${personaIndex}.seniority`) && {
+                            '& fieldset': {
+                              borderColor: `${theme.palette.error.main} !important`
+                            }
+                          })
                         }
                       }}
                       componentsProps={{
@@ -1139,7 +1204,6 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                           }
                         }
                       }}
-                      onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
                       renderTags={(value: string[], getTagProps) =>
                         value.map((option: string, index: number) => {
                           const { key, ...tagProps } = getTagProps({ index })
@@ -1150,11 +1214,10 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                               variant='outlined'
                               label={option}
                               sx={{
-                                borderColor: theme.palette.primary.main,
+                                border: `1px solid ${theme.palette.primary.main}`,
                                 color: theme.palette.primary.main,
                                 '& .MuiChip-deleteIcon': {
                                   color: theme.palette.primary.main
-                                  // color: theme.palette.primary.black
                                 }
                               }}
                             />
@@ -1164,15 +1227,11 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
                       renderInput={params => (
                         <TextField
                           {...params}
-                          // label='Seniority'
-                          // label='Seniority'
-                          variant='outlined'
-                          placeholder={persona.seniority.length ? '' : 'Select Seniority'}
+                          error={showErrors && !!getErrorMessage(`personas.${personaIndex}.seniority`)}
+                          helperText={showErrors && getErrorMessage(`personas.${personaIndex}.seniority`)}
+                          placeholder={persona.seniority.length ? '' : 'Select Seniority Levels'}
                         />
                       )}
-                      // ListboxProps={{
-                      //   sx: { backgroundColor: theme.palette.primary.main, color: theme.palette.primary.white }
-                      // }}
                     />
                   </Grid>
                   <Grid item xs={2} sx={{ display: 'flex', alignItems: 'center' }}>
@@ -1224,6 +1283,8 @@ const Step1: React.FC<Step1Props> = ({ campaignData, onUpdate }) => {
       </Box>
     </motion.div>
   )
-}
+})
+
+Step1.displayName = 'Step1'
 
 export default Step1

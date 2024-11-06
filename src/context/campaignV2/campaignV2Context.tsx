@@ -30,6 +30,7 @@ interface CampaignDetails {
   personalityId: number
   languageId: number
   instructions: GenerateEmailInstruction[]
+  leadsPerDay: number
 }
 
 interface FollowUp {
@@ -93,7 +94,8 @@ const defaultCampaignData: CreateCampaignPayload = {
     toneId: 1,
     personalityId: 1,
     languageId: 1,
-    instructions: []
+    instructions: [],
+    leadsPerDay: 5
   },
   campaignSettings: {
     allowSendingFrom: '',

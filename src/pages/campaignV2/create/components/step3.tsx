@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { Box, Typography, TextField, Grid, Chip, Button, Select, MenuItem, SelectChangeEvent } from '@mui/material'
+import React, { useState, forwardRef, useImperativeHandle, useEffect } from 'react'
+import { Box, Typography, TextField, Grid, Chip, Button, Select, MenuItem, SelectChangeEvent, FormHelperText, Alert } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { motion } from 'framer-motion'
 import AddIcon from '@mui/icons-material/Add'
@@ -9,6 +9,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import HorizontalRuleIcon from '@mui/icons-material/HorizontalRule'
 import EmailIcon from '@mui/icons-material/Email'
 // import TimePicker from 'react-time-picker'
+import { Step3Validation, validateStep3, ValidationError } from 'src/utils/formValidation'
 
 const daysOfWeek = [
   { label: 'Monday', value: 'monday' },
@@ -60,226 +61,94 @@ const DaySelect = styled(Select)(({ theme }) => ({
   }
 }))
 
-const FollowUpSequence: React.FC = () => {
-  const [followUps, setFollowUps] = useState<FollowUp[]>([
-    {
-      days: 0,
-      daysAfter: 0
-    },
-    {
-      days: 0,
-      daysAfter: 0
-    },
-    {
-      days: 0,
-      daysAfter: 0
-    }
-  ])
+const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaignData, onUpdate }, ref) => {
   const theme = useTheme()
 
-  const handleAddFollowUp = () => {
-    setFollowUps([
-      ...followUps,
-      {
-        days: 0,
-        daysAfter: 0
-      }
-    ])
-  }
+  const [errors, setErrors] = useState<ValidationError[]>([])
+  const [showErrors, setShowErrors] = useState(false)
 
-  const handleRemoveLastFollowUp = () => {
-    if (followUps.length > 1) {
-      setFollowUps(followUps.slice(0, -1))
-    }
-  }
-
-  const handleDayChange = (index: number) => (event: SelectChangeEvent<unknown>) => {
-    const newFollowUps = [...followUps]
-    newFollowUps[index].days = event.target.value as number
-    setFollowUps(newFollowUps)
-  }
-
-  return (
-    <Box bgcolor={'#F4EFF9'} borderRadius={'12px'} p={3}>
-      <div
-        style={{
-          borderBottom: '1px solid #EEEEEE',
-          paddingBottom: 10,
-          paddingTop: 5,
-          textAlign: 'left'
-        }}
-      >
-        <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-          Set your Frequency
-        </Typography>
-      </div>
-      <SequenceBox>
-        <Button
-          variant='outlined'
-          sx={{
-            borderRadius: 50,
-            borderColor: theme.palette.primary.main,
-            color: theme.palette.primary.main,
-            backgroundColor: 'white',
-            '&:hover': {
-              backgroundColor: 'white',
-              borderColor: theme.palette.primary.main
-            }
-          }}
-        >
-          Start Emailing
-        </Button>
-        {followUps.map((followUp, index) => (
-          <React.Fragment key={index}>
-            <Box sx={{ display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', pt: 4 }}>
-              <Typography variant='body2' sx={{ mr: 1, color: theme.palette.text.primary }}>
-                Follow up in
-              </Typography>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                <ArrowForwardIcon sx={{ color: theme.palette.primary.main }} />
-              </div>
-            </Box>
-            <DaySelect value={followUp.days} onChange={handleDayChange(index)} displayEmpty>
-              {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
-                <MenuItem
-                  key={day}
-                  value={day}
-                  sx={{
-                    backgroundColor: theme.palette.common.white,
-                    color: theme.palette.primary.main,
-                    '&:hover': {
-                      backgroundColor: theme.palette.action.hover
-                    },
-                    '&.Mui-selected': {
-                      backgroundColor: theme.palette.primary.main,
-                      color: theme.palette.common.white,
-                      '&:hover': {
-                        backgroundColor: theme.palette.primary.dark
-                      }
-                    }
-                  }}
-                >
-                  {day}
-                </MenuItem>
-              ))}
-            </DaySelect>
-            <Typography
-              variant='body2'
-              sx={{ color: theme.palette.primary.black, fontSize: 16, fontWeight: 600, pr: 2 }}
-            >
-              days
-            </Typography>
-          </React.Fragment>
-        ))}
-      </SequenceBox>
-      <Box
-        sx={{
-          borderBottomLeftRadius: 10,
-          borderBottomRightRadius: 10,
-          pl: 6,
-          py: 4,
-          display: 'flex',
-          gap: 2,
-          bgcolor: theme.palette.primary.bodyBg
-        }}
-      >
-        <Button
-          variant='contained'
-          onClick={handleAddFollowUp}
-          sx={{
-            background: 'none',
-            backgroundColor: theme.palette.primary.main,
-            borderRadius: 50,
-            // backgroundColor: 'red !important',
-            color: 'white',
-            '&:hover': {
-              backgroundColor: theme.palette.primary.dark
-            }
-          }}
-        >
-          Add Another Follow up
-        </Button>
-        <Button
-          variant='outlined'
-          onClick={handleRemoveLastFollowUp}
-          disabled={followUps.length <= 1}
-          sx={{
-            borderColor: theme.palette.primary.main,
-            color: theme.palette.primary.main,
-            backgroundColor: theme.palette.primary.white,
-            borderRadius: 50,
-            '&:hover': {
-              backgroundColor: theme.palette.primary.main,
-              color: theme.palette.primary.white
-            }
-          }}
-        >
-          Remove Last Follow up
-        </Button>
-      </Box>
-    </Box>
+  const [purpose, setPurpose] = useState(campaignData.campaignSettings?.purpose || '')
+  const [selectedDays, setSelectedDays] = useState<string[]>(
+    campaignData.campaignSettings?.dayOfWeek || []
   )
-}
-
-const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
-  const theme = useTheme()
-  console.log('campaignData.campaignSettings?.dayOfWeek:', campaignData.campaignSettings?.dayOfWeek)
-
-  const [selectedDays, setSelectedDays] = useState<string[]>(['monday', 'tuesday', 'wednesday', 'thursday', 'friday'])
-  console.log('selectedDays:', selectedDays)
-  const [includeHolidays, setIncludeHolidays] = useState(campaignData.campaignSettings?.includeHolidays || false)
   const [selectedTimeRangeStart, setSelectedTimeRangeStart] = useState<string | null>(
-    campaignData.campaignSettings?.timeRangeStart ? campaignData.campaignSettings.timeRangeStart : null
-  )
+    campaignData.campaignSettings?.allowSendingFrom || ''
+  );
   const [selectedTimeRangeEnd, setSelectedTimeRangeEnd] = useState<string | null>(
-    campaignData.campaignSettings?.timeRangeEnd ? campaignData.campaignSettings.timeRangeEnd : null
-  )
-  const [purpose, setPurpose] = useState<string>(campaignData.campaignDetails?.purpose || '')
-
+    campaignData.campaignSettings?.allowSendingTo || ''
+  );
   const [followUps, setFollowUps] = useState<FollowUp[]>(() => {
-    // Initialize with campaign data if available, otherwise default to one follow-up
-    return campaignData.campaignSettings.followups.length > 0
-      ? campaignData.campaignSettings.followups
-      : [{ days: 0, daysAfter: 0 }]
-  })
+    const savedFollowUps = campaignData.campaignSettings?.followups;
+    if (Array.isArray(savedFollowUps) && savedFollowUps.length >= 1) {
+      return savedFollowUps;
+    }
+    // Default initialization with just the initial email
+    return [
+      { days: 0, daysAfter: 0 } // Initial email
+    ];
+  });
+
+  console.log('Initialized followUps:', followUps);
 
   useEffect(() => {
-    onUpdate({
-      campaignSettings: {
-        dayOfWeek: selectedDays,
-        allowSendingFrom: selectedTimeRangeStart ? selectedTimeRangeStart : '',
-        allowSendingTo: selectedTimeRangeEnd ? selectedTimeRangeEnd : '',
-        includeHolidays: includeHolidays,
-        followups: followUps.map((followUp, index) => ({
-          order: index + 1,
-          daysAfter: followUp.days
-        }))
+    setSelectedTimeRangeStart(campaignData.campaignSettings?.allowSendingFrom || '');
+    setSelectedTimeRangeEnd(campaignData.campaignSettings?.allowSendingTo || '');
+  }, [campaignData.campaignSettings?.allowSendingFrom, campaignData.campaignSettings?.allowSendingTo]);
+
+  const validateForm = (): boolean => {
+    const validationData: Step3Validation = {
+      purpose,
+      selectedDays,
+      timeRange: {
+        start: selectedTimeRangeStart,
+        end: selectedTimeRangeEnd
       },
-      campaignDetails: {
-        purpose: purpose
-      }
-    })
-  }, [selectedDays, selectedTimeRangeStart, selectedTimeRangeEnd, includeHolidays, purpose])
+      followups: followUps
+    }
+
+    const validationErrors = validateStep3(validationData)
+    setErrors(validationErrors)
+    setShowErrors(true)
+    
+    return validationErrors.length === 0
+  }
+
+  useImperativeHandle(ref, () => ({
+    validateForm
+  }))
+
+  const getErrorMessage = (fieldName: string): string | undefined => {
+    return errors.find(error => error.field === fieldName)?.message
+  }
 
   const handleDayToggle = (day: string) => {
-    setSelectedDays(prev => (prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]))
-  }
+    const updatedDays = selectedDays.includes(day) 
+      ? selectedDays.filter(d => d !== day) 
+      : [...selectedDays, day];
+    
+    setSelectedDays(updatedDays);
+    onUpdate({
+      campaignSettings: {
+        ...campaignData.campaignSettings,
+        dayOfWeek: updatedDays
+      }
+    });
+  };
 
-  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>, setter: (time: string | null) => void) => {
-    let value = e.target.value
-    if (value) {
-      const [hours, minutes] = value.split(':')
-      // Round minutes to nearest 30
-      const roundedMinutes = parseInt(minutes) < 30 ? '00' : '30'
-      const formattedTime = `${hours}:${roundedMinutes}`
-      setter(formattedTime)
-    } else {
-      setter(null)
-    }
-  }
+  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>, setter: React.Dispatch<React.SetStateAction<string | null>>) => {
+    const value = e.target.value;
+    setter(value);
+    
+    onUpdate({
+      campaignSettings: {
+        ...campaignData.campaignSettings,
+        allowSendingFrom: setter === setSelectedTimeRangeStart ? value : selectedTimeRangeStart,
+        allowSendingTo: setter === setSelectedTimeRangeEnd ? value : selectedTimeRangeEnd,
+        dayOfWeek: selectedDays,
+        followups: followUps
+      }
+    });
+  };
 
   const SectionTitle = ({ children }: { children: React.ReactNode }) => (
     <Typography variant='h6' sx={{ mb: 2, color: theme.palette.primary.main, fontWeight: 'bold' }}>
@@ -288,62 +157,82 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
   )
 
   const handleAddFollowUp = () => {
-    if (followUps.length < 4) {
-      const newFollowUps = [...followUps, { days: 0, daysAfter: 0 }]
-      setFollowUps(newFollowUps)
-      onUpdate({
-        campaignSettings: {
-          ...campaignData.campaignSettings,
-          followups: newFollowUps
-        }
-      })
-    }
-  }
-
-  const handleRemoveLastFollowUp = () => {
-    if (followUps.length > 1) {
-      const newFollowUps = followUps.slice(0, -1)
-      setFollowUps(newFollowUps)
-      onUpdate({
-        campaignSettings: {
-          ...campaignData.campaignSettings,
-          followups: newFollowUps
-        }
-      })
-    }
-  }
-
-  const handleDayChange = (index: number) => (event: SelectChangeEvent<unknown>) => {
-    const newFollowUps = [...followUps]
-    const newDays = event.target.value as number
-    newFollowUps[index] = { days: newDays, daysAfter: newDays }
-    setFollowUps(newFollowUps)
+    const newFollowUps = [...followUps, { days: 0, daysAfter: 0 }];
+    setFollowUps(newFollowUps);
     onUpdate({
       campaignSettings: {
         ...campaignData.campaignSettings,
         followups: newFollowUps
       }
-    })
-  }
+    });
+  };
+
+  const handleRemoveLastFollowUp = () => {
+    if (followUps.length > 2) {
+      const newFollowUps = followUps.slice(0, -1);
+      setFollowUps(newFollowUps);
+      onUpdate({
+        campaignSettings: {
+          ...campaignData.campaignSettings,
+          followups: newFollowUps
+        }
+      });
+    }
+  };
+
+  const handleDayChange = (index: number) => (event: SelectChangeEvent<unknown>) => {
+    const newFollowUps = [...followUps];
+    newFollowUps[index].days = event.target.value as number;
+    setFollowUps(newFollowUps);
+    onUpdate({
+      campaignSettings: {
+        ...campaignData.campaignSettings,
+        followups: newFollowUps
+      }
+    });
+  };
+
+  const handleDaySelect = (day: string) => {
+    const newSelectedDays = selectedDays.includes(day)
+      ? selectedDays.filter(d => d !== day)
+      : [...selectedDays, day];
+    
+    setSelectedDays(newSelectedDays);
+    onUpdate({
+      campaignSettings: {
+        ...campaignData.campaignSettings,
+        selectedDays: newSelectedDays
+      }
+    });
+  };
+
+  const handlePurposeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPurpose(value);
+    onUpdate({
+      campaignSettings: {
+        ...campaignData.campaignSettings,
+        purpose: value
+      }
+    });
+  };
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <Box sx={{ mb: 5, width: '95%', mx: 'auto' }}>
-        <div
-          style={{
-            borderBottom: '1px solid #EEEEEE',
-            paddingBottom: 20,
-            paddingTop: 20,
-            textAlign: 'left'
-          }}
-        >
-          <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-            Campaign Settings
-          </Typography>
-          <Typography color={'primary.black'}>Customize your campaign settings</Typography>
-        </div>
-        {/* <SectionTitle> Campaign Purpose</SectionTitle>
-         */}
+        {showErrors && errors.length > 0 && (
+          <Box sx={{ mb: 3 }}>
+            <Alert severity="error">
+              <Typography variant="subtitle2">Please fix the following errors:</Typography>
+              <Box component="ul" sx={{ m: 0, pl: 2 }}>
+                {errors.map((error, index) => (
+                  <li key={index}>{error.message}</li>
+                ))}
+              </Box>
+            </Alert>
+          </Box>
+        )}
+
         <Typography
           fontSize={18}
           sx={{ pb: 2, borderTop: '1px solid #EEEEEE', pt: 4 }}
@@ -356,9 +245,11 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
           fullWidth
           label='Campaign Purpose'
           value={purpose}
-          onChange={e => setPurpose(e.target.value)}
+          onChange={handlePurposeChange}
           multiline
           rows={4}
+          error={showErrors && !!getErrorMessage('purpose')}
+          helperText={showErrors && getErrorMessage('purpose')}
           sx={{ mb: 4 }}
         />
 
@@ -405,6 +296,9 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
             )
           })}
         </Grid>
+        {showErrors && getErrorMessage('selectedDays') && (
+          <FormHelperText error sx={{ mt: -2, mb: 2 }}>{getErrorMessage('selectedDays')}</FormHelperText>
+        )}
 
         <div style={{ borderTop: '1px solid #EEEEEE', paddingTop: 20, paddingBottom: 20 }}></div>
         <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={2}>
@@ -417,7 +311,9 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                 width: '100%',
                 height: '56px',
                 borderRadius: '8px',
-                border: '1px solid rgba(0, 0, 0, 0.23)',
+                border: showErrors && getErrorMessage('timeRange.start') 
+                  ? `1px solid ${theme.palette.error.main}`
+                  : '1px solid rgba(0, 0, 0, 0.23)',
                 padding: '8px 14px'
               }}
             >
@@ -429,6 +325,9 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                 style={{ width: '100%', height: '100%', border: 'none', outline: 'none' }}
               />
             </div>
+            {showErrors && getErrorMessage('timeRange.start') && (
+              <FormHelperText error>{getErrorMessage('timeRange.start')}</FormHelperText>
+            )}
           </Grid>
           <Grid item xs={12} md={5}>
             <div
@@ -436,7 +335,9 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                 width: '100%',
                 height: '56px',
                 borderRadius: '8px',
-                border: '1px solid rgba(0, 0, 0, 0.23)',
+                border: showErrors && getErrorMessage('timeRange.end')
+                  ? `1px solid ${theme.palette.error.main}`
+                  : '1px solid rgba(0, 0, 0, 0.23)',
                 padding: '8px 14px'
               }}
             >
@@ -448,129 +349,143 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
                 style={{ width: '100%', height: '100%', border: 'none', outline: 'none' }}
               />
             </div>
+            {showErrors && getErrorMessage('timeRange.end') && (
+              <FormHelperText error>{getErrorMessage('timeRange.end')}</FormHelperText>
+            )}
           </Grid>
         </Grid>
 
+        {/* {console.log('Rendering SequenceBox with followUps:', followUps)} */}
         <Box sx={{ mb: 0, position: 'relative', mt: 10, borderTop: '1px solid #EEEEEE', pt: 4 }}>
           <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={2}>
             Follow-up Schedule
           </Typography>
           <SequenceBox>
-            {followUps.map((followUp, index) => (
-              <React.Fragment key={index}>
-                {index === 0 ? (
-                  <Typography
-                    variant='body2'
-                    sx={{
-                      color: theme.palette.primary.black,
-                      fontSize: 16,
-                      fontWeight: 600,
-                      pr: 2,
-                      textAlign: 'left'
-                    }}
-                  >
-                    <EmailIcon /> Initial Email
-                  </Typography>
-                ) : (
-                  <>
-                    <Box sx={{ display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', pt: 4 }}>
-                      <Typography variant='body2' sx={{ mr: 1, color: theme.palette.text.primary }}>
-                        Follow up in
-                      </Typography>
-                      <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                        <ArrowForwardIcon sx={{ color: theme.palette.primary.main }} />
-                      </div>
-                    </Box>
-                    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                      <DaySelect
-                        value={followUp.days}
-                        onChange={handleDayChange(index)}
-                        displayEmpty
-                        sx={{ border: 'none' }}
-                      >
-                        {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
-                          <MenuItem
-                            key={day}
-                            value={day}
-                            sx={{
-                              backgroundColor: theme.palette.common.white,
-                              color: theme.palette.primary.main,
-                              '&:hover': {
-                                backgroundColor: theme.palette.action.hover
-                              },
-                              '&.Mui-selected': {
-                                backgroundColor: theme.palette.primary.main,
-                                color: theme.palette.common.white,
-                                '&:hover': {
-                                  backgroundColor: theme.palette.primary.dark
-                                }
-                              }
-                            }}
-                          >
-                            {day}
-                          </MenuItem>
-                        ))}
-                      </DaySelect>
-                    </motion.div>
+            {Array.isArray(followUps) && followUps.length > 0 ? (
+              followUps.map((followUp: FollowUp, index: number) => (
+                <React.Fragment key={index}>
+                  {/* {console.log('Rendering followUp item:', followUp, 'at index:', index)} */}
+                  {index === 0 ? (
                     <Typography
                       variant='body2'
-                      sx={{ color: theme.palette.primary.black, fontSize: 16, fontWeight: 600, pr: 2 }}
+                      sx={{
+                        color: theme.palette.primary.black,
+                        fontSize: 16,
+                        fontWeight: 600,
+                        pr: 2,
+                        textAlign: 'left'
+                      }}
                     >
-                      days
+                      <EmailIcon /> Initial Email
                     </Typography>
-                  </>
-                )}
-                {index === followUps.length - 1 && (
-                  <Box sx={{ display: 'flex', gap: 1 }}>
-                    {followUps.length > 1 && (
-                      <Button
-                        onClick={handleRemoveLastFollowUp}
-                        variant='contained'
-                        sx={{
-                          minWidth: '40px',
-                          width: '40px',
-                          height: '40px',
-                          p: 0,
-                          background: 'none',
-                          color: theme.palette.primary.white,
-                          bgcolor: theme.palette.primary.main,
-                          borderRadius: '50%',
-                          '&:hover': {
-                            bgcolor: theme.palette.primary.dark
-                          }
-                        }}
+                  ) : (
+                    <>
+                      <Box sx={{ display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', pt: 4 }}>
+                        <Typography variant='body2' sx={{ mr: 1, color: theme.palette.text.primary }}>
+                          Follow up in
+                        </Typography>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                          <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
+                          <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
+                          <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
+                          <ArrowForwardIcon sx={{ color: theme.palette.primary.main }} />
+                        </div>
+                      </Box>
+                      <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                        <DaySelect
+                          key={index}
+                          value={followUp.days}
+                          onChange={handleDayChange(index)}
+                          displayEmpty
+                          sx={{ border: 'none' }}
+                          error={showErrors && !!getErrorMessage(`followups[${index}].days`)}
+                        >
+                          {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
+                            <MenuItem
+                              key={day}
+                              value={day}
+                              sx={{
+                                backgroundColor: theme.palette.common.white,
+                                color: theme.palette.primary.main,
+                                '&:hover': {
+                                  backgroundColor: theme.palette.action.hover
+                                },
+                                '&.Mui-selected': {
+                                  backgroundColor: theme.palette.primary.main,
+                                  color: theme.palette.common.white,
+                                  '&:hover': {
+                                    backgroundColor: theme.palette.primary.dark
+                                  }
+                                }
+                              }}
+                            >
+                              {day}
+                            </MenuItem>
+                          ))}
+                        </DaySelect>
+                      </motion.div>
+                      <Typography
+                        variant='body2'
+                        sx={{ color: theme.palette.primary.black, fontSize: 16, fontWeight: 600, pr: 2 }}
                       >
-                        <RemoveIcon fontSize='medium' />
-                      </Button>
-                    )}
-                    {followUps.length < 4 && (
-                      <Button
-                        onClick={handleAddFollowUp}
-                        variant='contained'
-                        sx={{
-                          minWidth: '40px',
-                          width: '40px',
-                          height: '40px',
-                          p: 0,
-                          background: 'none',
-                          color: theme.palette.primary.white,
-                          bgcolor: theme.palette.primary.main,
-                          borderRadius: '50%',
-                          '&:hover': {
-                            bgcolor: theme.palette.primary.dark
-                          }
-                        }}
-                      >
-                        <AddIcon fontSize='medium' />
-                      </Button>
-                    )}
-                  </Box>
-                )}
-              </React.Fragment>
-            ))}
+                        days
+                      </Typography>
+                    </>
+                  )}
+                  {index === followUps.length - 1 && (
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                      {followUps.length > 1 && (
+                        <Button
+                          onClick={handleRemoveLastFollowUp}
+                          variant='contained'
+                          sx={{
+                            minWidth: '40px',
+                            width: '40px',
+                            height: '40px',
+                            p: 0,
+                            background: 'none',
+                            color: theme.palette.primary.white,
+                            bgcolor: theme.palette.primary.main,
+                            borderRadius: '50%',
+                            '&:hover': {
+                              bgcolor: theme.palette.primary.dark
+                            }
+                          }}
+                        >
+                          <RemoveIcon fontSize='medium' />
+                        </Button>
+                      )}
+                      {followUps.length < 4 && (
+                        <Button
+                          onClick={handleAddFollowUp}
+                          variant='contained'
+                          sx={{
+                            minWidth: '40px',
+                            width: '40px',
+                            height: '40px',
+                            p: 0,
+                            background: 'none',
+                            color: theme.palette.primary.white,
+                            bgcolor: theme.palette.primary.main,
+                            borderRadius: '50%',
+                            '&:hover': {
+                              bgcolor: theme.palette.primary.dark
+                            }
+                          }}
+                        >
+                          <AddIcon fontSize='medium' />
+                        </Button>
+                      )}
+                    </Box>
+                  )}
+                </React.Fragment>
+              ))
+            ) : (
+              // Fallback UI when followUps is empty
+              <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+                No follow-ups configured
+              </Typography>
+            )}
           </SequenceBox>
         </Box>
 
@@ -587,6 +502,7 @@ const Step3: React.FC<Step3Props> = ({ campaignData, onUpdate }) => {
       </Box>
     </motion.div>
   )
-}
+})
 
+Step3.displayName = 'Step3'
 export default Step3
