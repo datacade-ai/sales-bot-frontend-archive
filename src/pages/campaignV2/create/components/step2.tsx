@@ -192,7 +192,9 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
   // Define a common style object for inputs
   const commonInputStyle = {
     '& .MuiInputBase-root.MuiOutlinedInput-root': {
-      borderRadius: '12px'
+      borderRadius: '12px',
+      color: theme.palette.primary.black,
+      fontWeight: 500
     },
     '& .MuiInputBase-input::placeholder': {
       color: 'rgba(0, 0, 0, 0.5)',
@@ -223,7 +225,7 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
     const validationErrors = validateStep2(validationData)
     setErrors(validationErrors)
     setShowErrors(true)
-    
+
     return validationErrors.length === 0
   }
 
@@ -242,9 +244,9 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
       {/* Add error summary at the top */}
       {showErrors && errors.length > 0 && (
         <Box sx={{ mb: 3 }}>
-          <Alert severity="error">
-            <Typography variant="subtitle2">Please fix the following errors:</Typography>
-            <Box component="ul" sx={{ m: 0, pl: 2 }}>
+          <Alert severity='error'>
+            <Typography variant='subtitle2'>Please fix the following errors:</Typography>
+            <Box component='ul' sx={{ m: 0, pl: 2 }}>
               {errors.map((error, index) => (
                 <li key={index}>{error.message}</li>
               ))}
@@ -509,19 +511,20 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
                       padding: '16.5px 14px',
                       backgroundColor: theme.palette.primary.white,
                       marginTop: '8px',
-                      borderColor: showErrors && getErrorMessage(`keyFeatures[${index}].painPoint`)
-                        ? theme.palette.error.main
-                        : theme.palette.grey[300],
+                      borderColor:
+                        showErrors && getErrorMessage(`keyFeatures[${index}].painPoint`)
+                          ? theme.palette.error.main
+                          : theme.palette.grey[300],
                       fontFamily: 'inherit',
                       fontSize: 'inherit',
                       resize: 'none',
-                      color: '#4D5F71'
+                      // color: '#4D5F71'
+                      color: theme.palette.primary.black,
+                      fontWeight: 500
                     }}
                   />
                   {showErrors && getErrorMessage(`keyFeatures[${index}].painPoint`) && (
-                    <FormHelperText error>
-                      {getErrorMessage(`keyFeatures[${index}].painPoint`)}
-                    </FormHelperText>
+                    <FormHelperText error>{getErrorMessage(`keyFeatures[${index}].painPoint`)}</FormHelperText>
                   )}
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>

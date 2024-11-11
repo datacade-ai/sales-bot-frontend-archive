@@ -32,6 +32,7 @@ import { DateRange, Range } from 'react-date-range'
 import { enUS } from 'date-fns/locale' // Import the English locale
 import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'
+import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
 
 // Custom type for date range
 type CustomRangeValue = {
@@ -75,6 +76,9 @@ const LeadGrid: React.FC = () => {
 
   const [showLastContactedRange, setShowLastContactedRange] = useState(false)
   const [showCampaignCreatedRange, setShowCampaignCreatedRange] = useState(false)
+
+  const [selectedLeadId, setSelectedLeadId] = useState<number | undefined>()
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget)
@@ -161,10 +165,8 @@ const LeadGrid: React.FC = () => {
   }
 
   const handleRowClick = (params: GridRowParams) => {
-    router.push({
-      pathname: `/leads/leadDetails/${params.id}`,
-      query: { page: paginationModel.page + 1, recordsPerPage: paginationModel.pageSize }
-    })
+    setSelectedLeadId(Number(params.id))
+    setDrawerOpen(true)
   }
 
   const columns: GridColDef[] = [
@@ -187,7 +189,22 @@ const LeadGrid: React.FC = () => {
       field: 'companyName',
       headerName: 'Company',
       flex: 1,
-      filterable: true
+      filterable: true,
+      renderCell: (params: GridRenderCellParams<LeadListItem>) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Avatar
+            src={params.row.companyLogoURL || '/default-company-logo.png'}
+            sx={{
+              width: 30,
+              height: 30,
+              bgcolor: theme.palette.primary.main // Fallback color when no logo
+            }}
+          >
+            {params.row.companyName?.charAt(0)}
+          </Avatar>
+          <Typography variant='body2'>{params.row.companyName}</Typography>
+        </Box>
+      )
     },
     {
       field: 'email',
@@ -212,19 +229,28 @@ const LeadGrid: React.FC = () => {
       }
     },
     {
-      field: 'campaign.createdAt',
+      field: 'campaignCreatedAt',
       headerName: 'Campaign Created',
       flex: 1,
-      filterable: true,
-      valueGetter: params => (params.value ? format(parseISO(params.value), 'yyyy-MM-dd') : ''),
-      renderCell: params => (params.value ? format(parseISO(params.value), 'yyyy-MM-dd') : 'N/A')
+      renderCell: (params: GridRenderCellParams<LeadListItem>) => {
+        const date = new Date(params.value)
+        return (
+          <Typography variant='body2'>
+            {date.toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            })}
+          </Typography>
+        )
+      }
     }
   ]
 
   useEffect(() => {
     fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
   }, [leadStatus, lastContactedDateRange, campaignCreatedDateRange, searchValue, paginationModel])
-
+  console.log('leads', leads)
   return (
     <Box
       sx={{
@@ -479,7 +505,7 @@ const LeadGrid: React.FC = () => {
         </Box>
       </Popover>
 
-      <Box sx={{ height: 550, width: '100%', px: 0 }}>
+      <Box sx={{ height: 'calc(100vh - 200px)', width: '100%', px: 0 }}>
         {leads && leads.length === 0 && !loading ? (
           <Box
             sx={{
@@ -559,6 +585,8 @@ const LeadGrid: React.FC = () => {
           />
         )}
       </Box>
+
+      <LeadInfoDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} leadId={selectedLeadId} />
     </Box>
   )
 }

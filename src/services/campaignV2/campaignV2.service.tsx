@@ -1,4 +1,5 @@
 import { postRequest, getRequest } from '../axiosWrapper'
+import { LeadsListApiResponse } from '../leads/leads.service'
 
 // TypeScript interfaces for the payload structure
 interface Persona {
@@ -121,6 +122,7 @@ export interface CampaignV2 {
   leadPerCompany: number
   toneId: number
   personalityId: number
+  parentId:number
   languageId: number
   instructions: GenerateEmailInstruction[]
   leadsPerDay: number
@@ -266,7 +268,7 @@ export const getAILanguages = async (): Promise<AILanguage[]> => {
 }
 
 // Add this new function to fetch a single campaign
-export const getCampaign = async (id: number): Promise<CampaignV2> => {
+export const getCampaignById = async (id: number): Promise<CampaignV2> => {
   try {
     const route = `/campaigns/${id}`
     const response = await getRequest(route)
@@ -348,3 +350,38 @@ export const updateCampaign = async (
     throw error
   }
 }
+
+export const getCampaignLeads = async (
+  parentId: number,
+  page: number = 1,
+  limit: number = 10,
+  filterParams: string = '',
+  search: string = '',
+): Promise<LeadsListApiResponse> => {
+  try {
+    const queryParams = new URLSearchParams({
+      page: page.toString(),
+      limit: limit.toString(),
+      'filter.campaign.parentId': `$eq:${parentId}`
+    });
+
+    if (search) {
+      queryParams.append('search', search);
+    }
+
+    let url = `/leads?${queryParams.toString()}`;
+    
+    if (filterParams) {
+      url += `&${filterParams}`;
+    }
+
+    console.log('Campaign Leads API call URL:', url);
+    const response = await getRequest(url);
+    return response as LeadsListApiResponse;
+  } catch (error) {
+    console.error('Error getting campaign leads:', error);
+    throw error;
+  }
+}
+
+

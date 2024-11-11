@@ -14,26 +14,22 @@ import {
   ListItem,
   ListItemText,
   ListItemIcon,
-  Avatar,
   CircularProgress,
-  Button,
-  TextField,
-  InputAdornment,
-  IconButton
+  Button
 } from '@mui/material'
 import { forwardRef } from 'react'
-import { motion, AnimatePresence, MotionProps } from 'framer-motion'
-import { Rocket, Flag, Settings, CheckCircle, Users, Briefcase, TrendingUp, Search, Edit2 } from 'lucide-react'
-import { getCampaignsV2, CampaignV2, getCampaignParentStats, CampaignParentStatsResponse } from 'src/services/campaignV2/campaignV2.service'
+import { motion } from 'framer-motion'
+import { Rocket, Settings, Users, Briefcase, TrendingUp } from 'lucide-react'
+import {
+  getCampaignParentStats,
+  CampaignParentStatsResponse,
+  getCampaignById,
+  CampaignV2
+} from 'src/services/campaignV2/campaignV2.service'
 import { CardProps } from '@mui/material'
+import CampaignLeadGrid from '../../components/CampaignLeadGrid'
 
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
-import HorizontalRuleIcon from '@mui/icons-material/HorizontalRule'
 import EmailIcon from '@mui/icons-material/Email'
-import MultiStepCampaignForm from '../../create/components/multiStepCampaignForm'
-// Update the MotionCardProps type
-type MotionCardProps = CardProps & MotionProps
-
 // Create a forwarded Card component
 const ForwardedCard = forwardRef<HTMLDivElement, CardProps>((props, ref) => <Card {...props} ref={ref} />)
 
@@ -55,52 +51,16 @@ const TabPanel: React.FC<TabPanelProps> = ({ children, value, index, ...other })
   </div>
 )
 
-interface Persona {
-  title: string
-  jobFunction: string[]
-  seniority: string[]
-}
-
-interface Feature {
-  feature: string
-  persona: string
-}
-
-interface PainPoint {
-  point: string
-  persona: string
-}
-
-interface ProofPoint {
-  proof: string
-  persona: string
-}
-
-interface CampaignData {
-  companyType: string
-  customerDescriptions: string[]
-  personas: Persona[]
-  productName: string
-  productDescription: string
-  keyFeatures: Feature[]
-  painPoints: PainPoint[]
-  proofPoints: ProofPoint[]
-  selectedDays: string[]
-  selectedTimeRanges: string[]
-  followUps: number[]
-  approach: string
-  sampleEmail: string
-}
-
 // Add these imports at the top
 import dynamic from 'next/dynamic'
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 import { ApexOptions } from 'apexcharts'
+import { format } from 'date-fns'
 
 // Add this new component for Coming Soon presentation
 const ComingSoonTab = () => (
-  <Box 
-    sx={{ 
+  <Box
+    sx={{
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -111,10 +71,10 @@ const ComingSoonTab = () => (
       p: 4
     }}
   >
-    <Typography variant="h5" sx={{ mb: 2, color: 'primary.main' }}>
+    <Typography variant='h5' sx={{ mb: 2, color: 'primary.main' }}>
       Coming Soon
     </Typography>
-    <Typography variant="body1" color="text.secondary">
+    <Typography variant='body1' color='text.secondary'>
       This feature is under development
     </Typography>
   </Box>
@@ -126,24 +86,15 @@ const CampaignDetails: React.FC = () => {
   const [campaign, setCampaign] = useState<CampaignV2 | null>(null)
   const [loading, setLoading] = useState(true)
   const router = useRouter()
-  const { id } = router.query
+  const { id, parentId } = router.query
   const [campaignStats, setCampaignStats] = useState<CampaignParentStatsResponse | null>(null)
 
   useEffect(() => {
     const fetchCampaign = async () => {
       if (id) {
         try {
-          const response = await getCampaignsV2()
-          if (response.success) {
-            const foundCampaign = response.data.find(c => c.id === Number(id))
-            if (foundCampaign) {
-              setCampaign(foundCampaign)
-            } else {
-              console.error('Campaign not found')
-            }
-          } else {
-            console.error('Failed to fetch campaigns')
-          }
+          const campaign = await getCampaignById(Number(id))
+          setCampaign(campaign)
         } catch (error) {
           console.error('Error fetching campaign:', error)
         } finally {
@@ -157,9 +108,9 @@ const CampaignDetails: React.FC = () => {
 
   useEffect(() => {
     const fetchCampaignStats = async () => {
-      if (id) {
+      if (parentId) {
         try {
-          const stats = await getCampaignParentStats(Number(id))
+          const stats = await getCampaignParentStats(Number(parentId))
           setCampaignStats(stats)
         } catch (error) {
           console.error('Error fetching campaign stats:', error)
@@ -168,17 +119,17 @@ const CampaignDetails: React.FC = () => {
     }
 
     fetchCampaignStats()
-  }, [id])
+  }, [parentId])
 
   const handleChange = (_event: React.SyntheticEvent, newValue: number) => {
     setValue(newValue)
   }
 
   const tabConfig = [
-    { label: 'Ideal Customer Profile', icon: <Users size={20} /> },
-    { label: 'Set Offer', icon: <Briefcase size={20} /> },
-    { label: 'Settings', icon: <Settings size={20} /> },
-    { label: 'Approach', icon: <TrendingUp size={20} /> }
+    { label: 'Campaign Output', icon: <Users size={20} /> },
+    { label: 'ICP Overview', icon: <Briefcase size={20} /> },
+    { label: 'Offer and Settings', icon: <Settings size={20} /> },
+    { label: 'Advanced Analytics', icon: <TrendingUp size={20} /> }
   ]
 
   if (loading) {
@@ -192,7 +143,6 @@ const CampaignDetails: React.FC = () => {
   if (!campaign) {
     return <Typography>Campaign not found</Typography>
   }
-  console.log('campaign', campaign)
   const renderIdealCustomerProfile = () => (
     <AnimatedCard
       initial={{ opacity: 0, y: 20 }}
@@ -201,31 +151,12 @@ const CampaignDetails: React.FC = () => {
       sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
     >
       <CardContent sx={{ boxShadow: 'none' }}>
-       
-        {campaign.proofPoints?.length > 0 && (
-          <>
-            <Typography variant='h6' color='primary.black' gutterBottom sx={{ mt: 3 }}>
-              Proof Points
-            </Typography>
-            {campaign.proofPoints.map((proofPoint, index) => (
-              <Typography key={index} sx={{ border: '1px solid #EEEEEE', borderRadius: 1, p: 2, fontSize: 14, mt: 1 }}>
-                <span style={{ fontWeight: 600 }}>PROOF POINT {index + 1}:</span> {proofPoint}
-              </Typography>
-            ))}
-          </>
-        )}
-        {campaign.painPoints?.length > 0 && (
-          <>
-            <Typography variant='h6' color='primary.black' gutterBottom sx={{ mt: 3 }}>
-              Pain Points
-            </Typography>
-            {campaign.painPoints.map((painPoint, index) => (
-              <Typography key={index} sx={{ border: '1px solid #EEEEEE', borderRadius: 1, p: 2, fontSize: 14, mt: 1 }}>
-                <span style={{ fontWeight: 600 }}>PAIN POINT {index + 1}:</span> {painPoint}
-              </Typography>
-            ))}
-          </>
-        )}
+        <Box sx={{ mt: 4 }}>
+          <Typography variant='h6' color='primary.black' gutterBottom>
+            Campaign Leads
+          </Typography>
+          <CampaignLeadGrid parentId={Number(parentId)} />
+        </Box>
       </CardContent>
     </AnimatedCard>
   )
@@ -249,7 +180,6 @@ const CampaignDetails: React.FC = () => {
         </Typography>
 
         {/* Purpose */}
-       
 
         {/* Proof Points */}
         {campaign.proofPoints && campaign.proofPoints.length > 0 && (
@@ -263,7 +193,7 @@ const CampaignDetails: React.FC = () => {
                   <ListItemIcon>
                     <Rocket color={theme.palette.info.main} size={20} />
                   </ListItemIcon>
-                  <ListItemText 
+                  <ListItemText
                     primary={proof}
                     sx={{
                       '& .MuiListItemText-primary': {
@@ -288,19 +218,14 @@ const CampaignDetails: React.FC = () => {
               <Typography variant='body2' color='text.secondary'>
                 Product/Service Type
               </Typography>
-              <Typography variant='body1'>
-                {campaign.productService || 'Not specified'}
-              </Typography>
+              <Typography variant='body1'>{campaign.productService || 'Not specified'}</Typography>
             </Grid>
-            
-           
+
             <Grid item xs={6}>
               <Typography variant='body2' color='text.secondary'>
                 Leads Per Day
               </Typography>
-              <Typography variant='body1'>
-                {campaign.leadsPerDay || '0'}
-              </Typography>
+              <Typography variant='body1'>{campaign.leadsPerDay || '0'}</Typography>
             </Grid>
           </Grid>
         </Box>
@@ -406,7 +331,7 @@ const CampaignDetails: React.FC = () => {
 
   const chartOptions: ApexOptions = {
     chart: {
-      type: 'area' as const,
+      type: 'area',
       toolbar: {
         show: false
       },
@@ -414,11 +339,11 @@ const CampaignDetails: React.FC = () => {
         enabled: false
       },
       background: '#FFFFFF',
-      fontFamily: 'Inter, sans-serif',
+      fontFamily: 'Inter, sans-serif'
     },
     stroke: {
       curve: 'smooth',
-      width: 2,
+      width: 2
     },
     fill: {
       type: 'gradient',
@@ -447,16 +372,16 @@ const CampaignDetails: React.FC = () => {
         right: 0,
         bottom: 0,
         left: 0
-      },
+      }
     },
-    colors: ['#36B37E', '#FFB547', '#00CFE8'],
+    colors: ['#FFB547', '#00CFE8', '#36B37E'],
     xaxis: {
-      categories: campaignStats?.dailyStats.map(stat => stat.date) || [],
+      categories: campaignStats?.dailyStats.map(stat => format(new Date(stat.date), 'EEE')) || [],
       labels: {
         style: {
           colors: '#637381',
           fontSize: '12px',
-          fontFamily: 'Inter, sans-serif',
+          fontFamily: 'Inter, sans-serif'
         }
       },
       axisBorder: {
@@ -473,7 +398,7 @@ const CampaignDetails: React.FC = () => {
         style: {
           colors: '#637381',
           fontSize: '12px',
-          fontFamily: 'Inter, sans-serif',
+          fontFamily: 'Inter, sans-serif'
         },
         formatter: (value: number) => value.toFixed(0)
       }
@@ -505,7 +430,7 @@ const CampaignDetails: React.FC = () => {
       },
       style: {
         fontSize: '12px',
-        fontFamily: 'Inter, sans-serif',
+        fontFamily: 'Inter, sans-serif'
       }
     },
     markers: {
@@ -522,15 +447,15 @@ const CampaignDetails: React.FC = () => {
 
   const chartSeries = [
     {
-      name: "Leads Contacted",
+      name: 'Leads Contacted',
       data: campaignStats?.dailyStats.map(stat => stat.uniqueLeadsContacted) || []
     },
     {
-      name: "Replies",
+      name: 'Replies',
       data: campaignStats?.dailyStats.map(stat => stat.uniqueReplies) || []
     },
     {
-      name: "Positive Replies",
+      name: 'Positive Replies',
       data: campaignStats?.dailyStats.map(stat => stat.uniquePositiveReplies) || []
     }
   ]
@@ -572,7 +497,7 @@ const CampaignDetails: React.FC = () => {
           Back to Campaigns
         </Button>
       </div>
-      <div
+      {/* <div
         style={{
           display: 'flex',
           justifyContent: 'space-evenly',
@@ -621,30 +546,27 @@ const CampaignDetails: React.FC = () => {
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {((campaignStats?.totals.uniqueBounced || 0) / (campaignStats?.totals.totalEmailsSent || 1) * 100).toFixed(1)}%
+              {campaignStats?.totals.uniqueBounced || 0}
             </Typography>
           </Box>
         </div>
-      </div>
+      </div> */}
 
-      <Box sx={{ p: 3, mb: 3, backgroundColor: 'white' }}>
-        <Card sx={{ 
-          boxShadow: 'none', 
-          border: 'none',
-          overflow: 'hidden'
-        }}>
-          <CardContent sx={{  backgroundColor: theme.palette.primary.white}}>
+      {/* <Box sx={{ p: 3, mb: 3, backgroundColor: 'white' }}>
+        <Card
+          sx={{
+            boxShadow: 'none',
+            border: 'none',
+            overflow: 'hidden'
+          }}
+        >
+          <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
             <Box sx={{ height: '400px', p: 2 }}>
-              <ReactApexChart 
-                options={chartOptions}
-                series={chartSeries}
-                type="area"
-                height="100%"
-              />
+              <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
             </Box>
           </CardContent>
         </Card>
-      </Box>
+      </Box> */}
 
       <div
         style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 15, marginBottom: 15, paddingRight: '10px' }}
@@ -711,7 +633,7 @@ const CampaignDetails: React.FC = () => {
 
       {/* Tab Panels */}
       <TabPanel value={value} index={0}>
-        <ComingSoonTab />
+        {renderIdealCustomerProfile()}
       </TabPanel>
       <TabPanel value={value} index={1}>
         <ComingSoonTab />
@@ -720,7 +642,74 @@ const CampaignDetails: React.FC = () => {
         <ComingSoonTab />
       </TabPanel>
       <TabPanel value={value} index={3}>
-        <ComingSoonTab />
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-evenly',
+            gap: '24px',
+            // padding: '24px',
+            paddingBottom: '24px',
+            borderBottom: '1px solid #EEEEEE'
+          }}
+        >
+          <div>
+            <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
+              Leads Contacted
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant='h4' color='primary.black' fontWeight='600'>
+                {campaignStats?.totals.uniqueLeadsContacted || 0}
+              </Typography>
+            </Box>
+          </div>
+
+          <div>
+            <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
+              Total Replies
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant='h4' color='primary.black' fontWeight='600'>
+                {campaignStats?.totals.uniqueReplies || 0}
+              </Typography>
+            </Box>
+          </div>
+
+          <div>
+            <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
+              Positive Replies
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant='h4' color='primary.black' fontWeight='600'>
+                {campaignStats?.totals.uniquePositiveReplies || 0}
+              </Typography>
+            </Box>
+          </div>
+
+          <div>
+            <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
+              Bounce Rate
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant='h4' color='primary.black' fontWeight='600'>
+                {campaignStats?.totals.uniqueBounced || 0}
+              </Typography>
+            </Box>
+          </div>
+        </div>
+        <Card
+          sx={{
+            boxShadow: 'none',
+            border: 'none',
+            overflow: 'hidden'
+          }}
+        >
+          <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
+            <Box sx={{ height: '400px', p: 2 }}>
+              <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
+            </Box>
+          </CardContent>
+        </Card>
+        {/* <ComingSoonTab /> */}
       </TabPanel>
     </Box>
   )

@@ -19,7 +19,7 @@ import EditStep4 from './Editstep4'
 import EditStep5 from './Editstep5'
 import {
   createCampaign,
-  getCampaign,
+  getCampaignById,
   updateCampaign,
   UpdateCampaignPayload
 } from 'src/services/campaignV2/campaignV2.service'
@@ -76,7 +76,7 @@ interface CampaignState {
   campaignSettings: {
     allowSendingFrom: string
     allowSendingTo: string
-    followups: { order: number; daysAfter: number }[]
+    followups: { order: number; daysAfter: number; days: number }[]
     dayOfWeek: string[]
   }
   searchParameters: {
@@ -116,11 +116,12 @@ interface Followup {
 
 interface NumEmployeesRange {
   minimum: number;
-  maximum: number;
+  maximum: number
 }
 
 interface CampaignV2 {
   id: number;
+  parentId?: number;
   createdAt: string;
   updatedAt: string;
   name: string;
@@ -203,6 +204,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
     }
   })
   const [currentStep, setCurrentStep] = useState(0)
+  const [parentId, setParentId] = useState<number | null>(null);
 
   // 3. All refs
   const step1Ref = useRef<{ validateForm: () => boolean }>(null)
@@ -215,7 +217,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
       if (id) {
         try {
           setIsLoading(true)
-          const response = await getCampaign(Number(id))
+          const response = await getCampaignById(Number(id))
           const campaign = response as unknown as CampaignV2
 
           console.log('campaign from the api', campaign.personas)
@@ -261,11 +263,12 @@ const EditMultiStepCampaignForm: React.FC = () => {
               allowSendingFrom: campaign.allowSendingFrom || '',
               allowSendingTo: campaign.allowSendingTo || '',
               followups: [
-                { order: 0, daysAfter: 0 },
+                { order: 0, daysAfter: 0, days: 0 },
                 ...(campaign.followups || []).map((followup: Followup) => ({
                   order: followup.order,
-                  daysAfter: followup.daysAfter
-                }))
+                  daysAfter: followup.daysAfter,
+                  days: followup.daysAfter
+                })),
               ],
               dayOfWeek: (campaign.dayOfWeek || []).map((day: number) => {
                 const dayMap: { [key: number]: string } = {
@@ -301,6 +304,9 @@ const EditMultiStepCampaignForm: React.FC = () => {
             order: instruction.order,
             instruction: instruction.instruction
           })))
+
+          // Store the parentId from the API response
+          setParentId(campaign.parentId || null)
         } catch (error) {
           console.error('Error fetching campaign:', error)
         } finally {
@@ -361,10 +367,10 @@ const EditMultiStepCampaignForm: React.FC = () => {
   const handleSubmit = async () => {
     try {
       const updatePayload: UpdateCampaignPayload = {
-        parentId: Number(id),
+        parentId: Number(parentId),
         campaign: {
           campaign: {
-            name: campaignData.campaign.name
+            name: campaign?.name || ''
           },
           campaignDetails: {
             personas: campaignData.campaignDetails.personas.map((persona: any) => ({
@@ -405,7 +411,8 @@ const EditMultiStepCampaignForm: React.FC = () => {
               .slice(1) // Remove the initial email
               .map((followup: any, index: number) => ({
                 order: index + 1,
-                daysAfter: followup.daysAfter || followup.days
+                daysAfter: followup.daysAfter || followup.days,
+                days: followup.daysAfter
               })),
             dayOfWeek: campaignData.campaignSettings.dayOfWeek.map((day: string) => {
               const dayMap: { [key: string]: number } = {
@@ -497,7 +504,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
         parentId: Number(id),
         campaign: {
           campaign: {
-            name: campaignData.campaign.name
+            name: campaign?.name || ''
           },
           campaignDetails: {
             personas: campaignData.campaignDetails.personas.map((persona: any) => {
@@ -546,7 +553,8 @@ const EditMultiStepCampaignForm: React.FC = () => {
               .slice(1) // Remove the initial email
               .map((followup: any, index: number) => ({
                 order: index + 1,
-                daysAfter: followup.daysAfter || followup.days
+                daysAfter: followup.daysAfter || followup.days,
+                days: followup.daysAfter
               })),
             dayOfWeek: campaignData.campaignSettings.dayOfWeek.map((day: string) => {
               const dayMap: { [key: string]: number } = {
@@ -607,10 +615,9 @@ const EditMultiStepCampaignForm: React.FC = () => {
           fontSize={30}
           color={theme.palette.primary.black}
           fontWeight={600}
-          // sx={{ sm: { pl: 15 }, md: { pl: 21 }, lg: { pl: 15 } }}
           sx={{ pl: 10 }}
         >
-          Edit Your Campaign
+          {campaign?.name || 'Campaign'}
         </Typography>
       </div>
       {/* <Container maxWidth='md'> */}

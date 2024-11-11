@@ -86,14 +86,16 @@ export interface LeadResponse {
   talkingPoints: TalkingPoint[]
   campaignId: number | null
   communicationHistory: {
-    createdAt: string;
-    organizationLeadId: number;
-    channel: string;
-    isIncoming: boolean;
-  }[];
+    createdAt: string
+    organizationLeadId: number
+    channel: string
+    isIncoming: boolean
+  }[]
 }
 
 export interface LeadListItem {
+  organizationLeadCreatedAt: string | null
+  companyLogoURL: string | null
   isDiscarded: boolean
   leadId: number
   firstName: string
@@ -122,41 +124,41 @@ export interface LeadsListApiResponse {
 }
 
 export interface LeadFilters {
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  companyName?: string;
-  campaignName?: string;
+  firstName?: string
+  lastName?: string
+  email?: string
+  companyName?: string
+  campaignName?: string
 }
 
 export const getLeadsList = async (
-  page: number = 1, 
-  limit: number = 10, 
+  page: number = 1,
+  limit: number = 10,
   filterParams: string = '',
   search: string = ''
 ): Promise<LeadsListApiResponse> => {
   try {
     const queryParams = new URLSearchParams({
       page: page.toString(),
-      limit: limit.toString(),
-    });
+      limit: limit.toString()
+    })
 
     if (search) {
-      queryParams.append('search', search);
+      queryParams.append('search', search)
     }
 
-    let url = `/leads?${queryParams.toString()}`;
-    
+    let url = `/leads?${queryParams.toString()}`
+
     if (filterParams) {
-      url += `&${filterParams}`;
+      url += `&${filterParams}`
     }
 
     console.log('API call URL:', url)
-    const response = await getRequest(url);
-    return response as LeadsListApiResponse;
+    const response = await getRequest(url)
+    return response as LeadsListApiResponse
   } catch (error) {
-    console.error('Error getting leads list:', error);
-    throw error;
+    console.error('Error getting leads list:', error)
+    throw error
   }
 }
 

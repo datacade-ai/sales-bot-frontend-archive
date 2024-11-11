@@ -6,7 +6,6 @@ import {
   Typography,
   IconButton,
   Box,
-  CircularProgress,
   Chip,
   Menu,
   MenuItem,
@@ -15,10 +14,7 @@ import {
   Tooltip
 } from '@mui/material'
 import { SlOptionsVertical } from 'react-icons/sl'
-import ToggleSwitch from '@mui/material/Switch'
-import { MdPeopleAlt } from 'react-icons/md'
-import { CiCalendar } from 'react-icons/ci'
-import { formatDistanceToNow } from 'date-fns'
+
 import { CampaignV2 } from 'src/services/campaignV2/campaignV2.service'
 import { format } from 'date-fns'
 
@@ -230,7 +226,7 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
   const [isActive, setIsActive] = useState(campaign.isActive)
 
   const handleCardClick = () => {
-    router.push(`campaignV2/campaignDetails/${campaign.id}`)
+    router.push(`campaignV2/campaignDetails/${campaign.id}?parentId=${campaign.parentId}`)
   }
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
@@ -371,7 +367,7 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
         </Typography>
         {renderKeywordChips()}
       </CardContent>
-      <div style={{ position: 'absolute', bottom: '10%', right: '40%', textAlign: 'center', zIndex: 1000 }}>
+      <div style={{ position: 'absolute', bottom: '10%', right: '60%', textAlign: 'center', zIndex: 1000 }}>
         {renderCountryChips()}
       </div>
       <Box style={{ position: 'absolute', bottom: '30px', right: '50px', textAlign: 'center' }}>

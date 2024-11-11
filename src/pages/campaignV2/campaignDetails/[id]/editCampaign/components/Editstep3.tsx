@@ -56,7 +56,7 @@ const SequenceBox = styled(Box)(({ theme }) => ({
   borderTopRightRadius: 10
 }))
 
-const DaySelect = styled(Select)(({ theme }) => ({
+const DaySelect = styled(Select<number>)(({ theme }) => ({
   width: '80px',
   height: '40px',
   fontSize: 24,
@@ -88,16 +88,16 @@ const EditStep3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ cam
     campaignData.campaignSettings?.allowSendingTo || ''
   )
   const [followUps, setFollowUps] = useState<FollowUp[]>(() => {
-    const savedFollowUps = campaignData.campaignSettings?.followups;
+    const savedFollowUps = campaignData.campaignSettings?.followups
     if (Array.isArray(savedFollowUps) && savedFollowUps.length > 0) {
       return savedFollowUps.map(followup => ({
         days: followup.days || 0,
         daysAfter: followup.daysAfter || 0
-      }));
+      }))
     }
     // Default to initial email if no followups
-    return [{ days: 0, daysAfter: 0 }];
-  });
+    return [{ days: 0, daysAfter: 0 }]
+  })
 
   console.log('Initialized followUps:', followUps)
 
@@ -196,24 +196,22 @@ const EditStep3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ cam
     }
   }
 
-  const handleDayChange = (index: number) => (event: SelectChangeEvent<unknown>) => {
-    const newValue = event.target.value as number;
-    const newFollowUps = [...followUps];
-    newFollowUps[index] = {
-      days: newValue,
-      daysAfter: newValue
-    };
-    setFollowUps(newFollowUps);
+  const handleDayChange = (index: number) => (event: SelectChangeEvent<unknown>, child: React.ReactNode) => {
+    const newValue = Number(event.target.value)
+    const updatedFollowUps = [...followUps]
+    updatedFollowUps[index] = {
+      ...updatedFollowUps[index],
+      daysAfter: newValue,
+      days: newValue
+    }
+    setFollowUps(updatedFollowUps)
     onUpdate({
       campaignSettings: {
         ...campaignData.campaignSettings,
-        followups: newFollowUps.map((followup, idx) => ({
-          order: idx,
-          daysAfter: followup.days
-        }))
+        followups: updatedFollowUps
       }
-    });
-  };
+    })
+  }
 
   const handleDaySelect = (day: string) => {
     const newSelectedDays = selectedDays.includes(day) ? selectedDays.filter(d => d !== day) : [...selectedDays, day]
@@ -264,14 +262,26 @@ const EditStep3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ cam
         </Typography>
         <TextField
           fullWidth
-          label='Campaign Purpose'
           value={purpose}
           onChange={handlePurposeChange}
           multiline
           rows={4}
           error={showErrors && !!getErrorMessage('purpose')}
           helperText={showErrors && getErrorMessage('purpose')}
-          sx={{ mb: 4 }}
+          sx={{
+            mb: 4,
+            '& .MuiOutlinedInput-input': {
+              border: 'none',
+              fontSize: 15,
+              color: theme.palette.primary.black,
+              fontWeight: 500,
+
+              '&::placeholder': {
+                opacity: 0.7
+                // color: 'primary.black'
+              }
+            }
+          }}
         />
 
         <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={5}>
@@ -419,11 +429,11 @@ const EditStep3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ cam
                       <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                         <DaySelect
                           key={index}
-                          value={followUp.days}
+                          value={followUp.daysAfter}
                           onChange={handleDayChange(index)}
                           displayEmpty
                           sx={{ border: 'none' }}
-                          error={showErrors && !!getErrorMessage(`followups[${index}].days`)}
+                          error={showErrors && !!getErrorMessage(`followups[${index}].daysAfter`)}
                         >
                           {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
                             <MenuItem

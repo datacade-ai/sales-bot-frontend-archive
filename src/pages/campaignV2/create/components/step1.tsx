@@ -524,6 +524,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                   value={employeeRangeValues}
                   onChange={handleEmployeeRangeChange}
                   valueLabelDisplay='auto'
+                  step={10}
                   min={1}
                   max={5000}
                   sx={{
@@ -677,7 +678,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                 onChange={handleIndustryChange}
                 sx={{
                   '& .MuiOutlinedInput-root': {
-                    height: '56px',
+                    height: 'auto',
                     borderColor:
                       showErrors && getErrorMessage('industries')
                         ? theme.palette.error.main
@@ -847,7 +848,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                 </Box>
               </Box>
             </Grid> */}
-            
           </Grid>
         </div>
       </Box>
@@ -974,11 +974,12 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                               border: 'none',
                               textAlign: 'center',
                               fontSize: 15,
-                              color: 'primary.black',
+                              color: theme.palette.primary.black,
+                              fontWeight: 500,
                               padding: '8px 14px',
                               '&::placeholder': {
-                                opacity: 0.7,
-                                color: 'primary.black'
+                                opacity: 0.7
+                                // color: 'primary.black'
                               }
                             }
                           }}
@@ -993,39 +994,9 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                     <Autocomplete
                       multiple
                       freeSolo
-                      options={jobFunctionOptions}
+                      options={[]}
                       value={persona.jobFunction}
                       onChange={(_, newValue) => handlePersonaChange(personaIndex, 'jobFunction', newValue as string[])}
-                      componentsProps={{
-                        popper: {
-                          sx: {
-                            '& .MuiAutocomplete-listbox': {
-                              '&::-webkit-scrollbar': {
-                                mt: 10,
-                                width: '8px'
-                              },
-                              '&::-webkit-scrollbar-thumb': {
-                                backgroundColor: theme.palette.primary.main,
-                                borderRadius: '4px'
-                              },
-                              '&::-webkit-scrollbar-thumb:hover': {
-                                backgroundColor: theme.palette.primary.dark
-                              }
-                            },
-                            '& .MuiPaper-root': {
-                              backgroundColor: theme.palette.primary.white,
-                              color: theme.palette.primary.main,
-                              border: `1px solid ${theme.palette.primary.main}`,
-                              '& .MuiAutocomplete-option': {
-                                '&:hover, &.Mui-focused': {
-                                  backgroundColor: theme.palette.primary.main,
-                                  color: theme.palette.primary.white
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }}
                       sx={{
                         mb: 2,
                         '& .MuiOutlinedInput-root': {
@@ -1067,7 +1038,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                           {...params}
                           error={showErrors && !!getErrorMessage(`personas.${personaIndex}.jobFunction`)}
                           helperText={showErrors && getErrorMessage(`personas.${personaIndex}.jobFunction`)}
-                          placeholder={persona.jobFunction.length ? '' : 'Select Job Functions'}
+                          placeholder={persona.jobFunction.length ? '' : 'Enter Job Functions'}
                         />
                       )}
                     />
@@ -1079,7 +1050,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                     <Autocomplete
                       multiple
                       freeSolo
-                      options={seniorityOptions}
+                      options={[]}
                       value={persona.seniority}
                       onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
                       sx={{
@@ -1095,36 +1066,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                                 borderColor: `${theme.palette.error.main} !important`
                               }
                             })
-                        }
-                      }}
-                      componentsProps={{
-                        popper: {
-                          sx: {
-                            '& .MuiAutocomplete-listbox': {
-                              '&::-webkit-scrollbar': {
-                                mt: 10,
-                                width: '8px'
-                              },
-                              '&::-webkit-scrollbar-thumb': {
-                                backgroundColor: theme.palette.primary.main,
-                                borderRadius: '4px'
-                              },
-                              '&::-webkit-scrollbar-thumb:hover': {
-                                backgroundColor: theme.palette.primary.dark
-                              }
-                            },
-                            '& .MuiPaper-root': {
-                              backgroundColor: theme.palette.primary.white,
-                              color: theme.palette.primary.main,
-                              border: `1px solid ${theme.palette.primary.main}`,
-                              '& .MuiAutocomplete-option': {
-                                '&:hover, &.Mui-focused': {
-                                  backgroundColor: theme.palette.primary.main,
-                                  color: theme.palette.primary.white
-                                }
-                              }
-                            }
-                          }
                         }
                       }}
                       renderTags={(value: string[], getTagProps) =>

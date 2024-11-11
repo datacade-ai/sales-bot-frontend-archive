@@ -114,9 +114,9 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
   const [personas, setPersonas] = useState<Persona[]>(() => {
     return campaignData.campaignDetails.personas.length > 0
       ? campaignData.campaignDetails.personas.map((persona: any) => ({
-          title: persona.title || '',           // Use the transformed title
+          title: persona.title || '', // Use the transformed title
           jobFunction: persona.jobFunction || [], // Use the transformed jobFunction
-          seniority: persona.seniority || []    // Keep existing seniority
+          seniority: persona.seniority || [] // Keep existing seniority
         }))
       : [{ title: '', jobFunction: [], seniority: [] }] // Default empty persona
   })
@@ -218,15 +218,7 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
         revenueRange: revenueRange
       }
     })
-  }, [
-    productService,
-    personas,
-    targetCompanyProductService,
-    keywords,
-    targetCountries,
-    employeeRange,
-    revenueRange
-  ])
+  }, [productService, personas, targetCompanyProductService, keywords, targetCountries, employeeRange, revenueRange])
 
   const handleAddPersona = () => {
     setPersonas([...personas, { title: '', jobFunction: [], seniority: [] }])
@@ -901,7 +893,7 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
                     Persona {personaIndex + 1}
                     </Typography> */}
 
-                    {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                      {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                         Name the Persona
                       </Typography> */}
                       {personaIndex > 0 && (
@@ -952,6 +944,7 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
                               borderRadius: 1,
                               padding: '8.5px 14px',
                               textAlign: 'center',
+
                               ...(showErrors &&
                                 !!getErrorMessage(`personas.${personaIndex}.title`) && {
                                   '& fieldset': {
@@ -963,11 +956,12 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
                               border: 'none',
                               textAlign: 'center',
                               fontSize: 15,
-                              color: 'primary.black',
+                              color: theme.palette.primary.black,
+                              fontWeight: 500,
                               padding: '8px 14px',
                               '&::placeholder': {
-                                opacity: 0.7,
-                                color: 'primary.black'
+                                opacity: 0.7
+                                // color: 'primary.black'
                               }
                             }
                           }}
@@ -982,39 +976,9 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
                     <Autocomplete
                       multiple
                       freeSolo
-                      options={jobFunctionOptions}
+                      options={[]}
                       value={persona.jobFunction}
                       onChange={(_, newValue) => handlePersonaChange(personaIndex, 'jobFunction', newValue as string[])}
-                      componentsProps={{
-                        popper: {
-                          sx: {
-                            '& .MuiAutocomplete-listbox': {
-                              '&::-webkit-scrollbar': {
-                                mt: 10,
-                                width: '8px'
-                              },
-                              '&::-webkit-scrollbar-thumb': {
-                                backgroundColor: theme.palette.primary.main,
-                                borderRadius: '4px'
-                              },
-                              '&::-webkit-scrollbar-thumb:hover': {
-                                backgroundColor: theme.palette.primary.dark
-                              }
-                            },
-                            '& .MuiPaper-root': {
-                              backgroundColor: theme.palette.primary.white,
-                              color: theme.palette.primary.main,
-                              border: `1px solid ${theme.palette.primary.main}`,
-                              '& .MuiAutocomplete-option': {
-                                '&:hover, &.Mui-focused': {
-                                  backgroundColor: theme.palette.primary.main,
-                                  color: theme.palette.primary.white
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }}
                       sx={{
                         mb: 2,
                         '& .MuiOutlinedInput-root': {
@@ -1068,7 +1032,7 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
                     <Autocomplete
                       multiple
                       freeSolo
-                      options={seniorityOptions}
+                      options={[]}
                       value={persona.seniority}
                       onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
                       sx={{
@@ -1084,36 +1048,6 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
                                 borderColor: `${theme.palette.error.main} !important`
                               }
                             })
-                        }
-                      }}
-                      componentsProps={{
-                        popper: {
-                          sx: {
-                            '& .MuiAutocomplete-listbox': {
-                              '&::-webkit-scrollbar': {
-                                mt: 10,
-                                width: '8px'
-                              },
-                              '&::-webkit-scrollbar-thumb': {
-                                backgroundColor: theme.palette.primary.main,
-                                borderRadius: '4px'
-                              },
-                              '&::-webkit-scrollbar-thumb:hover': {
-                                backgroundColor: theme.palette.primary.dark
-                              }
-                            },
-                            '& .MuiPaper-root': {
-                              backgroundColor: theme.palette.primary.white,
-                              color: theme.palette.primary.main,
-                              border: `1px solid ${theme.palette.primary.main}`,
-                              '& .MuiAutocomplete-option': {
-                                '&:hover, &.Mui-focused': {
-                                  backgroundColor: theme.palette.primary.main,
-                                  color: theme.palette.primary.white
-                                }
-                              }
-                            }
-                          }
                         }
                       }}
                       renderTags={(value: string[], getTagProps) =>

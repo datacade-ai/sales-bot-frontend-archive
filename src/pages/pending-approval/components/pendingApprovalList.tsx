@@ -393,9 +393,31 @@ const PendingApprovalList: React.FC = () => {
         }}
       >
         <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
+          <span
+            style={{
+              backgroundColor: theme.palette.primary.lightPink,
+              // border: `1px solid ${theme.palette.primary.l}`,
+              // backgroundColor: theme.palette.primary.white,
+              color: theme.palette.primary.dark,
+              // color: theme.palette.primary.black,
+              paddingLeft: '10px',
+              paddingRight: '10px',
+              paddingTop: '5px',
+              paddingBottom: '5px',
+              borderRadius: '50px',
+              fontSize: '28px',
+              fontWeight: 500
+            }}
+          >
+            {/* 1000 */}
+            {totalRecords}
+          </span>{' '}
+          emails awaiting your magic touch ✉️
+        </Typography>
+        {/* <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
           <span style={{ color: theme.palette.primary.main }}>✨ {totalRecords} ✨</span> emails awaiting your magic
           touch ✉️
-        </Typography>
+        </Typography> */}
       </div>
       {pendingEmails.length > 0 ? (
         pendingEmails.map((email: PendingEmail) => (

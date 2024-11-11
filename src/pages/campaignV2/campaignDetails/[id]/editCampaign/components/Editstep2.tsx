@@ -192,7 +192,9 @@ const EditStep2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ cam
   // Define a common style object for inputs
   const commonInputStyle = {
     '& .MuiInputBase-root.MuiOutlinedInput-root': {
-      borderRadius: '12px'
+      borderRadius: '12px',
+      color: theme.palette.primary.black,
+      fontWeight: 500
     },
     '& .MuiInputBase-input::placeholder': {
       color: 'rgba(0, 0, 0, 0.5)',
@@ -516,7 +518,8 @@ const EditStep2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ cam
                       fontFamily: 'inherit',
                       fontSize: 'inherit',
                       resize: 'none',
-                      color: '#4D5F71'
+                      color: theme.palette.primary.black,
+                      fontWeight: 500
                     }}
                   />
                   {showErrors && getErrorMessage(`keyFeatures[${index}].painPoint`) && (

@@ -1,7 +1,7 @@
 import React, { ReactNode, useRef, useState, forwardRef, useImperativeHandle } from 'react'
 import { Typography, Box, useTheme, TextField, Button, Slider, Alert, FormHelperText } from '@mui/material'
 import { motion } from 'framer-motion'
-import { Step5Validation, validateStep5, ValidationError } from 'src/utils/formValidation'
+import { EditStep5Validation, validateEditStep5, ValidationError } from 'src/utils/formValidation'
 import { GenerateEmailInstruction } from 'src/services/campaignV2/campaignV2.service'
 
 interface SectionTitleProps {
@@ -33,16 +33,14 @@ const EditStep5 = forwardRef<{ validateForm: () => boolean }, Step5Props>(
 
     const [errors, setErrors] = useState<ValidationError[]>([])
     const [showErrors, setShowErrors] = useState(false)
-    const [campaignName, setCampaignName] = useState(campaignData.campaign?.name || '')
     const [numberOfLeads, setNumberOfLeads] = useState<number>(campaignData.campaignDetails?.leadsPerDay || 25)
 
     const validateForm = (): boolean => {
-      const validationData: Step5Validation = {
-        campaignName: campaignName,
+      const validationData: EditStep5Validation = {
         leadsPerDay: numberOfLeads
       }
 
-      const validationErrors = validateStep5(validationData)
+      const validationErrors = validateEditStep5(validationData)
       setErrors(validationErrors)
       setShowErrors(true)
 
@@ -65,16 +63,6 @@ const EditStep5 = forwardRef<{ validateForm: () => boolean }, Step5Props>(
         campaignDetails: {
           ...campaignData.campaignDetails,
           leadsPerDay: value
-        }
-      })
-    }
-
-    const handleCampaignNameChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-      const newName = event.target.value
-      setCampaignName(newName)
-      onUpdate({
-        campaign: {
-          name: newName
         }
       })
     }
@@ -108,22 +96,6 @@ const EditStep5 = forwardRef<{ validateForm: () => boolean }, Step5Props>(
               Launch your Campaign
             </Typography>
             <Typography color={'primary.black'}>Great job! Get ready to launch our campaign</Typography>
-          </div>
-
-          <div style={{ paddingTop: '20px' }}>
-            <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-              Finally, give your campaign a name
-            </Typography>
-            <TextField
-              sx={{ mt: 2 }}
-              label='Campaign Name'
-              variant='outlined'
-              fullWidth
-              value={campaignName}
-              onChange={handleCampaignNameChange}
-              error={showErrors && !!getErrorMessage('campaignName')}
-              helperText={showErrors && getErrorMessage('campaignName')}
-            />
           </div>
 
           <div style={{ paddingTop: 20 }}>

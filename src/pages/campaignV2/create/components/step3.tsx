@@ -1,5 +1,17 @@
 import React, { useState, forwardRef, useImperativeHandle, useEffect } from 'react'
-import { Box, Typography, TextField, Grid, Chip, Button, Select, MenuItem, SelectChangeEvent, FormHelperText, Alert } from '@mui/material'
+import {
+  Box,
+  Typography,
+  TextField,
+  Grid,
+  Chip,
+  Button,
+  Select,
+  MenuItem,
+  SelectChangeEvent,
+  FormHelperText,
+  Alert
+} from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { motion } from 'framer-motion'
 import AddIcon from '@mui/icons-material/Add'
@@ -68,32 +80,30 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
   const [showErrors, setShowErrors] = useState(false)
 
   const [purpose, setPurpose] = useState(campaignData.campaignDetails?.purpose || '')
-  const [selectedDays, setSelectedDays] = useState<string[]>(
-    campaignData.campaignSettings?.dayOfWeek || []
-  )
+  const [selectedDays, setSelectedDays] = useState<string[]>(campaignData.campaignSettings?.dayOfWeek || [])
   const [selectedTimeRangeStart, setSelectedTimeRangeStart] = useState<string | null>(
     campaignData.campaignSettings?.allowSendingFrom || ''
-  );
+  )
   const [selectedTimeRangeEnd, setSelectedTimeRangeEnd] = useState<string | null>(
     campaignData.campaignSettings?.allowSendingTo || ''
-  );
+  )
   const [followUps, setFollowUps] = useState<FollowUp[]>(() => {
-    const savedFollowUps = campaignData.campaignSettings?.followups;
+    const savedFollowUps = campaignData.campaignSettings?.followups
     if (Array.isArray(savedFollowUps) && savedFollowUps.length >= 1) {
-      return savedFollowUps;
+      return savedFollowUps
     }
     // Default initialization with just the initial email
     return [
       { days: 0, daysAfter: 0 } // Initial email
-    ];
-  });
+    ]
+  })
 
-  console.log('Initialized followUps:', followUps);
+  console.log('Initialized followUps:', followUps)
 
   useEffect(() => {
-    setSelectedTimeRangeStart(campaignData.campaignSettings?.allowSendingFrom || '');
-    setSelectedTimeRangeEnd(campaignData.campaignSettings?.allowSendingTo || '');
-  }, [campaignData.campaignSettings?.allowSendingFrom, campaignData.campaignSettings?.allowSendingTo]);
+    setSelectedTimeRangeStart(campaignData.campaignSettings?.allowSendingFrom || '')
+    setSelectedTimeRangeEnd(campaignData.campaignSettings?.allowSendingTo || '')
+  }, [campaignData.campaignSettings?.allowSendingFrom, campaignData.campaignSettings?.allowSendingTo])
 
   const validateForm = (): boolean => {
     const validationData: Step3Validation = {
@@ -109,7 +119,7 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
     const validationErrors = validateStep3(validationData)
     setErrors(validationErrors)
     setShowErrors(true)
-    
+
     return validationErrors.length === 0
   }
 
@@ -122,23 +132,24 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
   }
 
   const handleDayToggle = (day: string) => {
-    const updatedDays = selectedDays.includes(day) 
-      ? selectedDays.filter(d => d !== day) 
-      : [...selectedDays, day];
-    
-    setSelectedDays(updatedDays);
+    const updatedDays = selectedDays.includes(day) ? selectedDays.filter(d => d !== day) : [...selectedDays, day]
+
+    setSelectedDays(updatedDays)
     onUpdate({
       campaignSettings: {
         ...campaignData.campaignSettings,
         dayOfWeek: updatedDays
       }
-    });
-  };
+    })
+  }
 
-  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>, setter: React.Dispatch<React.SetStateAction<string | null>>) => {
-    const value = e.target.value;
-    setter(value);
-    
+  const handleTimeChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    setter: React.Dispatch<React.SetStateAction<string | null>>
+  ) => {
+    const value = e.target.value
+    setter(value)
+
     onUpdate({
       campaignSettings: {
         ...campaignData.campaignSettings,
@@ -147,8 +158,8 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
         dayOfWeek: selectedDays,
         followups: followUps
       }
-    });
-  };
+    })
+  }
 
   const SectionTitle = ({ children }: { children: React.ReactNode }) => (
     <Typography variant='h6' sx={{ mb: 2, color: theme.palette.primary.main, fontWeight: 'bold' }}>
@@ -157,74 +168,72 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
   )
 
   const handleAddFollowUp = () => {
-    const newFollowUps = [...followUps, { days: 0, daysAfter: 0 }];
-    setFollowUps(newFollowUps);
+    const newFollowUps = [...followUps, { days: 0, daysAfter: 0 }]
+    setFollowUps(newFollowUps)
     onUpdate({
       campaignSettings: {
         ...campaignData.campaignSettings,
         followups: newFollowUps
       }
-    });
-  };
+    })
+  }
 
   const handleRemoveLastFollowUp = () => {
     if (followUps.length > 2) {
-      const newFollowUps = followUps.slice(0, -1);
-      setFollowUps(newFollowUps);
+      const newFollowUps = followUps.slice(0, -1)
+      setFollowUps(newFollowUps)
       onUpdate({
         campaignSettings: {
           ...campaignData.campaignSettings,
           followups: newFollowUps
         }
-      });
+      })
     }
-  };
+  }
 
   const handleDayChange = (index: number) => (event: SelectChangeEvent<unknown>) => {
-    const newFollowUps = [...followUps];
-    newFollowUps[index].days = event.target.value as number;
-    setFollowUps(newFollowUps);
+    const newFollowUps = [...followUps]
+    newFollowUps[index].days = event.target.value as number
+    setFollowUps(newFollowUps)
     onUpdate({
       campaignSettings: {
         ...campaignData.campaignSettings,
         followups: newFollowUps
       }
-    });
-  };
+    })
+  }
 
   const handleDaySelect = (day: string) => {
-    const newSelectedDays = selectedDays.includes(day)
-      ? selectedDays.filter(d => d !== day)
-      : [...selectedDays, day];
-    
-    setSelectedDays(newSelectedDays);
+    const newSelectedDays = selectedDays.includes(day) ? selectedDays.filter(d => d !== day) : [...selectedDays, day]
+
+    setSelectedDays(newSelectedDays)
     onUpdate({
       campaignSettings: {
         ...campaignData.campaignSettings,
         selectedDays: newSelectedDays
       }
-    });
-  };
+    })
+  }
 
   const handlePurposeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setPurpose(value);
+    const value = e.target.value
+    setPurpose(value)
     onUpdate({
       campaignDetails: {
         ...campaignData.campaignDetails,
         purpose: value
       }
-    });
-  };
+    })
+  }
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       <Box sx={{ mb: 5, width: '95%', mx: 'auto' }}>
         {showErrors && errors.length > 0 && (
           <Box sx={{ mb: 3 }}>
-            <Alert severity="error">
-              <Typography variant="subtitle2">Please fix the following errors:</Typography>
-              <Box component="ul" sx={{ m: 0, pl: 2 }}>
+            <Alert severity='error'>
+              <Typography variant='subtitle2'>Please fix the following errors:</Typography>
+              <Box component='ul' sx={{ m: 0, pl: 2 }}>
                 {errors.map((error, index) => (
                   <li key={index}>{error.message}</li>
                 ))}
@@ -243,14 +252,22 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
         </Typography>
         <TextField
           fullWidth
-          label='Campaign Purpose'
+          // label='Campaign Purpose'
+          placeholder='Enter campaign purpose'
           value={purpose}
           onChange={handlePurposeChange}
           multiline
           rows={4}
           error={showErrors && !!getErrorMessage('purpose')}
           helperText={showErrors && getErrorMessage('purpose')}
-          sx={{ mb: 4 }}
+          sx={{
+            mb: 4,
+            '& .MuiInputBase-root.MuiOutlinedInput-root': {
+              borderRadius: '12px',
+              color: theme.palette.primary.black,
+              fontWeight: 500
+            }
+          }}
         />
 
         <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={5}>
@@ -297,7 +314,9 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
           })}
         </Grid>
         {showErrors && getErrorMessage('selectedDays') && (
-          <FormHelperText error sx={{ mt: -2, mb: 2 }}>{getErrorMessage('selectedDays')}</FormHelperText>
+          <FormHelperText error sx={{ mt: -2, mb: 2 }}>
+            {getErrorMessage('selectedDays')}
+          </FormHelperText>
         )}
 
         <div style={{ borderTop: '1px solid #EEEEEE', paddingTop: 20, paddingBottom: 20 }}></div>
@@ -311,9 +330,10 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
                 width: '100%',
                 height: '56px',
                 borderRadius: '8px',
-                border: showErrors && getErrorMessage('timeRange.start') 
-                  ? `1px solid ${theme.palette.error.main}`
-                  : '1px solid rgba(0, 0, 0, 0.23)',
+                border:
+                  showErrors && getErrorMessage('timeRange.start')
+                    ? `1px solid ${theme.palette.error.main}`
+                    : '1px solid rgba(0, 0, 0, 0.23)',
                 padding: '8px 14px'
               }}
             >
@@ -335,9 +355,10 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
                 width: '100%',
                 height: '56px',
                 borderRadius: '8px',
-                border: showErrors && getErrorMessage('timeRange.end')
-                  ? `1px solid ${theme.palette.error.main}`
-                  : '1px solid rgba(0, 0, 0, 0.23)',
+                border:
+                  showErrors && getErrorMessage('timeRange.end')
+                    ? `1px solid ${theme.palette.error.main}`
+                    : '1px solid rgba(0, 0, 0, 0.23)',
                 padding: '8px 14px'
               }}
             >
@@ -482,7 +503,7 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
               ))
             ) : (
               // Fallback UI when followUps is empty
-              <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+              <Typography variant='body2' sx={{ color: theme.palette.text.secondary }}>
                 No follow-ups configured
               </Typography>
             )}
