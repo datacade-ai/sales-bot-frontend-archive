@@ -13,6 +13,9 @@ import {
 } from '@mui/material'
 import { motion } from 'framer-motion'
 import { formatDistanceToNow } from 'date-fns'
+import { ScheduledMessage } from 'src/services/pending-approval/scheduled.service'
+import { formatDate } from 'src/@core/utils/format'
+import { useInbox } from 'src/context/inbox/InboxContext'
 
 // Update the InboxThreadType interface
 interface InboxThreadType {
@@ -59,247 +62,260 @@ const getClassificationColor = (type: ClassificationType): string => {
 }
 
 type EmailListProps = {
-  threads: InboxThreadType[]
-  onSelect: (threadId: string) => void
+  threads: (InboxThreadType | ScheduledMessage)[]
+  onSelect: (id: string) => void
   selectedThreadId?: string
+  viewType: 'conversations' | 'scheduled'
 }
 
-const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThreadId }) => {
+const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThreadId, viewType }) => {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
+  const { markEmailAsRead } = useInbox()
 
-  // Remove the sorting based on isRead
+  const handleThreadClick = async (thread: InboxThreadType | ScheduledMessage) => {
+    if (viewType === 'scheduled') {
+      const scheduledMessage = thread as ScheduledMessage
+      onSelect(scheduledMessage.messageId.toString())
+    } else {
+      const emailThread = thread as InboxThreadType
+      // Mark as read before calling onSelect
+      if (!emailThread.isRead) {
+        await markEmailAsRead(emailThread.threadId)
+      }
+      onSelect(emailThread.threadId)
+    }
+  }
+
+  const renderListItem = (item: InboxThreadType | ScheduledMessage) => {
+    if (viewType === 'scheduled') {
+      const message = item as ScheduledMessage
+      return (
+        <ListItem
+          button
+          onClick={() => handleThreadClick(message)}
+          sx={{
+            bgcolor: selectedThreadId === message.messageId.toString() ? '#F7F3FC' : '#fff',
+            borderTop: `1px solid ${theme.palette.divider}`,
+            borderRadius: '0px',
+            height: '100px',
+            '&:hover': {
+              bgcolor: selectedThreadId === message.messageId.toString() ? '#F7F3FC' : theme.palette.action.hover
+            },
+            width: '100% !important'
+          }}
+        >
+          {/* <ListItemAvatar>
+            <Avatar src={message.lead.photoURL || '/default-avatar.png'} />
+          </ListItemAvatar> */}
+          {/* <ListItemText /> */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              justifyContent: 'space-between',
+              width: '100%'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div>
+                <Avatar
+                  sx={{
+                    width: 56,
+                    height: 56,
+                    flexShrink: 0
+                  }}
+                  src={message.lead.photoURL || '/default-avatar.png'}
+                />
+              </div>
+              <div>
+                <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500} noWrap>
+                  {`${message.lead.firstName} ${message.lead.lastName}`}
+                </Typography>
+                <Typography component='span' variant='body2' color='textPrimary'>
+                  {message.subject}
+                </Typography>
+              </div>
+            </div>
+            <div>
+              <Typography component='span' variant='body2' color='textSecondary'>
+                {message.sendingFrom} - {message.sendingTo}
+              </Typography>
+            </div>
+          </div>
+        </ListItem>
+      )
+    }
+
+    // Existing conversation thread rendering
+    const thread = item as InboxThreadType
+    return (
+      <ListItem
+        button
+        onClick={() => handleThreadClick(thread)}
+        sx={{
+          bgcolor: selectedThreadId === thread.threadId ? '#F7F3FC' : '#fff',
+          borderTop: `1px solid ${theme.palette.divider}`,
+          borderRadius: '0px',
+          height: '100px',
+          '&:hover': {
+            bgcolor: selectedThreadId === thread.threadId ? '#F7F3FC' : theme.palette.action.hover
+          },
+          width: '100% !important',
+          transition: 'background-color 0.2s',
+          my: 0,
+          // padding: 2,
+          position: 'relative',
+          minHeight: '90px'
+        }}
+      >
+        <Box width='100%'>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              width: '100%',
+              gap: '8px'
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-start',
+                gap: 10,
+                flex: 1,
+                minWidth: 0
+              }}
+            >
+              <Box
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  backgroundColor: getClassificationColor(thread.classificationType),
+                  flexShrink: 0
+                }}
+              />
+              <Avatar
+                src={thread.photoURL}
+                sx={{
+                  width: 56,
+                  height: 56,
+                  flexShrink: 0
+                }}
+              >
+                {thread.firstName.charAt(0).toUpperCase()}
+              </Avatar>
+              <div
+                style={{
+                  width: '70%',
+                  minWidth: 0
+                }}
+              >
+                <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500} noWrap>
+                  {`${thread.firstName} ${thread.lastName}`}
+                </Typography>
+                <Typography
+                  variant='body2'
+                  color='primary.black'
+                  fontWeight={thread.isRead ? 'regular' : 'bold'}
+                  sx={{
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <span style={{ fontWeight: 'regular !important' }}>Subject:</span> {thread.subject}
+                </Typography>
+              </div>
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-end',
+                justifyContent: 'flex-end',
+                gap: '8px'
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
+                  {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), {
+                    addSuffix: true
+                  })}
+                </Typography>
+                <Chip
+                  label={thread.isRead ? 'Read' : 'Unread'}
+                  size='small'
+                  sx={{
+                    bgcolor: thread.isRead ? 'primary.white' : 'primary.main',
+                    border: `1px solid ${theme.palette.divider}`,
+                    borderRadius: '4px',
+                    color: thread.isRead ? 'text.secondary' : 'white',
+                    height: '24px',
+                    fontSize: '0.75rem',
+                    flexShrink: 0
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </Box>
+      </ListItem>
+    )
+  }
+
+  // Sort threads by lastInteractedAt
   const sortedThreads = [...threads].sort((a, b) => {
-    const dateA = new Date(a.lastInteractedAt || a.createdAt)
-    const dateB = new Date(b.lastInteractedAt || b.createdAt)
-    return dateB.getTime() - dateA.getTime()
+    const dateA =
+      viewType === 'scheduled'
+        ? new Date((a as ScheduledMessage).sendingTo).getTime()
+        : (a as InboxThreadType).lastInteractedAt
+        ? new Date((a as InboxThreadType).lastInteractedAt!).getTime()
+        : new Date((a as InboxThreadType).createdAt).getTime()
+
+    const dateB =
+      viewType === 'scheduled'
+        ? new Date((b as ScheduledMessage).sendingTo).getTime()
+        : (b as InboxThreadType).lastInteractedAt
+        ? new Date((b as InboxThreadType).lastInteractedAt!).getTime()
+        : new Date((b as InboxThreadType).createdAt).getTime()
+
+    return dateB - dateA // Sort in descending order (newest first)
   })
 
   return (
     <List
       sx={{
-        // p: 2,
         bgcolor: theme.palette.primary.white,
+        // bgcolor: theme.palette.primary.main,
         width: '100%',
         color: theme.palette.text.primary,
         height: 'calc(100vh - 64px)',
         maxHeight: '100%',
         overflowY: 'auto',
-        // Hide scrollbar for Chrome, Safari and Opera
         '&::-webkit-scrollbar': {
           display: 'none'
         },
-        // Hide scrollbar for IE, Edge and Firefox
-        msOverflowStyle: 'none', // IE and Edge
-        scrollbarWidth: 'none' // Firefox
-        // Remove the previous scrollbar styles
-        // '&::-webkit-scrollbar-thumb': {
-        //   backgroundColor: theme.palette.primary.main,
-        //   borderRadius: '4px'
-        // },
-        // '&::-webkit-scrollbar-thumb:hover': {
-        //   backgroundColor: theme.palette.primary.dark
-        // }
+        msOverflowStyle: 'none',
+        scrollbarWidth: 'none'
       }}
     >
-      {sortedThreads.map((thread, index) => (
+      {sortedThreads.map((item, index) => (
         <motion.div
-          key={thread.threadId}
+          key={
+            viewType === 'scheduled'
+              ? `scheduled-${(item as ScheduledMessage).messageId}`
+              : `thread-${(item as InboxThreadType).threadId}`
+          }
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: index * 0.05 }}
         >
-          <ListItem
-            button
-            onClick={() => onSelect(thread.threadId)}
-            sx={{
-              bgcolor: selectedThreadId === thread.threadId ? '#F7F3FC' : '#fff',
-              // borderBottom: `1px solid ${theme.palette.divider}`,
-              borderTop: `1px solid ${theme.palette.divider}`,
-              borderRadius: '0px',
-              height: '100px',
-              '&:hover': {
-                bgcolor: selectedThreadId === thread.threadId ? '#F7F3FC' : theme.palette.action.hover
-              },
-              width: '100% !important',
-              // borderRadius: '8px',
-              transition: 'background-color 0.2s',
-              my: 0,
-              padding: 2,
-              position: 'relative',
-              minHeight: '90px'
-            }}
-          >
-            <Box width='100%'>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1, width: '100%' }}>
-                {/* <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
-                  {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), {
-                    addSuffix: true
-                  })}
-                </Typography> */}
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                  gap: '8px'
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'flex-start',
-                    gap: 10,
-                    flex: 1,
-                    minWidth: 0
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: '50%',
-                      backgroundColor: getClassificationColor(thread.classificationType),
-                      flexShrink: 0
-                    }}
-                  />
-                  <Avatar
-                    src={thread.photoURL}
-                    sx={{
-                      width: 56,
-                      height: 56,
-                      flexShrink: 0
-                    }}
-                  >
-                    {thread.firstName.charAt(0).toUpperCase()}
-                  </Avatar>
-                  <div
-                    style={{
-                      width: '40%',
-                      minWidth: 0
-                    }}
-                  >
-                    <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500} noWrap>
-                      {`${thread.firstName} ${thread.lastName}`}
-                    </Typography>
-                    <Typography
-                      variant='body2'
-                      color='primary.black'
-                      fontWeight={thread.isRead ? 'regular' : 'bold'}
-                      sx={{
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      <span style={{ fontWeight: 'regular !important' }}>Subject:</span> {thread.subject}
-                    </Typography>
-                  </div>
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-end',
-                    justifyContent: 'flex-end',
-                    gap: '8px'
-                  }}
-                >
-                  <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
-                    {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), {
-                      addSuffix: true
-                    })}
-                  </Typography>
-                  <Chip
-                    label={thread.isRead ? 'Read' : 'Unread'}
-                    size='small'
-                    sx={{
-                      bgcolor: thread.isRead ? 'primary.white' : 'primary.main',
-                      border: `1px solid ${theme.palette.divider}`,
-                      borderRadius: '4px',
-                      color: thread.isRead ? 'text.secondary' : 'white',
-                      height: '24px',
-                      fontSize: '0.75rem',
-                      flexShrink: 0
-                    }}
-                  />
-                </div>
-              </div>
-              <div style={{ width: '100%' }}></div>
-            </Box>
-            {/* <Box sx={{ ml: 3, display: 'flex', width: '100%', pr: 8 }}>
-              <ListItemAvatar>
-                <Avatar src={thread.photoURL} sx={{ width: 48, height: 48 }}>
-                  {thread.firstName.charAt(0).toUpperCase()}
-                </Avatar>
-              </ListItemAvatar>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Box
-                    sx={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: '50%',
-                      backgroundColor: getClassificationColor(thread.classificationType),
-                      display: 'inline-block',
-                      position: 'relative',
-                      left: '-80px',
-                      top: '20px'
-                    }}
-                  />
-                </Box>
-                <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500}>
-                  {`${thread.firstName} ${thread.lastName}`}
-                </Typography>
-
-                <Typography
-                  variant='body2'
-                  color='primary.black'
-                  fontWeight={500}
-                  sx={{
-                    // overflow: 'hidden',
-                    // textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    maxWidth: isMobile ? '100%' : '70%'
-                  }}
-                >
-                  Subject: {thread.subject}
-                </Typography>
-              </Box>
-            </Box> */}
-            {/* <Box
-              sx={{
-                position: 'absolute',
-                top: 12,
-                right: 12,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-end',
-                gap: 1
-              }}
-            >
-              <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
-                {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), {
-                  addSuffix: true
-                })}
-              </Typography>
-              <Chip
-                label={thread.isRead ? 'Read' : 'Unread'}
-                size='small'
-                sx={{
-                  bgcolor: thread.isRead ? 'primary.white' : 'primary.main',
-                  border: `1px solid ${theme.palette.divider}`,
-                  borderRadius: '4px',
-                  color: thread.isRead ? 'text.secondary' : 'white',
-                  height: '24px',
-                  fontSize: '0.75rem'
-                }}
-              />
-            </Box> */}
-          </ListItem>
+          {renderListItem(item)}
         </motion.div>
       ))}
     </List>

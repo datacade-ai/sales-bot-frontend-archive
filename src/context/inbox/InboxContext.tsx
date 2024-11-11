@@ -7,17 +7,20 @@ import {
   EmailMessage as ApiEmailMessage,
   ClassificationType
 } from 'src/services/inbox/inbox.service'
-import he from 'he'; // Add this import at the top of the file
+import he from 'he'; 
+import { getScheduledMessages, ScheduledMessage } from 'src/services/pending-approval/scheduled.service';
 
 interface InboxValuesType {
   loading: boolean
   emailThreads: InboxThreadType[]
   emailData: EmailMessage[]
   setLoading: (loading: boolean) => void
-  fetchEmailThreads: () => Promise<void>
+  fetchEmailThreads: (classificationTypes?: ClassificationType[]) => Promise<void>
   fetchEmailsForThread: (threadId: string) => Promise<void>
   sendEmail: (params: { message: string; threadId: string }) => Promise<void>
   markEmailAsRead: (threadId: string) => Promise<void>
+  scheduledMessages: ScheduledMessage[]
+  fetchScheduledMessages: () => Promise<void>
 }
 
 interface InboxThreadType {
@@ -43,7 +46,9 @@ const defaultProvider: InboxValuesType = {
   fetchEmailThreads: () => Promise.resolve(),
   fetchEmailsForThread: () => Promise.resolve(),
   sendEmail: () => Promise.resolve(),
-  markEmailAsRead: () => Promise.resolve()
+  markEmailAsRead: () => Promise.resolve(),
+  scheduledMessages: [],
+  fetchScheduledMessages: () => Promise.resolve()
 }
 
 const InboxContext = createContext<InboxValuesType>(defaultProvider)
@@ -56,41 +61,14 @@ const InboxProvider = ({ children }: Props) => {
   const [loading, setLoading] = useState<boolean>(defaultProvider.loading)
   const [emailThreads, setEmailThreads] = useState<InboxThreadType[]>(defaultProvider.emailThreads)
   const [emailData, setEmailData] = useState<EmailMessage[]>([])
+  const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessage[]>([])
 
   // Fetch all email threads for all mailboxes
-  const fetchEmailThreads = async () => {
+  const fetchEmailThreads = async (classificationTypes?: ClassificationType[]) => {
     setLoading(true)
     try {
-      const response = await getEmailThreadsApi()
-      if (Array.isArray(response)) {
-        const threads: InboxThreadType[] = response.map(thread => ({
-          createdAt: thread.createdAt || '',
-          threadId: thread.threadId || '',
-          subject: thread.generatedMessage?.subject || 'No Subject',
-          firstName: thread.generatedMessage?.lead?.firstName || '',
-          lastName: thread.generatedMessage?.lead?.lastName || '',
-          photoURL: thread.generatedMessage?.lead?.photoURL || '',
-          email: thread.generatedMessage?.lead?.email || '',
-          lastInteractedAt: thread.lastInteractedAt,
-          isRead: thread.isRead,
-          classificationType: thread.classificationType
-        }))
-
-        // Sort threads based on lastInteractedAt and createdAt
-        const sortedThreads = threads.sort((a, b) => {
-          if (a.lastInteractedAt && b.lastInteractedAt) {
-            return new Date(b.lastInteractedAt).getTime() - new Date(a.lastInteractedAt).getTime()
-          } else if (a.lastInteractedAt) {
-            return -1
-          } else if (b.lastInteractedAt) {
-            return 1
-          } else {
-            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          }
-        })
-
-        setEmailThreads(sortedThreads)
-      }
+      const threads = await getEmailThreadsApi(classificationTypes)
+      setEmailThreads(threads)
     } catch (error) {
       console.error('Error fetching email threads:', error)
     } finally {
@@ -167,6 +145,18 @@ const InboxProvider = ({ children }: Props) => {
     }
   }
 
+  const fetchScheduledMessages = async () => {
+    setLoading(true)
+    try {
+      const response = await getScheduledMessages()
+      setScheduledMessages(response)
+    } catch (error) {
+      console.error('Error fetching scheduled messages:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
     fetchEmailThreads()
   }, [])
@@ -179,7 +169,9 @@ const InboxProvider = ({ children }: Props) => {
     fetchEmailThreads,
     fetchEmailsForThread,
     sendEmail,
-    markEmailAsRead
+    markEmailAsRead,
+    scheduledMessages,
+    fetchScheduledMessages
   }
 
   return <InboxContext.Provider value={values}>{children}</InboxContext.Provider>

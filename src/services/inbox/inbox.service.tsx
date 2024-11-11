@@ -5,8 +5,13 @@ interface EmailThread {
   createdAt: string
   threadId: string
   lastInteractedAt: string | null
-  isRead: boolean // Added isRead property
+  isRead: boolean
   classificationType: ClassificationType
+  subject: string
+  firstName: string
+  lastName: string
+  photoURL: string
+  email: string
   generatedMessage: {
     subject: string
     lead: {
@@ -29,12 +34,28 @@ export enum ClassificationType {
 }
 
 // Updated function to fetch email threads
-export const getEmailThreadsApi = async (): Promise<EmailThread[]> => {
+export const getEmailThreadsApi = async (classificationTypes?: ClassificationType[]): Promise<EmailThread[]> => {
   try {
-    const route = '/mail/get-threads'
+    let route = '/mail/get-threads'
+    
+    if (classificationTypes && classificationTypes.length > 0) {
+      route += `?classificationType=${classificationTypes.join(',')}`
+    }
+    
     const response = await getRequest(route)
-    console.log('Email threads fetched successfully:', response)
-    return response
+    
+    // Transform the response to match InboxThreadType
+    const transformedThreads: EmailThread[] = response.map((thread: any) => ({
+      ...thread,
+      subject: thread.generatedMessage?.subject ?? '',
+      firstName: thread.generatedMessage?.lead?.firstName ?? '',
+      lastName: thread.generatedMessage?.lead?.lastName ?? '',
+      photoURL: thread.generatedMessage?.lead?.photoURL ?? '',
+      email: thread.generatedMessage?.lead?.email ?? ''
+    }))
+
+    console.log('Email threads fetched successfully:', transformedThreads)
+    return transformedThreads
   } catch (error) {
     console.error('Error in getEmailThreadsApi:', error)
     throw error
@@ -131,3 +152,20 @@ export const replyToEmailApi = async (payload: ReplyEmailPayload): Promise<void>
     throw error
   }
 }
+
+export interface FollowUpMessage {
+  body: string;
+  subject: string;
+  followupNumber: number;
+}
+
+export const getFollowUpMessagesApi = async (messageId: number): Promise<FollowUpMessage[]> => {
+  try {
+    const route = `/messages/followup?message_id=${messageId}`;
+    const response = await getRequest(route);
+    return response;
+  } catch (error) {
+    console.error('Error fetching follow-up messages:', error);
+    throw error;
+  }
+};

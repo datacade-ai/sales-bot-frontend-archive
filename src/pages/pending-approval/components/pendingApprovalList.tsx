@@ -47,6 +47,7 @@ import { useRouter } from 'next/router'
 import Link from 'next/link'
 
 import NavTabs from './navTabs'
+import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
 
 // Dynamically import html-to-draftjs to avoid SSR issues
 const htmlToDraft = typeof window === 'object' && require('html-to-draftjs').default
@@ -112,10 +113,13 @@ const PendingApprovalList: React.FC = () => {
   const [alertMessage, setAlertMessage] = useState('')
   const [alertSeverity, setAlertSeverity] = useState<'error' | 'success'>('error')
 
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [selectedLead, setSelectedLead] = useState<any>(null)
+
   useEffect(() => {
     // This will run only after the component has mounted on the client side
     setIsClient(true)
-  }, [])
+  }, [selectedLead])
 
   useEffect(() => {
     if (isClient) {
@@ -264,7 +268,6 @@ const PendingApprovalList: React.FC = () => {
             setAlertMessage('Email sent successfully')
             setAlertSeverity('success')
           } else {
-            debugger
             console.error(`Failed to send email with ID ${emailIdToSend}:`, result.error)
             let parsedError = result.error ? JSON.parse(result.error) : 'failed to send email'
             setAlertMessage(parsedError.message || 'Failed to send email')
@@ -363,6 +366,12 @@ const PendingApprovalList: React.FC = () => {
     setAlertOpen(false)
   }
 
+  const handleAvatarClick = (event: React.MouseEvent, lead: any) => {
+    event.stopPropagation()
+    setSelectedLead(lead)
+    setDrawerOpen(true)
+  }
+
   return (
     <Box
       style={{
@@ -403,69 +412,106 @@ const PendingApprovalList: React.FC = () => {
               // backgroundColor: 'transparent'
             }}
           >
-            <CardContent sx={{ border: '1px solid #e8deef' }}>
+            <CardContent sx={{ border: '1px solid #D0D5DD', borderRadius: '10px', padding: '0px' }}>
               <Grid container spacing={3}>
-                <Grid item xs={8}>
+                <Grid item xs={12}>
                   <Box display='flex' flexDirection='column'>
-                    <Box display='flex' justifyContent='space-between' alignItems='center'>
-                      <Typography variant='subtitle1' gutterBottom>
-                        To:
-                        <Chip
-                          avatar={
-                            <Avatar
-                              src={email.lead.photoURL || '/default-avatar.png'}
-                              alt={`${email.lead.firstName} ${email.lead.lastName}`}
-                            />
-                          }
-                          label={email.lead.email}
-                          style={{
-                            fontSize: '12px',
-                            backgroundColor: theme.palette.mode === 'dark' ? '#eae7ed' : theme.palette.primary.main,
-                            // backgroundColor: 'red',
-                            color:
-                              theme.palette.mode === 'dark'
-                                ? theme.palette.customColors.highlight
-                                : theme.palette.primary.white,
-                            marginLeft: '10px'
+                    <Box
+                      display='flex'
+                      alignItems='center'
+                      gap={2}
+                      pl={5}
+                      pt={3}
+                      pb={2}
+                      onClick={e => handleAvatarClick(e, email)}
+                      sx={{ cursor: 'pointer' }}
+                    >
+                      <Avatar
+                        sx={{
+                          width: 45,
+                          height: 45
+                        }}
+                        src={email.lead.photoURL || '/default-avatar.png'}
+                        alt={`${email.lead.firstName} ${email.lead.lastName}`}
+                      />
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                        <Typography variant='subtitle1' color='primary.black' fontWeight={600}>
+                          {email.lead.firstName} {email.lead.lastName}{' '}
+                        </Typography>
+                        <Typography variant='subtitle1'>{email.lead.email}</Typography>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            justifyContent: 'flex-end',
+                            px: 5,
+                            // backgroundColor: theme.palette.primary.main,
+                            // position: 'absolute',
+                            // top: '16px',
+                            // right: '16px',
+                            cursor: 'pointer',
+                            '& svg': {
+                              transition: 'transform 0.3s, color 0.3s',
+                              color: theme.palette.text.secondary
+                            },
+                            '&:hover svg': {
+                              transform: 'rotate(90deg)',
+                              color: theme.palette.error.main
+                            }
                           }}
-                        />
-                      </Typography>
+                          onClick={event => handleOpenDiscardDialog(event, email.leadId)}
+                        >
+                          <X size={22} />
+                        </Box>
+                      </div>
                     </Box>
-                    <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef' }} />
+                    {/* <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef', width: '100%' }} /> */}
                     {/* Use NavTabs component */}
+
                     <NavTabs
                       email={email}
                       emailData={emailData}
                       handleInputChange={handleInputChange}
                       handleEditorChange={handleEditorChange}
                     />
+
                     {/* Buttons */}
                     <Box
                       sx={{
-                        position: 'sticky',
-                        bottom: '16px',
+                        // position: 'sticky',
+                        // bottom: '16px',
                         display: 'flex',
                         justifyContent: 'flex-end',
-                        paddingTop: '16px',
-                        backgroundColor:
-                          // theme.palette.mode === 'dark'
-                          //   ? theme.palette.customColors.darkPaperBg
-                          //   : theme.palette.background.paper,
-                          theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
-                        zIndex: 1
+                        px: 5
+                        // paddingTop: '16px',
+                        // backgroundColor:
+                        //   // theme.palette.mode === 'dark'
+                        //   //   ? theme.palette.customColors.darkPaperBg
+                        //   //   : theme.palette.background.paper,
+                        //   theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
+                        // zIndex: 1
+                        // position: 'relative'
                       }}
                     >
-                      <ButtonGroup variant='contained' aria-label='email actions'>
+                      <ButtonGroup
+                        variant='contained'
+                        aria-label='email actions'
+                        // sx={{ position: 'absolute', bottom: 25, right: 25 }}
+                      >
                         <Button
                           onClick={() => handleSmartSchedule(email.id)}
                           startIcon={<CalendarClock size={20} />}
                           sx={{
-                            borderTopLeftRadius: '20px',
-                            borderBottomLeftRadius: '20px',
-                            borderColor: 'none',
                             background: 'none',
-                            bgcolor: theme.palette.primary.main,
-                            color: theme.palette.primary.white
+                            backgroundColor: theme.palette.primary.white,
+                            color: theme.palette.primary.black,
+                            borderRadius: '50px',
+                            border: '1px solid #D0D5DD !important',
+                            boxShadow: 'none',
+                            '&:hover': {
+                              color: theme.palette.primary.white
+                            }
                           }}
                         >
                           Smart Schedule
@@ -474,13 +520,15 @@ const PendingApprovalList: React.FC = () => {
                           onClick={() => handleOpenDialog(email.id)}
                           startIcon={<SendHorizonal size={20} />}
                           sx={{
-                            borderLeft: '1px solid #fff',
-                            borderTopRightRadius: '20px',
-                            borderBottomRightRadius: '20px',
-                            borderColor: 'none',
                             background: 'none',
-                            bgcolor: theme.palette.primary.main,
-                            color: theme.palette.primary.white
+                            backgroundColor: theme.palette.primary.white,
+                            color: theme.palette.primary.black,
+                            borderRadius: '50px',
+                            border: '1px solid #D0D5DD',
+                            boxShadow: 'none',
+                            '&:hover': {
+                              color: theme.palette.primary.white
+                            }
                             // borderLeftColor:
                             //   theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : '#fff'
                           }}
@@ -488,130 +536,6 @@ const PendingApprovalList: React.FC = () => {
                       </ButtonGroup>
                     </Box>
                   </Box>
-                </Grid>
-                <Grid item xs={4}>
-                  {/* Right-side panel code */}
-                  <Paper
-                    elevation={3}
-                    style={{
-                      padding: '16px',
-                      borderRadius: '8px',
-                      background:
-                        theme.palette.mode === 'dark'
-                          ? theme.palette.customColors.darkPaperBg
-                          : theme.palette.primary.bodyBg,
-                      // background: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'red',
-                      border: '1px solid #e8deef',
-                      marginTop: '35px',
-                      height: '550px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      position: 'relative'
-                    }}
-                  >
-                    <Box display='flex' alignItems='center' mb={2}>
-                      <Avatar
-                        alt={`${email.lead.firstName} ${email.lead.lastName}`}
-                        src={email.lead.photoURL || '/default-avatar.png'}
-                        style={{ marginRight: '16px', width: '60px', height: '60px' }}
-                      />
-                      <Box>
-                        <motion.div variants={nameVariants} initial='initial' whileHover='hover'>
-                          <Typography
-                            variant='subtitle1'
-                            onClick={() => handleLeadClick(email.leadId)}
-                            style={{ cursor: 'pointer', display: 'inline-block' }}
-                          >
-                            {`${email.lead.firstName} ${email.lead.lastName}`}
-                          </Typography>
-                        </motion.div>
-                        <Typography variant='body2' gutterBottom>
-                          {email.lead.title}
-                        </Typography>
-                      </Box>
-                    </Box>
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        top: '16px',
-                        right: '16px',
-                        cursor: 'pointer',
-                        '& svg': {
-                          transition: 'transform 0.3s, color 0.3s',
-                          color: theme.palette.text.secondary
-                        },
-                        '&:hover svg': {
-                          transform: 'rotate(90deg)',
-                          color: theme.palette.error.main
-                        }
-                      }}
-                      onClick={event => handleOpenDiscardDialog(event, email.leadId)}
-                    >
-                      <X size={18} />
-                    </Box>
-                    <Divider style={{ margin: '16px 0', backgroundColor: '#e8deef' }} />
-                    <Box
-                      sx={{
-                        overflowY: 'auto',
-                        flexGrow: 1,
-                        paddingRight: '12px',
-                        marginRight: '-12px',
-                        '&::-webkit-scrollbar': {
-                          width: '6px',
-                          backgroundColor: 'transparent'
-                        },
-                        '&::-webkit-scrollbar-track': {
-                          backgroundColor:
-                            theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                          borderRadius: '3px',
-                          margin: '4px 0'
-                        },
-                        '&::-webkit-scrollbar-thumb': {
-                          backgroundColor: theme.palette.primary.main,
-                          borderRadius: '3px',
-                          '&:hover': {
-                            backgroundColor: theme.palette.primary.dark
-                          }
-                        }
-                      }}
-                    >
-                      <Box sx={{ paddingRight: '8px' }}>
-                        <Chip
-                          icon={<Building2 size={16} />}
-                          label={` ${email.recipientCompany.name}`}
-                          variant='outlined'
-                          color='primary'
-                          sx={{ marginBottom: '8px', maxWidth: '100%' }}
-                        />
-                        <Chip
-                          icon={<MapPin size={16} />}
-                          label={` ${email.lead.city}, ${email.lead.state}, ${email.lead.country}`}
-                          variant='outlined'
-                          color='primary'
-                          sx={{ marginBottom: '8px', maxWidth: '100%' }}
-                        />
-                        {email.talkingPoints && email.talkingPoints.length > 0 && (
-                          <>
-                            <Typography variant='h6' gutterBottom>
-                              Talking Points
-                            </Typography>
-                            <List>
-                              {email.talkingPoints.map((point, index) => (
-                                <ListItem key={index} disablePadding>
-                                  <ListItemText
-                                    primary={point.heading}
-                                    secondary={point.body}
-                                    primaryTypographyProps={{ variant: 'subtitle2', color: 'primary' }}
-                                    secondaryTypographyProps={{ variant: 'body2' }}
-                                  />
-                                </ListItem>
-                              ))}
-                            </List>
-                          </>
-                        )}
-                      </Box>
-                    </Box>
-                  </Paper>
                 </Grid>
               </Grid>
             </CardContent>
@@ -763,11 +687,18 @@ const PendingApprovalList: React.FC = () => {
         </DialogActions>
       </Dialog>
 
-      <Snackbar open={alertOpen} autoHideDuration={6000} onClose={handleCloseAlert}>
+      <Snackbar
+        open={alertOpen}
+        autoHideDuration={6000}
+        onClose={handleCloseAlert}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
         <Alert onClose={handleCloseAlert} severity={alertSeverity} sx={{ width: '100%' }}>
           {alertMessage}
         </Alert>
       </Snackbar>
+
+      <LeadInfoDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} leadId={selectedLead?.leadId} />
     </Box>
   )
 }

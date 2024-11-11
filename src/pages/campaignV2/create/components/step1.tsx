@@ -194,7 +194,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
     const validationErrors = validateStep1(validationData)
     setErrors(validationErrors)
     setShowErrors(true)
-    
+
     return validationErrors.length === 0
   }
 
@@ -206,7 +206,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
     if (showErrors) {
       validateForm()
     }
-    
+
     onUpdate({
       campaign: {
         name: campaignName
@@ -249,18 +249,18 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
   }
 
   const handlePersonaChange = (index: number, field: string, value: any) => {
-    const updatedPersonas = [...personas];
+    const updatedPersonas = [...personas]
     updatedPersonas[index] = {
       ...updatedPersonas[index],
       [field]: value
-    };
-    setPersonas(updatedPersonas);
-    
+    }
+    setPersonas(updatedPersonas)
+
     // Trigger validation if showErrors is true
     if (showErrors) {
-      validateForm();
+      validateForm()
     }
-  };
+  }
 
   const toggleAdvancedSection = () => {
     setShowAdvanced(!showAdvanced)
@@ -303,9 +303,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                 onMouseDown={event => {
                   event.stopPropagation()
                 }}
-
                 sx={{
-                               
                   border: `1px solid ${theme.palette.primary.main} !important`,
                   color: theme.palette.primary.main,
                   '& .MuiChip-deleteIcon': {
@@ -358,15 +356,15 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
   const getErrorMessage = (fieldName: string): string | undefined => {
     // Handle nested field names (for personas)
     if (fieldName.includes('.')) {
-      const [parent, index, child] = fieldName.split('.');
-      return errors.find(error => error.field === `${parent}[${index}].${child}`)?.message;
+      const [parent, index, child] = fieldName.split('.')
+      return errors.find(error => error.field === `${parent}[${index}].${child}`)?.message
     }
-    return errors.find(error => error.field === fieldName)?.message;
-  };
+    return errors.find(error => error.field === fieldName)?.message
+  }
 
   const getErrorStyling = (fieldName: string) => ({
     '& .MuiOutlinedInput-root': {
-      borderColor: getErrorMessage(fieldName) ? theme.palette.error.main : undefined,
+      borderColor: getErrorMessage(fieldName) ? theme.palette.error.main : undefined
     },
     '& .MuiFormHelperText-root': {
       color: theme.palette.error.main
@@ -376,16 +374,16 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
       {showErrors && errors.length > 0 && (
-        <Alert severity="error" sx={{ mb: 2 }}>
+        <Alert severity='error' sx={{ mb: 2 }}>
           Please fix the following errors before proceeding
-          <Box component="ul" sx={{ m: 0, pl: 2 }}>
-              {errors.map((error, index) => (
-                <li key={index}>{error.message}</li>
-              ))}
-            </Box>
+          <Box component='ul' sx={{ m: 0, pl: 2 }}>
+            {errors.map((error, index) => (
+              <li key={index}>{error.message}</li>
+            ))}
+          </Box>
         </Alert>
       )}
-      
+
       <Box ref={targetCompaniesRef} sx={{ mb: 5, textAlign: 'center' }}>
         <div
           style={{
@@ -579,15 +577,17 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     height: '56px',
-                    borderColor: showErrors && getErrorMessage('targetCountries') 
-                      ? theme.palette.error.main 
-                      : theme.palette.primary.main,
+                    borderColor:
+                      showErrors && getErrorMessage('targetCountries')
+                        ? theme.palette.error.main
+                        : theme.palette.primary.main,
                     borderWidth: '1px',
-                    ...(showErrors && !!getErrorMessage('targetCountries') && {
-                      '& fieldset': {
-                        borderColor: `${theme.palette.error.main} !important`
-                      }
-                    })
+                    ...(showErrors &&
+                      !!getErrorMessage('targetCountries') && {
+                        '& fieldset': {
+                          borderColor: `${theme.palette.error.main} !important`
+                        }
+                      })
                   }
                 }}
                 componentsProps={{
@@ -641,12 +641,12 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                     )
                   })
                 }
-                renderInput={(params) => (
+                renderInput={params => (
                   <TextField
                     {...params}
                     error={showErrors && !!getErrorMessage('targetCountries')}
                     helperText={showErrors && getErrorMessage('targetCountries')}
-                    placeholder="Select target countries"
+                    placeholder='Select target countries'
                   />
                 )}
               />
@@ -678,15 +678,17 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     height: '56px',
-                    borderColor: showErrors && getErrorMessage('industries') 
-                      ? theme.palette.error.main
-                      : theme.palette.primary.main,
+                    borderColor:
+                      showErrors && getErrorMessage('industries')
+                        ? theme.palette.error.main
+                        : theme.palette.primary.main,
                     borderWidth: '1px',
-                    ...(showErrors && !!getErrorMessage('industries') && {
-                      '& fieldset': {
-                        borderColor: `${theme.palette.error.main} !important`
-                      }
-                    })
+                    ...(showErrors &&
+                      !!getErrorMessage('industries') && {
+                        '& fieldset': {
+                          borderColor: `${theme.palette.error.main} !important`
+                        }
+                      })
                   }
                 }}
                 renderTags={(value: string[], getTagProps) =>
@@ -710,12 +712,12 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                     )
                   })
                 }
-                renderInput={(params) => (
+                renderInput={params => (
                   <TextField
                     {...params}
                     error={showErrors && !!getErrorMessage('industries')}
                     helperText={showErrors && getErrorMessage('industries')}
-                    placeholder="Type and press enter to add industries"
+                    placeholder='Type and press enter to add industries'
                   />
                 )}
               />
@@ -735,15 +737,15 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                   '& .MuiOutlinedInput-root': {
                     minHeight: '56px',
                     height: 'auto',
-                    borderColor: showErrors && getErrorMessage('keywords') 
-                      ? theme.palette.error.main 
-                      : theme.palette.primary.main,
+                    borderColor:
+                      showErrors && getErrorMessage('keywords') ? theme.palette.error.main : theme.palette.primary.main,
                     borderWidth: '1px',
-                    ...(showErrors && !!getErrorMessage('keywords') && {
-                      '& fieldset': {
-                        borderColor: `${theme.palette.error.main} !important`
-                      }
-                    })
+                    ...(showErrors &&
+                      !!getErrorMessage('keywords') && {
+                        '& fieldset': {
+                          borderColor: `${theme.palette.error.main} !important`
+                        }
+                      })
                   }
                 }}
                 renderTags={(value: string[], getTagProps) =>
@@ -767,12 +769,12 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                     )
                   })
                 }
-                renderInput={(params) => (
+                renderInput={params => (
                   <TextField
                     {...params}
                     error={showErrors && !!getErrorMessage('keywords')}
                     helperText={showErrors && getErrorMessage('keywords')}
-                    placeholder="Type and press enter to add keywords"
+                    placeholder='Type and press enter to add keywords'
                   />
                 )}
               />
@@ -782,7 +784,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
 
         <div style={{ borderBottom: '1px solid #EEEEEE', padding: '15px 0', textAlign: 'left' }}>
           <Grid container spacing={3}>
-            <Grid item xs={6}>
+            {/* <Grid item xs={6}>
               <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                 Estimated Revenue of the Company? (USD)
               </Typography>
@@ -844,7 +846,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                   {revenueRange[1]}M
                 </Box>
               </Box>
-            </Grid>
+            </Grid> */}
             <Grid item xs={6}>
               <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                 Funding Stage of the company?
@@ -857,15 +859,17 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     height: '56px',
-                    borderColor: showErrors && getErrorMessage('fundingStages') 
-                      ? theme.palette.error.main 
-                      : theme.palette.primary.main,
+                    borderColor:
+                      showErrors && getErrorMessage('fundingStages')
+                        ? theme.palette.error.main
+                        : theme.palette.primary.main,
                     borderWidth: '1px',
-                    ...(showErrors && !!getErrorMessage('fundingStages') && {
-                      '& fieldset': {
-                        borderColor: `${theme.palette.error.main} !important`
-                      }
-                    })
+                    ...(showErrors &&
+                      !!getErrorMessage('fundingStages') && {
+                        '& fieldset': {
+                          borderColor: `${theme.palette.error.main} !important`
+                        }
+                      })
                   }
                 }}
                 componentsProps={{
@@ -919,12 +923,12 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                     )
                   })
                 }
-                renderInput={(params) => (
+                renderInput={params => (
                   <TextField
                     {...params}
                     error={showErrors && !!getErrorMessage('fundingStages')}
                     helperText={showErrors && getErrorMessage('fundingStages')}
-                    placeholder="Select funding stages"
+                    placeholder='Select funding stages'
                   />
                 )}
               />
@@ -993,7 +997,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                     Persona {personaIndex + 1}
                     </Typography> */}
 
-                    {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
+                      {/* <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
                         Name the Persona
                       </Typography> */}
                       {personaIndex > 0 && (
@@ -1044,11 +1048,12 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                               borderRadius: 1,
                               padding: '8.5px 14px',
                               textAlign: 'center',
-                              ...(showErrors && !!getErrorMessage(`personas.${personaIndex}.title`) && {
-                                '& fieldset': {
-                                  borderColor: `${theme.palette.error.main} !important`
-                                }
-                              })
+                              ...(showErrors &&
+                                !!getErrorMessage(`personas.${personaIndex}.title`) && {
+                                  '& fieldset': {
+                                    borderColor: `${theme.palette.error.main} !important`
+                                  }
+                                })
                             },
                             '& .MuiOutlinedInput-input': {
                               border: 'none',
@@ -1109,15 +1114,17 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                       sx={{
                         mb: 2,
                         '& .MuiOutlinedInput-root': {
-                          borderColor: showErrors && getErrorMessage(`personas.${personaIndex}.jobFunction`) 
-                            ? theme.palette.error.main 
-                            : theme.palette.primary.main,
+                          borderColor:
+                            showErrors && getErrorMessage(`personas.${personaIndex}.jobFunction`)
+                              ? theme.palette.error.main
+                              : theme.palette.primary.main,
                           borderWidth: '1px',
-                          ...(showErrors && !!getErrorMessage(`personas.${personaIndex}.jobFunction`) && {
-                            '& fieldset': {
-                              borderColor: `${theme.palette.error.main} !important`
-                            }
-                          })
+                          ...(showErrors &&
+                            !!getErrorMessage(`personas.${personaIndex}.jobFunction`) && {
+                              '& fieldset': {
+                                borderColor: `${theme.palette.error.main} !important`
+                              }
+                            })
                         }
                       }}
                       renderTags={(value: string[], getTagProps) =>
@@ -1130,7 +1137,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                               variant='outlined'
                               label={option}
                               sx={{
-                               
                                 border: `1px solid ${theme.palette.primary.main}`,
                                 color: theme.palette.primary.main,
                                 '& .MuiChip-deleteIcon': {
@@ -1163,15 +1169,17 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                       onChange={(_, newValue) => handlePersonaChange(personaIndex, 'seniority', newValue as string[])}
                       sx={{
                         '& .MuiOutlinedInput-root': {
-                          borderColor: showErrors && getErrorMessage(`personas.${personaIndex}.seniority`) 
-                            ? theme.palette.error.main 
-                            : theme.palette.primary.main,
+                          borderColor:
+                            showErrors && getErrorMessage(`personas.${personaIndex}.seniority`)
+                              ? theme.palette.error.main
+                              : theme.palette.primary.main,
                           borderWidth: '1px',
-                          ...(showErrors && !!getErrorMessage(`personas.${personaIndex}.seniority`) && {
-                            '& fieldset': {
-                              borderColor: `${theme.palette.error.main} !important`
-                            }
-                          })
+                          ...(showErrors &&
+                            !!getErrorMessage(`personas.${personaIndex}.seniority`) && {
+                              '& fieldset': {
+                                borderColor: `${theme.palette.error.main} !important`
+                              }
+                            })
                         }
                       }}
                       componentsProps={{

@@ -3,6 +3,7 @@ import { Tabs, Tab, Box } from '@mui/material'
 import SingleTab from './singleTab'
 import { EditorState } from 'draft-js'
 import { PendingEmail } from 'src/services/pending-approval/pendingApproval.service'
+import { useTheme } from '@mui/material/styles'
 
 interface NavTabsProps {
   email: PendingEmail
@@ -31,6 +32,7 @@ interface NavTabsProps {
 }
 
 const NavTabs: React.FC<NavTabsProps> = ({ email, emailData, handleInputChange, handleEditorChange }) => {
+  const theme = useTheme()
   const [activeTab, setActiveTab] = useState<number>(0)
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -66,11 +68,38 @@ const NavTabs: React.FC<NavTabsProps> = ({ email, emailData, handleInputChange, 
   }
 
   return (
-    <Box>
-      <Tabs value={activeTab} onChange={handleTabChange} aria-label='email tabs'>
-        <Tab label='Initial Message' />
+    <Box px={0}>
+      <Tabs
+        value={activeTab}
+        TabIndicatorProps={{ sx: { display: 'none' } }}
+        onChange={handleTabChange}
+        aria-label='email tabs'
+        sx={{ ml: 4 }}
+      >
+        <Tab
+          sx={{
+            '&.Mui-selected': {
+              color: theme.palette.primary.textPurple,
+              backgroundColor: theme.palette.primary.lightPink,
+              borderRadius: '6px',
+              my: 3
+            }
+          }}
+          label='Initial Message'
+        />
         {email.followups.map((_, index) => (
-          <Tab key={index} label={`Follow-up ${index + 1}`} />
+          <Tab
+            key={index}
+            label={`Follow-up ${index + 1}`}
+            sx={{
+              '&.Mui-selected': {
+                color: theme.palette.primary.textPurple,
+                backgroundColor: theme.palette.primary.lightPink,
+                borderRadius: '6px',
+                my: 3
+              }
+            }}
+          />
         ))}
       </Tabs>
       <SingleTab

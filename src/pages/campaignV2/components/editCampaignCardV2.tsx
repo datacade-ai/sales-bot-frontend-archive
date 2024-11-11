@@ -260,7 +260,19 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
     const countries = campaign.locations || []
     return (
       <Box display='flex' alignItems='center' flexWrap='wrap' gap={0.5}>
-        <AvatarGroup max={4}>
+        <AvatarGroup
+          max={4}
+          spacing='small'
+          sx={{
+            '& .MuiAvatar-root': {
+              borderColor: 'white',
+              marginLeft: '-8px',
+              '&:first-of-type': {
+                marginLeft: 0
+              }
+            }
+          }}
+        >
           {countries.map((country, index) => {
             const countryCode = getCountryCode(country)
             const formattedCountry = country.trim().toLowerCase().replace(/\s+/g, '')

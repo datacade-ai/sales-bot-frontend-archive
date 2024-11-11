@@ -1,11 +1,10 @@
-import React, { useEffect, useState, useMemo } from 'react'
 import parse, { HTMLReactParserOptions, Element } from 'html-react-parser'
 import DOMPurify from 'dompurify'
-import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider, Button } from '@mui/material'
+import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider, Button, CircularProgress } from '@mui/material'
 import { formatDistanceToNow } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
-import { EmailMessage } from 'src/services/inbox/inbox.service'
+import { EmailMessage, getFollowUpMessagesApi, FollowUpMessage } from 'src/services/inbox/inbox.service'
 import { EditorState, convertToRaw, ContentState } from 'draft-js'
 import dynamic from 'next/dynamic'
 import draftToHtml from 'draftjs-to-html'
@@ -14,6 +13,10 @@ import { replyToEmailApi } from 'src/services/inbox/inbox.service'
 import { domToReact } from 'html-react-parser'
 import { decodeEmailBody } from 'src/context/inbox/InboxContext'
 import { SendHorizonal } from 'lucide-react'
+import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
+import { useEffect, useMemo } from 'react'
+import { useRef } from 'react'
+import { useState } from 'react'
 
 // Dynamically import the Editor component
 const Editor = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), { ssr: false })
@@ -27,7 +30,18 @@ interface InboxThreadType {
   photoURL: string
   email: string
   lastInteractedAt: string | null
-  isRead: boolean // Added isRead property
+  isRead: boolean
+  generatedMessage?: {
+    id: number
+    subject: string
+    lead?: {
+      id: number
+      firstName: string
+      lastName: string
+      photoURL: string
+      email: string
+    }
+  }
 }
 
 // Define the EmailDetailsProps interface
@@ -36,205 +50,80 @@ interface EmailDetailsProps {
   threadId: string
   subject: string
   onClose: () => void
+  viewType: 'conversations' | 'scheduled'
 }
 
 interface EmailGroup {
-  type: 'single' | 'group' | 'collapsed'
+  type: 'group' | 'single' | 'collapsed'
   messages: EmailMessage[]
   count?: number
+  date?: string
 }
 
-const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, onClose }) => {
-  const { emailData, emailThreads, markEmailAsRead } = useInbox()
+const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, onClose, viewType }) => {
+  console.log('thread lead id:', thread?.generatedMessage?.lead?.id)
   const theme = useTheme()
-  const [editorState, setEditorState] = useState(EditorState.createEmpty())
   const [isCollapsed, setIsCollapsed] = useState(true)
-  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 0)
+  const [editorState, setEditorState] = useState(EditorState.createEmpty())
+  const { emailData, scheduledMessages, fetchEmailsForThread } = useInbox()
+  const [lastVisibleEmailId, setLastVisibleEmailId] = useState<string | null>(null)
+  const [visibleEmailId, setVisibleEmailId] = useState<string | null>(null)
+  const observerRef = useRef<IntersectionObserver | null>(null)
+  const emailRefs = useRef<Map<string, HTMLDivElement>>(new Map())
+  const [isSending, setIsSending] = useState(false)
+  const [isTransitioning, setIsTransitioning] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isLoadingThread, setIsLoadingThread] = useState(false)
+  const [currentThreadId, setCurrentThreadId] = useState(threadId)
+  const [currentEmailData, setCurrentEmailData] = useState<EmailMessage[]>([])
+  const [isAnimating, setIsAnimating] = useState(false)
+  const [followUpMessages, setFollowUpMessages] = useState<FollowUpMessage[]>([])
+  const [showCollapseButton, setShowCollapseButton] = useState(false)
+  const [lastScrollTop, setLastScrollTop] = useState(0)
+  const [isLeadDrawerOpen, setIsLeadDrawerOpen] = useState(false)
 
-  // Define threadSender and threadReceiver here
-  const firstEmail = emailData[0]
-  const threadSender = firstEmail ? firstEmail.sendFrom : ''
-  const threadReceiver = firstEmail ? firstEmail.sentTo : ''
-
-  useEffect(() => {
-    const markAsRead = async () => {
-      try {
-        await markEmailAsRead(threadId)
-      } catch (error) {
-        console.error('Error marking email as read:', error)
-      }
-    }
-
-    markAsRead()
-  }, [threadId])
-
-  useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth)
-    }
-
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
-  useEffect(() => {
-    if (thread?.firstName) {
-      const initialContent = EditorState.createWithContent(ContentState.createFromText(`Dear ${thread.firstName},\n\n`))
-      setEditorState(initialContent)
-    }
-  }, [thread?.firstName])
-
-  const getSenderDisplay = (email: EmailMessage): string => {
-    console.log('email', email)
-    console.log('threadReceiver', threadReceiver)
-    return email.isIncoming ? threadReceiver : 'You'
+  // Add these helper functions
+  const getSenderDisplay = (email: EmailMessage) => {
+    if (!email.sendFrom) return 'You' // Default to 'You' if sendFrom is undefined
+    return email.isIncoming ? email.sendFrom.split('@')[0] : 'You'
   }
 
-  const getEmailSubtext = (email: EmailMessage): string => {
-    return email.isIncoming ? 'Go ahead, share what you have in mind with me.' : email.sendFrom
-  }
-
-  const getReceiverDisplay = (email: EmailMessage): string => {
-    return email.isIncoming ? threadSender : threadReceiver
-  }
-
-  const getAvatarLetter = (email: EmailMessage): string => {
-    const senderDisplay = getSenderDisplay(email)
-    return senderDisplay ? senderDisplay.charAt(0).toUpperCase() : '?'
-  }
-
-  const sanitizeHtml = (html: string): string => {
-    return DOMPurify.sanitize(html, {
-      ALLOWED_TAGS: [
-        'div',
-        'p',
-        'br',
-        'strong',
-        'em',
-        'i',
-        'b',
-        'u',
-        'a',
-        'ul',
-        'ol',
-        'li',
-        'img',
-        'span',
-        'blockquote'
-      ],
-      ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
-    })
-  }
-
-  const parseEmailBody = (body: string, isFirstEmail: boolean): React.ReactNode => {
-    if (typeof body !== 'string') {
-      console.error('Email body is not a string:', body)
-      return ''
+  const parseEmailBody = (body: string, isScheduled: boolean = false) => {
+    if (isScheduled) {
+      const sanitizedHtml = DOMPurify.sanitize(body, {
+        ALLOWED_TAGS: [
+          'div',
+          'p',
+          'br',
+          'strong',
+          'em',
+          'i',
+          'b',
+          'u',
+          'a',
+          'ul',
+          'ol',
+          'li',
+          'img',
+          'span',
+          'blockquote'
+        ],
+        ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
+      })
+      return <div dangerouslySetInnerHTML={{ __html: sanitizedHtml }} />
     }
 
-    // Sanitize the HTML content
-    const sanitizedHtml = DOMPurify.sanitize(body, {
-      ALLOWED_TAGS: [
-        'div',
-        'p',
-        'br',
-        'strong',
-        'em',
-        'i',
-        'b',
-        'u',
-        'a',
-        'ul',
-        'ol',
-        'li',
-        'img',
-        'span',
-        'blockquote'
-      ],
-      ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
-    })
+    const decodedHtml = decodeEmailBody(body)
 
-    // Create a temporary DOM element to parse the HTML
-    const parser = new DOMParser()
-    const doc = parser.parseFromString(sanitizedHtml, 'text/html')
+    // Extract only the current message content by:
+    // 1. Looking for gmail_quote div which contains quoted text
+    // 2. Taking only the content before that div
+    const currentMessageHtml = decodedHtml.split('<div class="gmail_quote"')[0]
 
-    // Remove quoted content (gmail_quote class)
-    const quotedContent = doc.querySelectorAll('.gmail_quote')
-    quotedContent.forEach(element => element.remove())
+    // If there was no quoted content, use the entire message
+    const finalHtml = currentMessageHtml || decodedHtml
 
-    // Get the first meaningful content
-    let contentToRender = ''
-    const firstDiv = doc.querySelector('div')
-    if (firstDiv) {
-      // Remove signature if present
-      const signature = firstDiv.querySelector('[data-smartmail="gmail_signature"]')
-      if (signature) {
-        signature.remove()
-      }
-      contentToRender = firstDiv.innerHTML
-    }
-
-    // Parse options
-    const options: HTMLReactParserOptions = {
-      replace: domNode => {
-        if (domNode instanceof Element) {
-          // Handle text formatting
-          if (['b', 'strong'].includes(domNode.name)) {
-            return <strong>{domToReact(domNode.children as any, options)}</strong>
-          }
-          if (['i', 'em'].includes(domNode.name)) {
-            return <em>{domToReact(domNode.children as any, options)}</em>
-          }
-          if (domNode.name === 'u') {
-            return <u>{domToReact(domNode.children as any, options)}</u>
-          }
-
-          // Handle links
-          if (domNode.name === 'a' && domNode.attribs && domNode.attribs.href) {
-            return (
-              <a
-                href={domNode.attribs.href}
-                target='_blank'
-                rel='noopener noreferrer'
-                style={{ color: theme.palette.primary.main, textDecoration: 'none' }}
-              >
-                {domToReact(domNode.children as any, options)}
-              </a>
-            )
-          }
-          // Handle images
-          if (domNode.name === 'img') {
-            return (
-              <img
-                src={domNode.attribs.src}
-                alt={domNode.attribs.alt || ''}
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-            )
-          }
-        }
-      }
-    }
-
-    // Parse the cleaned HTML
-    return parse(contentToRender || sanitizedHtml, options)
-  }
-
-  const renderEmailBody = (email: any) => {
-    const bodyText = email.bodyText
-
-    if (!bodyText) {
-      return (
-        <Typography paragraph color='textSecondary'>
-          No content available.
-        </Typography>
-      )
-    }
-
-    // Sanitize and render HTML content
-    const sanitizedBodyText = DOMPurify.sanitize(bodyText)
-
-    return <Box dangerouslySetInnerHTML={{ __html: sanitizedBodyText }} />
+    return <div dangerouslySetInnerHTML={{ __html: finalHtml }} />
   }
 
   const handleEditorChange = (state: EditorState) => {
@@ -242,20 +131,46 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   }
 
   const handleSendReply = async () => {
-    const htmlContent = draftToHtml(convertToRaw(editorState.getCurrentContent()))
+    const content = draftToHtml(convertToRaw(editorState.getCurrentContent()))
+    if (!content.trim()) return
+
+    setIsSending(true) // Disable button while sending
+
     try {
       await replyToEmailApi({
-        threadId,
-        reply: htmlContent
+        threadId: threadId,
+        reply: content
       })
-      console.log('Reply sent successfully')
-      // You might want to update the UI here, e.g., clear the editor, refresh the thread, etc.
+
+      // Reset editor state after successful send
       setEditorState(EditorState.createEmpty())
+
+      // Refresh the thread to show new message
+      if (thread?.threadId) {
+        await fetchEmailsForThread(thread.threadId)
+
+        // Scroll to the latest message after a brief delay
+        setTimeout(() => {
+          const container = document.querySelector('.email-details-container')
+          if (container) {
+            container.scrollTo({
+              top: container.scrollHeight,
+              behavior: 'smooth'
+            })
+          }
+        }, 100)
+      }
     } catch (error) {
       console.error('Error sending reply:', error)
-      // Handle the error, e.g., show an error message to the user
+      // You might want to show an error message to the user here
+    } finally {
+      setIsSending(false) // Re-enable button after send attempt
     }
   }
+
+  // Find the scheduled message if in scheduled view
+  const scheduledMessage =
+    viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED() === threadId) : undefined
 
   const groupEmails = (emails: EmailMessage[]): EmailGroup[] => {
     if (emails.length <= 1) {
@@ -338,177 +253,167 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
     }
   }
 
-  // Update groupedEmails when window size changes
-  const groupedEmails = useMemo(() => groupEmails(emailData), [emailData, windowWidth])
+  // Add this effect to handle thread changes
+  useEffect(() => {
+    const loadThreadData = async () => {
+      if (threadId !== currentThreadId) {
+        setIsLoadingThread(true)
+        try {
+          await fetchEmailsForThread(threadId)
+          setCurrentThreadId(threadId)
+        } finally {
+          setIsLoadingThread(false)
+        }
+      }
+    }
+
+    loadThreadData()
+  }, [threadId])
+
+  // Update email data only after loading is complete
+  useEffect(() => {
+    if (!isLoadingThread) {
+      setCurrentEmailData(emailData)
+    }
+  }, [emailData, isLoadingThread])
+
+  // Update the groupedEmails memo to use currentEmailData
+  const groupedEmails = useMemo(() => {
+    if (isLoadingThread) return []
+
+    if (viewType === 'scheduled' && scheduledMessage) {
+      return [
+        {
+          type: 'group' as const,
+          messages: [
+            {
+              messageId: scheduledMessage.messageId.toString(),
+              createdAt: scheduledMessage.sendingFrom,
+              body: scheduledMessage.body,
+              isIncoming: false,
+              sendFrom: 'You',
+              sentTo: scheduledMessage.sendingTo
+            }
+          ] as EmailMessage[]
+        }
+      ] as EmailGroup[]
+    }
+    return groupEmails(currentEmailData)
+  }, [currentEmailData, scheduledMessage, viewType, isLoadingThread])
 
   const renderEmailMessage = (email: EmailMessage, isLastMessage: boolean, hasCollapsedNext: boolean) => (
     <Box
+      key={email.messageId}
+      ref={(element: HTMLDivElement | null) => {
+        if (element) {
+          emailRefs.current.set(email.messageId.toString(), element)
+          observerRef.current?.observe(element)
+        }
+      }}
+      data-email-id={email.messageId}
       sx={{
         mb: 3,
         bgcolor: 'white',
-        borderRadius: 1
+        borderRadius: 1,
+        position: 'relative',
+        scrollMarginTop: '100px'
       }}
     >
-      {/* Message header */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: 1.5,
-          mb: 2
-        }}
-      >
-        {email.isIncoming ? (
+      <Box sx={{ p: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
           <Avatar
-            src={thread?.photoURL}
+            src={email.isIncoming ? thread?.photoURL : '/path/to/your/avatar.png'}
+            alt={getSenderDisplay(email)}
             sx={{
-              width: 30,
-              height: 30,
-              fontSize: '14px'
+              width: 56,
+              height: 56,
+              mr: 2,
+              cursor: email.isIncoming ? 'pointer' : 'default',
+              '&:hover': {
+                opacity: email.isIncoming ? 0.8 : 1
+              }
             }}
-          >
-            {getAvatarLetter(email)}
-          </Avatar>
-        ) : (
-          <Avatar
-            sx={{
-              width: 30,
-              height: 30,
-              fontSize: '14px',
-              bgcolor: theme.palette.grey[200],
-              color: theme.palette.grey[700]
+            onClick={() => {
+              if (email.isIncoming && thread?.generatedMessage?.lead?.id) {
+                setIsLeadDrawerOpen(true)
+              }
             }}
-          >
-            Y
-          </Avatar>
-        )}
-        <Box sx={{ flex: 1 }}>
-          {/* <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}> */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <Typography variant='body2' color='primary.black' sx={{ fontWeight: 500 }}>
-              {getSenderDisplay(email)}
+          />
+          <Box sx={{ flex: 1 }}>
+            <Typography variant='subtitle2' color={email.isIncoming ? 'text.primary' : 'primary.main'}>
+              {email.isIncoming ? thread?.firstName || 'Lead' : 'You'}
             </Typography>
-            <Typography variant='caption' color='primary.black'>
-              {formatDistanceToNow(new Date(email.createdAt), { addSuffix: true })}
+            <Typography variant='caption' color='text.secondary'>
+              {new Date(email.createdAt).toLocaleString()}
             </Typography>
           </Box>
-          {/* <Typography variant='caption' color='primary.black'>
-            {getEmailSubtext(email)}
-          </Typography> */}
-          <Typography variant='caption' color='primary.black'>
-            {email.sendFrom}
-          </Typography>
         </Box>
-      </Box>
-
-      {/* Message content with vertical line */}
-      <Box sx={{ display: 'flex' }}>
-        <Box
-          sx={{
-            width: '2px',
-            bgcolor: theme.palette.divider,
-            ml: '16px',
-            mr: '24px'
-          }}
-        />
         <Box
           sx={{
             flex: 1,
             pb: 3,
-            borderBottom: hasCollapsedNext ? 'none' : isLastMessage ? 'none' : '1px solid',
+            borderBottom: !isCollapsed || !isLastMessage ? '1px solid' : 'none',
             borderColor: 'divider'
           }}
         >
-          {parseEmailBody(email.body, false)}
+          {viewType === 'scheduled' ? parseEmailBody(email.body, true) : parseEmailBody(email.body)}
         </Box>
       </Box>
     </Box>
   )
 
-  // Update the collapsed messages section
+  // Update the renderCollapsedSection function to restore original styling
   const renderCollapsedSection = (count: number) => (
-    <Box
-      onClick={() => setIsCollapsed(false)}
-      sx={{
-        my: 10,
-        mt: 0,
-        py: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        cursor: 'pointer',
-        '&:hover': {
-          bgcolor: 'rgba(0, 0, 0, 0.02)'
-        }
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            border: '1px solid',
-            borderColor: 'divider',
-            borderRadius: 1,
-            p: 3
-            // borderTop: 'none',
-          }}
-        >
-          <Typography variant='body2' color='primary' fontWeight={500} sx={{ fontSize: '16px' }}>
-            {count}
-          </Typography>
-        </Box>
-        <div style={{ flex: 1, borderTop: '1px solid', borderColor: '#e0e0e0', marginLeft: 5 }} />
-      </div>
-      <Button
-        size='small'
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+      <Box
+        onClick={handleExpand}
         sx={{
-          ml: 2,
-          textTransform: 'none',
-          color: 'primary.main'
-        }}
-        onClick={e => {
-          e.stopPropagation()
-          setIsCollapsed(false)
-        }}
-      ></Button>
-    </Box>
-  )
-
-  // Add a collapse button when expanded
-  const renderExpandedControls = () => (
-    <Box
-      sx={{
-        my: 2,
-        display: 'flex',
-        justifyContent: 'center'
-      }}
-    >
-      <Button
-        size='small'
-        sx={{
-          textTransform: 'none',
-          color: 'primary.white',
-          bgcolor: 'primary.main',
+          my: 10,
+          mt: 0,
+          py: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          cursor: 'pointer',
           '&:hover': {
-            bgcolor: 'primary.main'
-          },
-          borderRadius: 5
+            bgcolor: 'rgba(0, 0, 0, 0.02)'
+          }
         }}
-        onClick={() => setIsCollapsed(true)}
       >
-        Collapse
-      </Button>
-    </Box>
+        <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: 1,
+              p: 3
+            }}
+          >
+            <Typography variant='body2' color='primary' fontWeight={500} sx={{ fontSize: '16px' }}>
+              {count} more emails
+            </Typography>
+          </Box>
+          <div style={{ flex: 1, borderTop: '1px solid', borderColor: '#e0e0e0', marginLeft: 5 }} />
+        </div>
+      </Box>
+    </motion.div>
   )
 
   // Update the reply section to match design
   const renderReplySection = () => (
-    <Box sx={{ mt: 2, borderRadius: 3 }}>
+    <Box
+      sx={{
+        mt: 2,
+        borderRadius: 3,
+        opacity: isSending ? 0.7 : 1,
+        transition: 'opacity 0.3s ease'
+      }}
+    >
       <Box
         sx={{
-          // p: 2,
           border: '1px solid',
           borderColor: 'divider',
           borderRadius: 3
@@ -516,8 +421,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
       >
         <div style={{ backgroundColor: '#F2F6FC', padding: 10, borderRadius: '25px 25px 0 0' }}>
           <Typography variant='body2' color='primary.black' fontWeight={500} sx={{ pl: 4, my: 2 }}>
-            {/* Dear {threadReceiver.split('@')[0]}, */}
-            {/* Dear {thread?.firstName}, */}
             Write your reply here...
           </Typography>
         </div>
@@ -535,7 +438,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
               minHeight: '180px',
               paddingLeft: 25,
               paddingRight: 25
-              // marginBottom: '50px'
             }}
             toolbarStyle={{
               border: 'none',
@@ -546,6 +448,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
               background: 'none',
               width: 'fit-content'
             }}
+            readOnly={isSending} // Disable editor while sending
           />
         </Box>
         <Box
@@ -570,12 +473,17 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
               bgcolor: 'primary.main',
               '&:hover': {
                 bgcolor: 'primary.main'
+              },
+              '&:disabled': {
+                bgcolor: 'rgba(0, 0, 0, 0.12)',
+                color: 'rgba(0, 0, 0, 0.26)'
               }
             }}
             onClick={handleSendReply}
-            endIcon={<SendHorizonal size={20} />}
+            disabled={isSending}
+            endIcon={isSending ? <CircularProgress size={20} color='inherit' /> : <SendHorizonal size={20} />}
           >
-            Send
+            {isSending ? 'Sending...' : 'Send'}
           </Button>
         </Box>
       </Box>
@@ -584,73 +492,346 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
 
   // Add this useEffect to scroll to bottom on render
   useEffect(() => {
-    const scrollTimeout = setTimeout(() => {
-      const container = document.querySelector('.email-details-container')
-      if (container) {
-        container.scrollTo({
-          top: container.scrollHeight,
+    if (!isTransitioning && containerRef.current) {
+      const scrollTimeout = setTimeout(() => {
+        containerRef.current?.scrollTo({
+          top: containerRef.current.scrollHeight,
           behavior: 'smooth'
         })
-      }
-    }, 100) // 100ms delay
+      }, 300) // Delay scroll until after transition
 
-    return () => clearTimeout(scrollTimeout) // Cleanup timeout
+      return () => clearTimeout(scrollTimeout)
+    }
+  }, [emailData, isTransitioning])
+
+  // Update the scroll handler to show button on any scroll when expanded
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const container = e.currentTarget
+    const scrollTop = container.scrollTop
+
+    // Show button as soon as user starts scrolling (when not collapsed)
+    setShowCollapseButton(!isCollapsed && scrollTop > 100)
+  }
+
+  // Update the renderFloatingCollapseButton function
+  const renderFloatingCollapseButton = () => {
+    if (isCollapsed) return null
+
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{
+          opacity: showCollapseButton ? 1 : 0,
+          y: showCollapseButton ? 0 : -20
+        }}
+        exit={{ opacity: 0, y: -20 }}
+        transition={{ duration: 0.2 }}
+        style={{
+          position: 'sticky',
+          top: '16px', // Position near the top
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 1000,
+          pointerEvents: showCollapseButton ? 'auto' : 'none',
+          width: 'fit-content',
+          margin: '0 auto'
+        }}
+      >
+        <Button
+          variant='contained'
+          size='small'
+          onClick={handleCollapse}
+          sx={{
+            textTransform: 'none',
+            color: 'primary.white',
+            bgcolor: 'theme.palette.primary.main',
+            '&:hover': {
+              bgcolor: 'primary.dark',
+              transform: 'translateY(-2px)'
+            },
+            borderRadius: 5,
+
+            px: 3,
+            py: 1,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            minWidth: 'auto',
+            transition: 'all 0.2s ease',
+            backdropFilter: 'blur(8px)',
+            background: 'rgba(25, 118, 210, 0.95)' // Semi-transparent background
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant='body2' sx={{ fontWeight: 500, color: theme.palette.primary.white }}>
+              Collapse Thread
+            </Typography>
+          </Box>
+        </Button>
+      </motion.div>
+    )
+  }
+
+  // Add this useEffect to set up the Intersection Observer
+  useEffect(() => {
+    const options: IntersectionObserverInit = {
+      root: document.querySelector('.email-details-container'),
+      threshold: 0.5
+    }
+
+    observerRef.current = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const element = entry.target as HTMLDivElement
+        const emailId = element.dataset.emailId
+
+        if (entry.isIntersecting && emailId) {
+          setVisibleEmailId(emailId)
+        }
+      })
+    }, options)
+
+    // Clean up observer on unmount
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect()
+      }
+    }
+  }, [])
+
+  // Update handleCollapse function
+  const handleCollapse = () => {
+    if (isAnimating) return
+    setIsAnimating(true)
+
+    // Start fade out animation
+    setShowCollapseButton(false)
+    setIsTransitioning(true)
+
+    // Animate collapse with a slight delay
+    setTimeout(() => {
+      setIsCollapsed(true)
+      if (visibleEmailId) {
+        setLastVisibleEmailId(visibleEmailId)
+      }
+      setIsTransitioning(false)
+    }, 300)
+
+    // Reset animation state after completion
+    setTimeout(() => setIsAnimating(false), 400)
+  }
+
+  // Update handleExpand function
+  const handleExpand = async () => {
+    if (isAnimating) return
+    setIsAnimating(true)
+    setIsTransitioning(true)
+    setIsCollapsed(false)
+
+    // Wait for the content to render
+    await new Promise(resolve => setTimeout(resolve, 300))
+
+    const element = emailRefs.current.get(visibleEmailId || '')
+    if (element) {
+      element.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      })
+    }
+
+    setIsTransitioning(false)
+    setIsAnimating(false)
+  }
+
+  // Clean up refs when emails change
+  useEffect(() => {
+    return () => {
+      emailRefs.current.clear()
+    }
   }, [emailData])
 
-  return (
-    <Box
-      className='email-details-container'
-      sx={{
-        maxWidth: '100%',
-        height: '100vh',
-        p: 3,
-        overflowY: 'auto',
-        scrollBehavior: 'smooth',
-        // Hide scrollbar for Chrome, Safari and Opera
-        '&::-webkit-scrollbar': {
-          display: 'none'
-        },
-        // Hide scrollbar for IE, Edge and Firefox
-        msOverflowStyle: 'none', // IE and Edge
-        scrollbarWidth: 'none' // Firefox
-      }}
-    >
-      {/* <Box sx={{ mb: 4 }}>
-        <Typography variant='h6' color='primary.black' sx={{ mb: 1 }}>
-          {subject}
-        </Typography>
-      </Box> */}
+  // Main transition animation - made shorter and simpler
+  const pageTransition = {
+    initial: {
+      opacity: 0,
+      x: 20,
+      scale: 0.98
+    },
+    animate: {
+      opacity: 1,
+      x: 0,
+      scale: 1
+    },
+    exit: {
+      opacity: 0,
+      x: -20,
+      scale: 0.98
+    },
+    transition: {
+      duration: 0.25 // Shortened duration
+    }
+  }
 
-      {groupedEmails.map((group, index) => (
-        <React.Fragment key={index}>
-          {group.type === 'collapsed' ? (
-            isCollapsed ? (
-              renderCollapsedSection(group.count || 0)
+  // Update expand/collapse animations
+  const renderEmailGroup = (group: EmailGroup, groupIndex: number) => {
+    const isLastGroup = groupIndex === groupedEmails.length - 1
+
+    return (
+      <motion.div
+        key={`group-${groupIndex}-${currentThreadId}`}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+      >
+        <Box sx={{ mb: isLastGroup ? 0 : 4 }}>
+          <AnimatePresence mode='wait'>
+            {group.type === 'collapsed' && isCollapsed ? (
+              <motion.div
+                key='collapsed'
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                {renderCollapsedSection(group.count || 0)}
+              </motion.div>
             ) : (
-              <>
-                {group.messages.map((email, emailIndex) =>
-                  renderEmailMessage(
-                    email,
-                    index === groupedEmails.length - 1 && emailIndex === group.messages.length - 1,
-                    groupedEmails[index + 1]?.type === 'collapsed' && isCollapsed
-                  )
-                )}
-                {renderExpandedControls()}
-              </>
-            )
+              <motion.div
+                key='expanded'
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                {group.messages.map((email, emailIndex) => (
+                  <motion.div
+                    key={`${email.messageId}-${currentThreadId}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {renderEmailMessage(email, emailIndex === group.messages.length - 1, !isLastGroup)}
+                  </motion.div>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </Box>
+      </motion.div>
+    )
+  }
+
+  useEffect(() => {
+    const fetchFollowUps = async () => {
+      if (viewType === 'scheduled' && threadId) {
+        try {
+          const followUps = await getFollowUpMessagesApi(parseInt(threadId))
+          setFollowUpMessages(followUps)
+        } catch (error) {
+          console.error('Error fetching follow-up messages:', error)
+        }
+      }
+    }
+
+    fetchFollowUps()
+  }, [threadId, viewType])
+
+  return (
+    <AnimatePresence mode='wait'>
+      <motion.div
+        key={currentThreadId}
+        initial={{ opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -20 }}
+        transition={{
+          duration: 0.3,
+          ease: 'easeInOut'
+        }}
+      >
+        <Box
+          ref={containerRef}
+          className='email-details-container'
+          onScroll={handleScroll}
+          sx={{
+            maxWidth: '100%',
+            height: '100vh',
+            // p: 3,
+            overflowY: 'auto',
+            scrollBehavior: 'smooth',
+            position: 'relative',
+            msOverflowStyle: 'none', // for IE and Edge
+            scrollbarWidth: 'none', // for Firefox
+            '&::-webkit-scrollbar': {
+              display: 'none' // for Chrome, Safari, and Opera
+            },
+            // Keep performance optimizations
+            willChange: 'transform',
+            transform: 'translateZ(0)',
+            WebkitOverflowScrolling: 'touch'
+          }}
+        >
+          {/* Render collapse button at the top */}
+          <AnimatePresence>{renderFloatingCollapseButton()}</AnimatePresence>
+
+          {isLoadingThread ? (
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                height: '100%'
+              }}
+            >
+              <CircularProgress />
+            </Box>
           ) : (
-            group.messages.map((email, emailIndex) =>
-              renderEmailMessage(
-                email,
-                index === groupedEmails.length - 1 && emailIndex === group.messages.length - 1,
-                groupedEmails[index + 1]?.type === 'collapsed' && isCollapsed
-              )
-            )
+            <>
+              <AnimatePresence mode='wait'>
+                {groupedEmails.map((group, index) => renderEmailGroup(group, index))}
+              </AnimatePresence>
+
+              {/* Follow-up messages */}
+              {followUpMessages.map((followUp, index) => (
+                <Box key={index} sx={{ mt: 2, borderTop: '1px solid', borderColor: 'divider', p: 3, borderRadius: 1 }}>
+                  <div
+                    style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}
+                  >
+                    <Chip
+                      label='Scheduled'
+                      size='small'
+                      sx={{
+                        bgcolor: 'primary.white',
+                        color: 'primary.black',
+                        border: '2px solid ',
+                        borderColor: 'divider',
+                        position: 'absolute',
+                        top: 0,
+                        right: 0
+                      }}
+                    />
+                  </div>
+
+                  <Typography variant='body2' color='textSecondary'>
+                    Follow-up {followUp.followupNumber}
+                  </Typography>
+                  <Typography variant='body1' dangerouslySetInnerHTML={{ __html: followUp.body }} />
+                </Box>
+              ))}
+
+              {/* Reply section */}
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.1 }}>
+                {renderReplySection()}
+              </motion.div>
+            </>
           )}
-        </React.Fragment>
-      ))}
-      {renderReplySection()}
-    </Box>
+        </Box>
+      </motion.div>
+
+      <LeadInfoDrawer
+        open={isLeadDrawerOpen}
+        onClose={() => setIsLeadDrawerOpen(false)}
+        leadId={thread?.generatedMessage?.lead?.id}
+      />
+    </AnimatePresence>
   )
 }
 

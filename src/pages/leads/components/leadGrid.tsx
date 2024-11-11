@@ -480,64 +480,84 @@ const LeadGrid: React.FC = () => {
       </Popover>
 
       <Box sx={{ height: 550, width: '100%', px: 0 }}>
-        <DataGrid
-          rows={leads || []}
-          columns={columns}
-          loading={loading}
-          paginationMode='server'
-          filterMode='server'
-          rowCount={totalRecords}
-          paginationModel={paginationModel}
-          onPaginationModelChange={handlePaginationModelChange}
-          pageSizeOptions={[10, 25, 50, 100]}
-          onRowClick={handleRowClick}
-          getRowId={(row: LeadListItem) => row.leadId}
-          disableColumnFilter
-          disableColumnSelector
-          disableDensitySelector
-          disableColumnMenu
-          sx={{
-            mx: 2,
-            px: 0,
-            '& .MuiDataGrid-columnHeaders': {
-              backgroundColor: '#1d283df0',
-              color: theme.palette.primary.white
-            },
-            '& .MuiDataGrid-columnHeader': {
-              '& .MuiDataGrid-columnHeaderTitleContainer': {
-                '& .MuiDataGrid-iconButtonContainer': {
+        {leads && leads.length === 0 && !loading ? (
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '100%',
+              textAlign: 'center'
+            }}
+          >
+            <Typography variant='h6' color='textSecondary'>
+              No leads available
+            </Typography>
+            <Typography variant='body2' color='textSecondary'>
+              Try adjusting your search or filters to find what you&apos;re looking for
+            </Typography>
+          </Box>
+        ) : (
+          <DataGrid
+            rows={leads || []}
+            columns={columns}
+            loading={loading}
+            paginationMode='server'
+            filterMode='server'
+            rowCount={totalRecords}
+            paginationModel={paginationModel}
+            onPaginationModelChange={handlePaginationModelChange}
+            pageSizeOptions={[10, 25, 50, 100]}
+            onRowClick={handleRowClick}
+            getRowId={(row: LeadListItem) => row.leadId}
+            disableColumnFilter
+            disableColumnSelector
+            disableDensitySelector
+            disableColumnMenu
+            sx={{
+              mx: 2,
+              px: 0,
+              '& .MuiDataGrid-columnHeaders': {
+                backgroundColor: '#1d283df0',
+                color: theme.palette.primary.white
+              },
+              '& .MuiDataGrid-columnHeader': {
+                '& .MuiDataGrid-columnHeaderTitleContainer': {
+                  '& .MuiDataGrid-iconButtonContainer': {
+                    '& .MuiButtonBase-root': {
+                      color: theme.palette.primary.white
+                    }
+                  }
+                },
+                '& .MuiDataGrid-menuIcon': {
                   '& .MuiButtonBase-root': {
                     color: theme.palette.primary.white
                   }
                 }
               },
-              '& .MuiDataGrid-menuIcon': {
-                '& .MuiButtonBase-root': {
-                  color: theme.palette.primary.white
-                }
+              // Updated scrollbar styles
+              '& .MuiDataGrid-virtualScroller': {
+                '&::-webkit-scrollbar': {
+                  width: '8px',
+                  height: '0px' // Set height to 0 to hide horizontal scrollbar
+                },
+                '&::-webkit-scrollbar-track': {
+                  background: 'transparent'
+                },
+                '&::-webkit-scrollbar-thumb': {
+                  backgroundColor: '#1d283df0',
+                  borderRadius: '4px',
+                  '&:hover': {
+                    backgroundColor: theme.palette.primary.dark
+                  }
+                },
+                scrollbarWidth: 'thin',
+                scrollbarColor: `${'#1d283df0'} transparent`
               }
-            },
-            // Updated scrollbar styles
-            '& .MuiDataGrid-virtualScroller': {
-              '&::-webkit-scrollbar': {
-                width: '8px',
-                height: '0px' // Set height to 0 to hide horizontal scrollbar
-              },
-              '&::-webkit-scrollbar-track': {
-                background: 'transparent'
-              },
-              '&::-webkit-scrollbar-thumb': {
-                backgroundColor: '#1d283df0',
-                borderRadius: '4px',
-                '&:hover': {
-                  backgroundColor: theme.palette.primary.dark
-                }
-              },
-              scrollbarWidth: 'thin',
-              scrollbarColor: `${'#1d283df0'} transparent`
-            }
-          }}
-        />
+            }}
+          />
+        )}
       </Box>
     </Box>
   )

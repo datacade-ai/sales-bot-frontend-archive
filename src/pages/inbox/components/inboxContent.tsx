@@ -1,17 +1,53 @@
 import React, { useState } from 'react'
-import { Box, Typography, Tabs, Tab, CardHeader, useTheme, Tooltip, dividerClasses } from '@mui/material'
+import {
+  Box,
+  Typography,
+  Tabs,
+  Tab,
+  CardHeader,
+  useTheme,
+  Tooltip,
+  dividerClasses,
+  Menu,
+  MenuItem,
+  Divider,
+  Checkbox
+} from '@mui/material'
 import EmailList from './emailList'
 import EmailDetails from './emailDetails'
 import { useInbox } from 'src/context/inbox/InboxContext'
 import { AtSign, Linkedin } from 'lucide-react'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import SearchIcon from '@mui/icons-material/Search'
+import { ClassificationType } from 'src/services/inbox/inbox.service'
+
+interface ClassificationFilter {
+  label: string
+  value: ClassificationType
+  selected: boolean
+}
 
 const InboxContent: React.FC = () => {
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
-  const [tabIndex, setTabIndex] = useState(0)
-  const { emailData, fetchEmailsForThread, emailThreads } = useInbox()
-  const theme = useTheme() // Dark mode
+  const [viewType, setViewType] = useState<'conversations' | 'scheduled'>('conversations')
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
+  const [classificationFilters, setClassificationFilters] = useState<ClassificationFilter[]>([
+    { label: 'Very Positive', value: ClassificationType.VERY_POSITIVE, selected: false },
+    { label: 'Positive', value: ClassificationType.POSITIVE, selected: false },
+    { label: 'Neutral', value: ClassificationType.NEUTRAL, selected: false },
+    { label: 'Negative', value: ClassificationType.NEGATIVE, selected: false },
+    { label: 'No Response', value: ClassificationType.NO_RESPONSE, selected: false },
+    { label: 'Out of Office', value: ClassificationType.OUT_OF_OFFICE, selected: false }
+  ])
+  const {
+    emailData,
+    fetchEmailsForThread,
+    emailThreads,
+    scheduledMessages,
+    fetchScheduledMessages,
+    fetchEmailThreads
+  } = useInbox()
+  const theme = useTheme()
 
   const handleSelectThread = (threadId: string) => {
     setSelectedThreadId(threadId)
@@ -22,26 +58,39 @@ const InboxContent: React.FC = () => {
     setSelectedThreadId(null)
   }
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
-    setTabIndex(newValue)
+  const handleFilterClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    setAnchorEl(event.currentTarget)
   }
 
-  // Find the selected thread object
-  const selectedThread = emailThreads.find(thread => thread.threadId === selectedThreadId)
-  console.log('selectedThreadId', selectedThreadId)
-  console.log('selectedThread', selectedThread)
-  console.log('emailThreads', emailThreads)
+  const handleFilterClose = () => {
+    setAnchorEl(null)
+  }
+
+  const handleViewChange = (type: 'conversations' | 'scheduled') => {
+    setViewType(type)
+    if (type === 'scheduled') {
+      fetchScheduledMessages()
+    }
+    setSelectedThreadId(null)
+    handleFilterClose()
+  }
+
+  const handleClassificationFilterChange = (value: ClassificationType) => {
+    setClassificationFilters(prev =>
+      prev.map(filter => (filter.value === value ? { ...filter, selected: !filter.selected } : filter))
+    )
+
+    // Get selected filters
+    const selectedFilters = classificationFilters
+      .filter(f => (f.value === value ? !f.selected : f.selected))
+      .map(f => f.value)
+
+    // Use fetchEmailThreads from useInbox
+    fetchEmailThreads(selectedFilters)
+  }
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        height: '100%',
-        overflow: 'hidden',
-        bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white
-        // bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'red'
-      }}
-    >
+    <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
       <Box
         sx={{
           width: { xs: '100%', sm: '470px' },
@@ -57,109 +106,83 @@ const InboxContent: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', width: '95%' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography color={'primary.black'} variant='h6' fontWeight='500' sx={{ textAlign: 'left' }}>
-                  Conversations
+                  {viewType === 'conversations' ? 'Conversations' : 'Scheduled Messages'}
                 </Typography>
-                <Tooltip title='coming soon'>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      border: '1px solid #e0e0e0',
-                      borderRadius: '50px',
-                      padding: '4px'
-                    }}
-                  >
-                    <FilterListIcon />
-                  </div>
-                </Tooltip>
-              </div>
-              <div style={{ position: 'relative' }}>
-                <SearchIcon
-                  sx={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#999',
-                    fontSize: '20px'
-                  }}
-                />
-                <input
-                  type='text'
-                  placeholder='Search a lead...'
-                  disabled
+                <div
+                  onClick={handleFilterClick}
                   style={{
-                    width: '100%',
-                    padding: '8px 12px 8px 40px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     border: '1px solid #e0e0e0',
-                    borderRadius: '6px',
-                    backgroundColor: theme.palette.primary.white,
-                    color: '#999',
-                    cursor: 'not-allowed'
+                    borderRadius: '50px',
+                    padding: '4px',
+                    cursor: 'pointer'
                   }}
-                />
+                >
+                  <FilterListIcon />
+                </div>
               </div>
+              <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleFilterClose}>
+                <MenuItem onClick={() => handleViewChange('conversations')}>Conversations</MenuItem>
+                <MenuItem onClick={() => handleViewChange('scheduled')}>Scheduled</MenuItem>
+                <Divider />
+                {viewType === 'conversations' && (
+                  <>
+                    <MenuItem sx={{ backgroundColor: 'transparent', cursor: 'default' }}>
+                      <Typography variant='subtitle2' color='textSecondary'>
+                        Classification Filters
+                      </Typography>
+                    </MenuItem>
+                    {classificationFilters.map(filter => (
+                      <MenuItem
+                        key={filter.value}
+                        onClick={() => handleClassificationFilterChange(filter.value)}
+                        sx={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          gap: 2
+                        }}
+                      >
+                        {filter.label}
+                        <Checkbox checked={filter.selected} size='small' sx={{ padding: 0 }} />
+                      </MenuItem>
+                    ))}
+                  </>
+                )}
+              </Menu>
             </div>
           }
-          // sx={{ borderBottom: '1px solid #e0e0e0', p: 2 }}
         />
-        <Tabs
-          value={tabIndex}
-          onChange={handleTabChange}
-          variant='fullWidth'
-          sx={{
-            display: 'none',
-            borderBottom: '1px solid #e0e0e0',
-            // borderBottom: '1px solid yellow',
-            backgroundColor:
-              theme.palette.mode === 'dark' ? theme.palette.customColors.main : theme.palette.primary.white
-            // theme.palette.mode === 'dark' ? theme.palette.customColors.main : 'red'
-          }}
-        >
-          <Tab
-            // icon={<AtSign size={16} />}
-            iconPosition='start'
-            label=''
-            sx={{
-              textTransform: 'none',
-              bgcolor: theme.palette.primary.white
-            }}
-          />
-          {/* <Tab icon={<Linkedin size={16} />} iconPosition='start' label='LinkedIn' sx={{ textTransform: 'none' }} /> */}
-        </Tabs>
+
         <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 0 }}>
-          {tabIndex === 0 && (
-            <EmailList
-              selectedThreadId={selectedThreadId || undefined}
-              threads={emailThreads as any[]}
-              onSelect={handleSelectThread}
-            />
-          )}
-          {/* {tabIndex === 1 && (
-            <Typography variant='body2' color='textSecondary' sx={{ p: 2 }}>
-              LinkedIn content goes here.
-            </Typography>
-          )} */}
+          <EmailList
+            selectedThreadId={selectedThreadId || undefined}
+            threads={viewType === 'conversations' ? emailThreads : scheduledMessages}
+            onSelect={handleSelectThread}
+            viewType={viewType}
+          />
         </Box>
       </Box>
       <Box
         sx={{
           flexGrow: 1,
           p: { xs: 2, md: 3 },
-          // marginBottom: '10px',
           overflowY: 'auto',
-          // bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white
           bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white
-          // bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : 'red'
         }}
       >
-        {selectedThreadId && selectedThread ? (
+        {selectedThreadId ? (
           <EmailDetails
-            thread={emailThreads.find(thread => thread.threadId === selectedThreadId)}
+            thread={viewType === 'conversations' ? emailThreads.find(t => t.threadId === selectedThreadId) : undefined}
             threadId={selectedThreadId}
-            subject={selectedThread.subject}
+            subject={
+              viewType === 'conversations'
+                ? emailThreads.find(t => t.threadId === selectedThreadId)?.subject || ''
+                : scheduledMessages.find(m => m.messageId.toString() === selectedThreadId)?.subject || ''
+            }
             onClose={handleCloseEmailDetails}
+            viewType={viewType}
           />
         ) : (
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
