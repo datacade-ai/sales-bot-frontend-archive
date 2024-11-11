@@ -117,7 +117,13 @@ export interface CampaignV2 {
   dayOfWeek: number[]
   keywords: string[]
   locations: string[]
+  personas?: any[]
   leadPerCompany: number
+  toneId: number
+  personalityId: number
+  languageId: number
+  instructions: GenerateEmailInstruction[]
+  leadsPerDay: number
   numEmployeesRange: NumEmployeesRange
 }
 
@@ -255,6 +261,90 @@ export const getAILanguages = async (): Promise<AILanguage[]> => {
     return response
   } catch (error) {
     console.error('Error in getAILanguages:', error)
+    throw error
+  }
+}
+
+// Add this new function to fetch a single campaign
+export const getCampaign = async (id: number): Promise<CampaignV2> => {
+  try {
+    const route = `/campaigns/${id}`
+    const response = await getRequest(route)
+    return response
+  } catch (error) {
+    console.error('Error in getCampaign:', error)
+    throw error
+  }
+}
+
+// New interfaces for campaign parent stats
+interface DailyStat {
+  date: string
+  uniqueLeadsContacted: number
+  uniqueReplies: number
+  uniquePositiveReplies: number
+  uniqueBounced: number
+}
+
+interface CampaignTotals {
+  uniqueLeadsContacted: number
+  uniqueReplies: number
+  uniquePositiveReplies: number
+  uniqueBounced: number
+  totalOOOMessages: number
+  totalEmailsSent: number
+}
+
+export interface CampaignParentStatsResponse {
+  dailyStats: DailyStat[]
+  totals: CampaignTotals
+}
+
+// New function to get campaign parent stats
+export const getCampaignParentStats = async (campaignId: number): Promise<CampaignParentStatsResponse> => {
+  try {
+    const route = `/campaigns/parent-stats/${campaignId}`
+    const response = await getRequest(route)
+    return response
+  } catch (error) {
+    console.error('Error in getCampaignParentStats:', error)
+    throw error
+  }
+}
+
+// Add this interface for the update campaign payload
+export interface UpdateCampaignPayload {
+  parentId: number;
+  campaign: {
+    campaign: {
+      name: string;
+    };
+    campaignDetails: CampaignDetails;
+    campaignSettings: CampaignSettings;
+    searchParameters: SearchParameters;
+  };
+}
+
+// Add this interface for the update campaign response
+export interface UpdateCampaignResponse {
+  success: boolean;
+  data: CampaignV2;
+}
+
+// Add the update campaign function
+export const updateCampaign = async (
+  campaignId: number,
+  payload: UpdateCampaignPayload
+): Promise<UpdateCampaignResponse> => {
+  try {
+    const route = `/campaigns/edit`
+    const response = await postRequest(route, payload)
+    return {
+      success: true,
+      data: response
+    }
+  } catch (error) {
+    console.error('Error in updateCampaign:', error)
     throw error
   }
 }

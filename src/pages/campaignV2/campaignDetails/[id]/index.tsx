@@ -24,7 +24,7 @@ import {
 import { forwardRef } from 'react'
 import { motion, AnimatePresence, MotionProps } from 'framer-motion'
 import { Rocket, Flag, Settings, CheckCircle, Users, Briefcase, TrendingUp, Search, Edit2 } from 'lucide-react'
-import { getCampaignsV2, CampaignV2 } from 'src/services/campaignV2/campaignV2.service'
+import { getCampaignsV2, CampaignV2, getCampaignParentStats, CampaignParentStatsResponse } from 'src/services/campaignV2/campaignV2.service'
 import { CardProps } from '@mui/material'
 
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
@@ -92,6 +92,34 @@ interface CampaignData {
   sampleEmail: string
 }
 
+// Add these imports at the top
+import dynamic from 'next/dynamic'
+const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
+import { ApexOptions } from 'apexcharts'
+
+// Add this new component for Coming Soon presentation
+const ComingSoonTab = () => (
+  <Box 
+    sx={{ 
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: '300px',
+      bgcolor: 'white',
+      borderRadius: 1,
+      p: 4
+    }}
+  >
+    <Typography variant="h5" sx={{ mb: 2, color: 'primary.main' }}>
+      Coming Soon
+    </Typography>
+    <Typography variant="body1" color="text.secondary">
+      This feature is under development
+    </Typography>
+  </Box>
+)
+
 const CampaignDetails: React.FC = () => {
   const theme = useTheme()
   const [value, setValue] = useState(0)
@@ -99,6 +127,7 @@ const CampaignDetails: React.FC = () => {
   const [loading, setLoading] = useState(true)
   const router = useRouter()
   const { id } = router.query
+  const [campaignStats, setCampaignStats] = useState<CampaignParentStatsResponse | null>(null)
 
   useEffect(() => {
     const fetchCampaign = async () => {
@@ -124,6 +153,21 @@ const CampaignDetails: React.FC = () => {
     }
 
     fetchCampaign()
+  }, [id])
+
+  useEffect(() => {
+    const fetchCampaignStats = async () => {
+      if (id) {
+        try {
+          const stats = await getCampaignParentStats(Number(id))
+          setCampaignStats(stats)
+        } catch (error) {
+          console.error('Error fetching campaign stats:', error)
+        }
+      }
+    }
+
+    fetchCampaignStats()
   }, [id])
 
   const handleChange = (_event: React.SyntheticEvent, newValue: number) => {
@@ -157,152 +201,7 @@ const CampaignDetails: React.FC = () => {
       sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
     >
       <CardContent sx={{ boxShadow: 'none' }}>
-        <Typography variant='h6' color='primary.black' sx={{ mb: 3 }}>
-          Target Companies
-        </Typography>
-
-        {/* Search Bar */}
-        <Box sx={{ mb: 3 }}>
-          <TextField
-            fullWidth
-            placeholder='Search'
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position='start'>
-                  <Search size={20} />
-                </InputAdornment>
-              )
-            }}
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                borderRadius: '8px'
-              }
-            }}
-          />
-        </Box>
-
-        {/* Table Header */}
-        <Grid container sx={{ mb: 2, px: 2 }}>
-          <Grid item xs={2}>
-            <Typography variant='subtitle2' color='text.secondary'>
-              Company Name
-            </Typography>
-          </Grid>
-          <Grid item xs={1}>
-            <Typography variant='subtitle2' color='text.secondary'>
-              Leads
-            </Typography>
-          </Grid>
-          <Grid item xs={3}>
-            <Typography variant='subtitle2' color='text.secondary'>
-              Description
-            </Typography>
-          </Grid>
-          <Grid item xs={3}>
-            <Typography variant='subtitle2' color='text.secondary'>
-              Category
-            </Typography>
-          </Grid>
-          <Grid item xs={2}>
-            <Typography variant='subtitle2' color='text.secondary'>
-              Job Titles Contacted
-            </Typography>
-          </Grid>
-          <Grid item xs={1}></Grid>
-        </Grid>
-
-        {/* Table Content */}
-        {[
-          {
-            name: 'Spotify',
-            icon: '/images/companies/spotify.png',
-            leads: '1,234',
-            description: 'Global music streaming platform and audio content provider',
-            category: ['Technology', 'Entertainment'],
-            jobTitles: 'Marketing Director, Growth Manager'
-          },
-          {
-            name: 'Adobe',
-            icon: '/images/companies/adobe.png',
-            leads: '892',
-            description: 'Creative software and digital experience solutions',
-            category: ['Software', 'Enterprise'],
-            jobTitles: 'Product Manager, Solutions Architect'
-          },
-          {
-            name: 'Salesforce',
-            icon: '/images/companies/salesforce.png',
-            leads: '2,156',
-            description: 'Cloud-based CRM and enterprise software solutions',
-            category: ['SaaS', 'Enterprise'],
-            jobTitles: 'Sales Director, Account Executive'
-          },
-          {
-            name: 'Tesla',
-            icon: '/images/companies/tesla.png',
-            leads: '567',
-            description: 'Electric vehicles and clean energy technology',
-            category: ['Automotive', 'Technology'],
-            jobTitles: 'Engineering Lead, Operations Manager'
-          },
-          {
-            name: 'Stripe',
-            icon: '/images/companies/stripe.png',
-            leads: '789',
-            description: 'Online payment processing and financial services',
-            category: ['Fintech', 'Technology'],
-            jobTitles: 'Technical Lead, Integration Specialist'
-          }
-        ].map((company, index) => (
-          <Grid
-            container
-            key={index}
-            alignItems='center'
-            sx={{
-              py: 2,
-              px: 2,
-              '&:hover': {
-                bgcolor: 'grey.50'
-              },
-              borderBottom: '1px solid',
-              borderColor: 'grey.100'
-            }}
-          >
-            <Grid item xs={2} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Avatar src={company.icon} sx={{ width: 24, height: 24 }} />
-              <Typography>{company.name}</Typography>
-            </Grid>
-            <Grid item xs={1}>
-              <Typography>{company.leads}</Typography>
-            </Grid>
-            <Grid item xs={3}>
-              <Typography color='text.secondary'>{company.description}</Typography>
-            </Grid>
-            <Grid item xs={3}>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                {company.category.map((cat, idx) => (
-                  <Chip
-                    key={idx}
-                    label={cat}
-                    size='small'
-                    sx={{
-                      bgcolor: idx === 0 ? 'primary.lighter' : 'secondary.lighter',
-                      color: idx === 0 ? 'primary.main' : 'secondary.main'
-                    }}
-                  />
-                ))}
-              </Box>
-            </Grid>
-            <Grid item xs={2}>
-              <Typography>{company.jobTitles}</Typography>
-            </Grid>
-            <Grid item xs={1} sx={{ textAlign: 'right' }}>
-              <IconButton>
-                <Edit2 size={16} />
-              </IconButton>
-            </Grid>
-          </Grid>
-        ))}
+       
         {campaign.proofPoints?.length > 0 && (
           <>
             <Typography variant='h6' color='primary.black' gutterBottom sx={{ mt: 3 }}>
@@ -338,79 +237,88 @@ const CampaignDetails: React.FC = () => {
       transition={{ duration: 0.5 }}
       sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
     >
-      <CardContent>
-        <Typography variant='h4' color='primary'>
-          {campaign.productServiceName || 'N/A'}
+      <CardContent sx={{ boxShadow: 'none' }}>
+        {/* Product/Service Name */}
+        <Typography variant='h6' gutterBottom>
+          {campaign.productServiceName}
         </Typography>
-        <Typography variant='body1' paragraph>
+
+        {/* Product/Service Description */}
+        <Typography variant='body1' paragraph sx={{ mb: 4 }}>
           {campaign.productServiceDescription || 'No description available'}
         </Typography>
 
-        <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
-          Key Features
-        </Typography>
-        <List>
-          {campaign.keyFeatures?.length > 0 ? (
-            campaign.keyFeatures.map((feature, index) => (
-              <ListItem key={index}>
-                <ListItemIcon>
-                  <CheckCircle color={theme.palette.success.main} size={20} />
-                </ListItemIcon>
-                <ListItemText primary={feature} />
-              </ListItem>
-            ))
-          ) : (
-            <ListItem>
-              <ListItemText primary='No key features defined' />
-            </ListItem>
-          )}
-        </List>
+        {/* Purpose */}
+       
 
-        <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
-          Pain Points
-        </Typography>
-        <List>
-          {campaign.painPoints?.length > 0 ? (
-            campaign.painPoints.map((point, index) => (
-              <ListItem key={index}>
-                <ListItemIcon>
-                  <Flag color={theme.palette.error.main} size={20} />
-                </ListItemIcon>
-                <ListItemText primary={point} />
-              </ListItem>
-            ))
-          ) : (
-            <ListItem>
-              <ListItemText primary='No pain points defined' />
-            </ListItem>
-          )}
-        </List>
+        {/* Proof Points */}
+        {campaign.proofPoints && campaign.proofPoints.length > 0 && (
+          <>
+            <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
+              Proof Points
+            </Typography>
+            <List>
+              {campaign.proofPoints.map((proof, index) => (
+                <ListItem key={index}>
+                  <ListItemIcon>
+                    <Rocket color={theme.palette.info.main} size={20} />
+                  </ListItemIcon>
+                  <ListItemText 
+                    primary={proof}
+                    sx={{
+                      '& .MuiListItemText-primary': {
+                        fontSize: 14,
+                        color: theme.palette.text.primary
+                      }
+                    }}
+                  />
+                </ListItem>
+              ))}
+            </List>
+          </>
+        )}
 
-        <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
-          Proof Points
-        </Typography>
-        <List>
-          {campaign.proofPoints?.length > 0 ? (
-            campaign.proofPoints.map((proof, index) => (
-              <ListItem key={index}>
-                <ListItemIcon>
-                  <Rocket color={theme.palette.info.main} size={20} />
-                </ListItemIcon>
-                <ListItemText primary={proof} />
-              </ListItem>
-            ))
-          ) : (
-            <ListItem>
-              <ListItemText primary='No proof points defined' />
-            </ListItem>
-          )}
-        </List>
+        {/* Additional Campaign Details */}
+        <Box sx={{ mt: 3 }}>
+          <Typography variant='h6' gutterBottom>
+            Additional Details
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={6}>
+              <Typography variant='body2' color='text.secondary'>
+                Product/Service Type
+              </Typography>
+              <Typography variant='body1'>
+                {campaign.productService || 'Not specified'}
+              </Typography>
+            </Grid>
+            
+           
+            <Grid item xs={6}>
+              <Typography variant='body2' color='text.secondary'>
+                Leads Per Day
+              </Typography>
+              <Typography variant='body1'>
+                {campaign.leadsPerDay || '0'}
+              </Typography>
+            </Grid>
+          </Grid>
+        </Box>
       </CardContent>
     </AnimatedCard>
   )
 
   const renderSettings = () => {
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+    // Add this mapping for day numbers to names
+    const dayNumberToName: { [key: number]: string } = {
+      0: 'Sunday',
+      1: 'Monday',
+      2: 'Tuesday',
+      3: 'Wednesday',
+      4: 'Thursday',
+      5: 'Friday',
+      6: 'Saturday'
+    }
 
     return (
       <AnimatedCard
@@ -420,164 +328,51 @@ const CampaignDetails: React.FC = () => {
         sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
       >
         <CardContent>
-          <Typography variant='h6' sx={{ mb: 4 }}>
-            Campaign Schedule
+          {/* Time Settings */}
+          <Typography variant='h6' gutterBottom>
+            Time Settings
           </Typography>
-
-          {/* Days Selection */}
-          <Box sx={{ display: 'flex', gap: 2, mb: 4, flexWrap: 'wrap' }}>
-            {days.map((day, index) => (
-              <Button
-                key={day}
-                variant='outlined'
-                disabled
-                sx={{
-                  borderRadius: '100px',
-                  borderColor: campaign.dayOfWeek?.includes(index + 1) ? 'primary.main' : 'grey.300',
-                  color: campaign.dayOfWeek?.includes(index + 1) ? 'primary.main' : 'grey.500',
-                  bgcolor: campaign.dayOfWeek?.includes(index + 1) ? 'primary.lighter' : 'transparent',
-                  px: 3,
-                  '&.Mui-disabled': {
-                    borderColor: campaign.dayOfWeek?.includes(index + 1) ? 'primary.main' : 'grey.300',
-                    color: campaign.dayOfWeek?.includes(index + 1) ? 'primary.main' : 'grey.500',
-                    bgcolor: campaign.dayOfWeek?.includes(index + 1) ? 'primary.lighter' : 'transparent'
-                  }
-                }}
-                startIcon={campaign.dayOfWeek?.includes(index + 1) ? <CheckCircle size={16} /> : null}
-              >
-                {day}
-              </Button>
-            ))}
-          </Box>
-
-          {/* Time Range Selection */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 6 }}>
-            <Box sx={{ flex: 1 }}>
-              <Typography variant='body2' color='text.secondary' sx={{ mb: 1 }}>
-                Select a Start Time
-              </Typography>
-              <TextField
-                fullWidth
-                value={campaign.allowSendingFrom || ''}
-                disabled
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: '8px'
-                  }
-                }}
-              />
-            </Box>
-
-            <Typography sx={{ pt: 3 }}>to</Typography>
-
-            <Box sx={{ flex: 1 }}>
-              <Typography variant='body2' color='text.secondary' sx={{ mb: 1 }}>
-                Select an End Time
-              </Typography>
-              <TextField
-                fullWidth
-                value={campaign.allowSendingTo || ''}
-                disabled
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: '8px'
-                  }
-                }}
-              />
-            </Box>
-          </Box>
-
-          {/* Follow Up Schedule */}
-          <Typography variant='h6' sx={{ mb: 4 }}>
-            Follow Up Schedule
-          </Typography>
-
-          <Box
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: 2,
-              padding: '20px 30px',
-              backgroundColor: theme.palette.primary.bodyBg,
-              borderTopLeftRadius: 10,
-              borderTopRightRadius: 10
-            }}
-          >
-            {/* Initial Email */}
-            <Typography
-              variant='body2'
-              sx={{
-                color: theme.palette.primary.black,
-                fontSize: 16,
-                fontWeight: 600,
-                pr: 2,
-                textAlign: 'left',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1
-              }}
-            >
-              <EmailIcon /> Initial Email
+          <Box sx={{ mb: 3 }}>
+            <Typography variant='body2' color='text.secondary'>
+              Sending Window
             </Typography>
+            <Typography>
+              {campaign.allowSendingFrom} - {campaign.allowSendingTo}
+            </Typography>
+          </Box>
 
-            {/* Show either follow-ups or "No follow ups" message */}
-            {campaign.followups?.length <= 1 ? (
-              <>
-                <Box sx={{ display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', pt: 4 }}>
-                  <Typography variant='body2' sx={{ mr: 1, color: theme.palette.text.primary }}>
-                    No follow ups
-                  </Typography>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                    <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                    <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                    <ArrowForwardIcon sx={{ color: theme.palette.primary.main }} />
-                  </div>
-                </Box>
-              </>
-            ) : (
-              campaign.followups
-                .filter(f => f.order > 1)
-                .map((followup, index) => (
-                  <React.Fragment key={followup.order}>
-                    <Box sx={{ display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', pt: 4 }}>
-                      <Typography variant='body2' sx={{ mr: 1, color: theme.palette.text.primary }}>
-                        Follow up in
-                      </Typography>
-                      <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                        <HorizontalRuleIcon sx={{ color: theme.palette.primary.main }} />
-                        <ArrowForwardIcon sx={{ color: theme.palette.primary.main }} />
-                      </div>
-                    </Box>
-                    <Box
-                      sx={{
-                        width: '80px',
-                        height: '40px',
-                        fontSize: 24,
-                        fontWeight: 600,
-                        backgroundColor: theme.palette.common.white,
-                        color: theme.palette.primary.main,
-                        border: `1px solid ${theme.palette.primary.main}`,
-                        borderRadius: 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      {followup.daysAfter}
-                    </Box>
-                    <Typography
-                      variant='body2'
-                      sx={{ color: theme.palette.primary.black, fontSize: 16, fontWeight: 600, pr: 2 }}
-                    >
-                      days
-                    </Typography>
-                  </React.Fragment>
-                ))
-            )}
+          {/* Working Days */}
+          <Box sx={{ mb: 3 }}>
+            <Typography variant='h6' gutterBottom>
+              Working Days
+            </Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              {campaign.dayOfWeek?.map((dayNumber: number, index: number) => (
+                <Chip
+                  key={index}
+                  label={dayNumberToName[dayNumber]}
+                  sx={{
+                    bgcolor: theme.palette.primary.lightPink,
+                    color: theme.palette.primary.main
+                  }}
+                />
+              ))}
+            </Box>
+          </Box>
+
+          {/* Follow-ups */}
+          <Box>
+            <Typography variant='h6' gutterBottom>
+              Follow-ups
+            </Typography>
+            {campaign.followups?.map((followup: { order: number; daysAfter: number }, index: number) => (
+              <Box key={index} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                <EmailIcon sx={{ mr: 2, color: theme.palette.primary.main }} />
+                <Typography>
+                  Follow-up {followup.order}: After {followup.daysAfter} days
+                </Typography>
+              </Box>
+            ))}
           </Box>
         </CardContent>
       </AnimatedCard>
@@ -608,6 +403,137 @@ const CampaignDetails: React.FC = () => {
       </CardContent> */}
     </AnimatedCard>
   )
+
+  const chartOptions: ApexOptions = {
+    chart: {
+      type: 'area' as const,
+      toolbar: {
+        show: false
+      },
+      zoom: {
+        enabled: false
+      },
+      background: '#FFFFFF',
+      fontFamily: 'Inter, sans-serif',
+    },
+    stroke: {
+      curve: 'smooth',
+      width: 2,
+    },
+    fill: {
+      type: 'gradient',
+      gradient: {
+        shadeIntensity: 1,
+        opacityFrom: 0.4,
+        opacityTo: 0.1,
+        stops: [0, 100]
+      }
+    },
+    grid: {
+      borderColor: '#ECEEF1',
+      strokeDashArray: 5,
+      xaxis: {
+        lines: {
+          show: true
+        }
+      },
+      yaxis: {
+        lines: {
+          show: true
+        }
+      },
+      padding: {
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0
+      },
+    },
+    colors: ['#36B37E', '#FFB547', '#00CFE8'],
+    xaxis: {
+      categories: campaignStats?.dailyStats.map(stat => stat.date) || [],
+      labels: {
+        style: {
+          colors: '#637381',
+          fontSize: '12px',
+          fontFamily: 'Inter, sans-serif',
+        }
+      },
+      axisBorder: {
+        show: false
+      },
+      axisTicks: {
+        show: false
+      }
+    },
+    yaxis: {
+      min: 0,
+      tickAmount: 5,
+      labels: {
+        style: {
+          colors: '#637381',
+          fontSize: '12px',
+          fontFamily: 'Inter, sans-serif',
+        },
+        formatter: (value: number) => value.toFixed(0)
+      }
+    },
+    legend: {
+      show: true,
+      position: 'top',
+      horizontalAlign: 'right',
+      floating: true,
+      offsetY: -25,
+      markers: {
+        width: 8,
+        height: 8,
+        radius: 12
+      },
+      fontFamily: 'Inter, sans-serif',
+      fontSize: '12px',
+      itemMargin: {
+        horizontal: 10
+      }
+    },
+    tooltip: {
+      shared: true,
+      intersect: false,
+      y: {
+        formatter: function (y: number) {
+          return y.toFixed(0)
+        }
+      },
+      style: {
+        fontSize: '12px',
+        fontFamily: 'Inter, sans-serif',
+      }
+    },
+    markers: {
+      size: 0,
+      strokeWidth: 0,
+      hover: {
+        size: 0
+      }
+    },
+    dataLabels: {
+      enabled: false
+    }
+  }
+
+  const chartSeries = [
+    {
+      name: "Leads Contacted",
+      data: campaignStats?.dailyStats.map(stat => stat.uniqueLeadsContacted) || []
+    },
+    {
+      name: "Replies",
+      data: campaignStats?.dailyStats.map(stat => stat.uniqueReplies) || []
+    },
+    {
+      name: "Positive Replies",
+      data: campaignStats?.dailyStats.map(stat => stat.uniquePositiveReplies) || []
+    }
+  ]
 
   return (
     <Box sx={{ boxShadow: 'none', width: '100%', bgcolor: theme.palette.primary.white, borderRadius: 2 }}>
@@ -662,42 +588,29 @@ const CampaignDetails: React.FC = () => {
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography variant='h4' color='primary.black' fontWeight='600'>
-              8.8k
-            </Typography>
-            <Typography
-              color='success.main'
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                border: `1px solid ${theme.palette.success.main}`,
-                borderRadius: 50,
-                px: 2
-              }}
-            >
-              <span style={{ fontSize: '24px' }}>↑</span> 7.4%
+              {campaignStats?.totals.uniqueLeadsContacted || 0}
             </Typography>
           </Box>
         </div>
 
         <div>
           <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Leads Contacted
+            Total Replies
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography variant='h4' color='primary.black' fontWeight='600'>
-              10.2k
+              {campaignStats?.totals.uniqueReplies || 0}
             </Typography>
-            <Typography
-              color='success.main'
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                border: `1px solid ${theme.palette.success.main}`,
-                borderRadius: 50,
-                px: 2
-              }}
-            >
-              <span style={{ fontSize: '24px' }}>↑</span> 7.2%
+          </Box>
+        </div>
+
+        <div>
+          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
+            Positive Replies
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant='h4' color='primary.black' fontWeight='600'>
+              {campaignStats?.totals.uniquePositiveReplies || 0}
             </Typography>
           </Box>
         </div>
@@ -708,52 +621,52 @@ const CampaignDetails: React.FC = () => {
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography variant='h4' color='primary.black' fontWeight='600'>
-              46.2%
-            </Typography>
-            <Typography
-              color='error.main'
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                border: `1px solid ${theme.palette.error.main}`,
-                borderRadius: 50,
-                px: 2
-              }}
-            >
-              <span style={{ fontSize: '24px' }}>↓</span> 0.2%
-            </Typography>
-          </Box>
-        </div>
-
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Conversation Time
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              4m 24s
-            </Typography>
-            <Typography
-              color='success.main'
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                border: `1px solid ${theme.palette.success.main}`,
-                borderRadius: 50,
-                px: 2
-              }}
-            >
-              <span style={{ fontSize: '24px' }}>↑</span> 10.8%
+              {((campaignStats?.totals.uniqueBounced || 0) / (campaignStats?.totals.totalEmailsSent || 1) * 100).toFixed(1)}%
             </Typography>
           </Box>
         </div>
       </div>
 
-      {/* <Button variant='contained' onClick={() => router.push(`/campaignV2/create?id=${campaign.id}`)}> */}
-      <Button variant='contained' onClick={() => router.push(`/campaignV2/create?campID=${campaign.id}`)}>
-        Edit Campaign
-      </Button>
-      {/* <Box sx={{ borderBottom: 1, borderColor: 'divider', boxShadow: 'none !important' }}> */}
+      <Box sx={{ p: 3, mb: 3, backgroundColor: 'white' }}>
+        <Card sx={{ 
+          boxShadow: 'none', 
+          border: 'none',
+          overflow: 'hidden'
+        }}>
+          <CardContent sx={{  backgroundColor: theme.palette.primary.white}}>
+            <Box sx={{ height: '400px', p: 2 }}>
+              <ReactApexChart 
+                options={chartOptions}
+                series={chartSeries}
+                type="area"
+                height="100%"
+              />
+            </Box>
+          </CardContent>
+        </Card>
+      </Box>
+
+      <div
+        style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 15, marginBottom: 15, paddingRight: '10px' }}
+      >
+        <Button
+          variant='contained'
+          sx={{
+            background: 'none',
+            backgroundColor: theme.palette.primary.white,
+            border: `1px solid ${theme.palette.primary.main}`,
+            color: theme.palette.primary.black,
+            borderRadius: 50,
+            '&:hover': {
+              color: theme.palette.primary.white,
+              border: 'none'
+            }
+          }}
+          onClick={() => router.push(`/campaignV2/campaignDetails/${campaign.id}/editCampaign`)}
+        >
+          Edit Campaign
+        </Button>
+      </div>
       <Box sx={{ boxShadow: 'none !important', width: '100%' }}>
         <div>
           <Tabs
@@ -765,10 +678,8 @@ const CampaignDetails: React.FC = () => {
               sx: { display: 'none' }
             }}
             sx={{
-              mt: 10,
               width: '100%',
               borderRadius: '8px',
-              // padding: '4px',
               border: `1px solid #D0D5DD`,
               '& .MuiTabs-flexContainer': {
                 justifyContent: 'space-between',
@@ -783,7 +694,6 @@ const CampaignDetails: React.FC = () => {
                 label={tab.label}
                 sx={{
                   minHeight: '26px',
-                  // borderRadius: '8px',
                   borderLeft: '1px solid #D0D5DD',
                   borderRight: '1px solid #D0D5DD',
                   color: '#344054',
@@ -798,18 +708,20 @@ const CampaignDetails: React.FC = () => {
           </Tabs>
         </div>
       </Box>
+
+      {/* Tab Panels */}
       <TabPanel value={value} index={0}>
-        {renderIdealCustomerProfile()}
+        <ComingSoonTab />
       </TabPanel>
       <TabPanel value={value} index={1}>
-        {renderSetOffer()}
+        <ComingSoonTab />
       </TabPanel>
       <TabPanel value={value} index={2}>
-        {renderSettings()}
+        <ComingSoonTab />
       </TabPanel>
-      {/* <TabPanel value={value} index={3}>
-        {renderApproach()}
-      </TabPanel> */}
+      <TabPanel value={value} index={3}>
+        <ComingSoonTab />
+      </TabPanel>
     </Box>
   )
 }

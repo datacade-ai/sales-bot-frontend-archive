@@ -153,7 +153,7 @@ const Step5 = forwardRef<{ validateForm: () => boolean }, Step5Props>(({
               onChange={handleLeadsChange}
               valueLabelDisplay='auto'
               min={5}
-              max={30}
+              max={50}
               sx={{
                 flex: 1,
                 mx: 2,

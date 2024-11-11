@@ -207,10 +207,10 @@ const CreateCampaignForm: React.FC = () => {
       allowSendingFrom: data.campaignSettings.allowSendingFrom || '',
       allowSendingTo: data.campaignSettings.allowSendingTo || '',
       followups: data.campaignSettings.followups
-        .slice(1)
+        .filter((f: any) => f.days > 0)
         .map((f: any, i: number) => ({
           order: i + 1,
-          daysAfter: f.daysAfter
+          daysAfter: f.days
         })),
       dayOfWeek: (data.campaignSettings.dayOfWeek || []).map((day: string) => {
         const dayMap: { [key: string]: number } = {
@@ -305,10 +305,10 @@ const CreateCampaignForm: React.FC = () => {
           allowSendingFrom: campaignData.campaignSettings.allowSendingFrom || '',
           allowSendingTo: campaignData.campaignSettings.allowSendingTo || '',
           followups: campaignData.campaignSettings.followups
-            .slice(1) // Remove the initial email
+            .filter((f: any) => f.days > 0)
             .map((followup: any, index: number) => ({
               order: index + 1,
-              daysAfter: followup.daysAfter
+              daysAfter: followup.days
             })),
           dayOfWeek: (campaignData.campaignSettings.dayOfWeek || []).map((day: string) => {
             const dayMap: { [key: string]: number } = {

@@ -67,7 +67,7 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
   const [errors, setErrors] = useState<ValidationError[]>([])
   const [showErrors, setShowErrors] = useState(false)
 
-  const [purpose, setPurpose] = useState(campaignData.campaignSettings?.purpose || '')
+  const [purpose, setPurpose] = useState(campaignData.campaignDetails?.purpose || '')
   const [selectedDays, setSelectedDays] = useState<string[]>(
     campaignData.campaignSettings?.dayOfWeek || []
   )
@@ -210,8 +210,8 @@ const Step3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ campaig
     const value = e.target.value;
     setPurpose(value);
     onUpdate({
-      campaignSettings: {
-        ...campaignData.campaignSettings,
+      campaignDetails: {
+        ...campaignData.campaignDetails,
         purpose: value
       }
     });
