@@ -444,8 +444,8 @@ const CreateCampaignForm: React.FC = () => {
         console.log('Submitting campaign with payload:', payload);
         const response = await createCampaign(payload);
         console.log('Campaign created:', response);
-        if (response.campaignId) {
-          router.push(`/campaignV2/campaignDetails/${response.campaignId}/?parentId=${response.campaignId}`);
+        if (response.data.campaignId) {
+          router.push(`/campaignV2/campaignDetails/${response.data.campaignId}/?parentId=${response.data.campaignId}`);
         }
 
         // Clear storage after successful submission
