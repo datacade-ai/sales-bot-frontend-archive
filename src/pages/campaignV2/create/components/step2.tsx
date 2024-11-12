@@ -1,4 +1,4 @@
-import React, { useState, forwardRef, useImperativeHandle, useEffect } from 'react'
+import React, { useState, forwardRef, useImperativeHandle, useEffect, useRef } from 'react'
 import {
   TextField,
   Grid,
@@ -43,11 +43,22 @@ interface Persona {
 }
 
 interface CampaignDetails {
-  keyFeatures: Feature[]
-  proofPoints: ProofPoint[]
-  personas: Persona[]
   productServiceName: string
   productServiceDescription: string
+  keyFeatures: Feature[]
+  proofPoints: ProofPoint[]
+  personas: any[]
+  purpose?: string
+  productService?: 'product' | 'service'
+  approach?: string
+  targetCompanyProductService?: 'product' | 'service'
+  pricePerYearUSD?: number
+  jobTitles?: string[]
+  toneId?: number
+  personalityId?: number
+  languageId?: number
+  instructions?: any[]
+  leadsPerDay?: number
 }
 
 interface CampaignData {
@@ -63,31 +74,34 @@ interface Step2Props {
 import { Step2Validation, validateStep2, ValidationError } from 'src/utils/formValidation'
 
 // Update component definition to use forwardRef
-const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaignData, onUpdate }, ref) => {
+const Step2 = forwardRef<{ validateForm: () => boolean, updateFields: (data: any) => void }, Step2Props>(({ campaignData, onUpdate }, ref) => {
   const theme = useTheme()
+
+  // Add ref for the error message
+  const errorRef = useRef<HTMLDivElement>(null)
 
   // Add validation states
   const [errors, setErrors] = useState<ValidationError[]>([])
   const [showErrors, setShowErrors] = useState(false)
 
-  // Initialize featurePainPointPairs with at least one item
+  // Move personaOptions declaration before its usage
+  const personaOptions = campaignData.campaignDetails.personas.map(persona => persona.title)
+
+  // Initialize featurePainPointPairs with all personas selected by default
   const [featurePainPointPairs, setFeaturePainPointPairs] = useState<Feature[]>(
     campaignData.campaignDetails.keyFeatures.length > 0
       ? campaignData.campaignDetails.keyFeatures.map((feature, index) => ({
           feature: feature.feature,
           painPoint: feature.painPoint,
-          personas: feature.personas
+          personas: feature.personas.length > 0 ? feature.personas : personaOptions
         }))
-      : [{ feature: '', painPoint: '', personas: [] }] // Default to one empty item if none exist
+      : [{ feature: '', painPoint: '', personas: personaOptions }]
   )
 
   // State hooks for managing form fields
   const [proofPoints, setProofPoints] = useState<ProofPoint[]>(
     campaignData.campaignDetails.proofPoints || [{ proof: '', personas: [] }]
   )
-
-  // Extract persona options from campaign data
-  const personaOptions = campaignData.campaignDetails.personas.map(persona => persona.title)
 
   // Effect hook to update parent component whenever the local state changes
   useEffect(() => {
@@ -174,7 +188,7 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
 
   // Update handlers for the combined feature-pain point pairs
   const handleAddFeaturePainPointPair = () => {
-    setFeaturePainPointPairs([...featurePainPointPairs, { feature: '', painPoint: '', personas: [] }])
+    setFeaturePainPointPairs([...featurePainPointPairs, { feature: '', painPoint: '', personas: personaOptions }])
   }
 
   const handleRemoveFeaturePainPointPair = (index: number) => {
@@ -213,25 +227,96 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
     }
   }, [personaOptions, featurePainPointPairs])
 
-  // Add validation function
+  // Modify the validateForm function
   const validateForm = (): boolean => {
     const validationData: Step2Validation = {
-      productServiceName: campaignData.campaignDetails.productServiceName,
-      productServiceDescription: campaignData.campaignDetails.productServiceDescription,
-      keyFeatures: featurePainPointPairs,
-      proofPoints: proofPoints
+      productServiceName: campaignData.campaignDetails.productServiceName || '',
+      productServiceDescription: campaignData.campaignDetails.productServiceDescription || '',
+      keyFeatures: campaignData.campaignDetails.keyFeatures?.map(feature => ({
+        feature: feature.feature || '',
+        painPoint: feature.painPoint || '',
+        personas: feature.personas || []
+      })) || [],
+      proofPoints: campaignData.campaignDetails.proofPoints?.map(point => ({
+        proof: point.proof || '',
+        personas: point.personas || []
+      })) || []
     }
 
     const validationErrors = validateStep2(validationData)
     setErrors(validationErrors)
-    setShowErrors(true)
+    setShowErrors(true) // Always show validation state
 
-    return validationErrors.length === 0
+    // Debug logging
+    console.log('Step2 Validation Data:', validationData)
+    console.log('Step2 Validation Errors:', validationErrors)
+
+    // If there are errors, scroll to top
+    if (validationErrors.length > 0) {
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+
+    return validationErrors.length > 0 // Return true if there are errors
   }
 
   // Expose validateForm to parent
   useImperativeHandle(ref, () => ({
-    validateForm
+    validateForm: () => {
+      // Create validation data object from current state
+      const validationData: Step2Validation = {
+        productServiceName: campaignData.campaignDetails.productServiceName || '',
+        productServiceDescription: campaignData.campaignDetails.productServiceDescription || '',
+        keyFeatures: campaignData.campaignDetails.keyFeatures?.map(feature => ({
+          feature: feature.feature || '',
+          painPoint: feature.painPoint || '',
+          personas: feature.personas || []
+        })) || [],
+        proofPoints: campaignData.campaignDetails.proofPoints?.map(point => ({
+          proof: point.proof || '',
+          personas: point.personas || []
+        })) || []
+      }
+
+      const validationErrors = validateStep2(validationData)
+      setErrors(validationErrors)
+      setShowErrors(true) // Always show validation state
+
+      // Debug logging
+      console.log('Step2 Validation Data:', validationData)
+      console.log('Step2 Validation Errors:', validationErrors)
+
+      return validationErrors.length > 0 // Return true if there are errors
+    },
+    updateFields: (data: any) => {
+      if (!data?.campaignDetails) return
+
+      // Update all fields from draft
+      onUpdate({
+        campaignDetails: {
+          ...campaignData.campaignDetails,
+          productServiceName: data.campaignDetails.productServiceName || '',
+          productServiceDescription: data.campaignDetails.productServiceDescription || '',
+          keyFeatures: Array.isArray(data.campaignDetails.keyFeatures) 
+            ? data.campaignDetails.keyFeatures.map((feature: any) => ({
+                feature: feature.feature || '',
+                painPoint: feature.painPoint || '',
+                personas: Array.isArray(feature.personas) ? feature.personas : []
+              }))
+            : [],
+          proofPoints: Array.isArray(data.campaignDetails.proofPoints)
+            ? data.campaignDetails.proofPoints.map((point: any) => ({
+                proof: point.proof || '',
+                personas: Array.isArray(point.personas) ? point.personas : []
+              }))
+            : []
+        }
+      })
+
+      // Delay validation to ensure state updates are complete
+      setTimeout(() => {
+        validateForm()
+      }, 100)
+    }
   }))
 
   // Add error message helper
@@ -241,19 +326,21 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
 
   return (
     <>
-      {/* Add error summary at the top */}
-      {showErrors && errors.length > 0 && (
-        <Box sx={{ mb: 3 }}>
-          <Alert severity='error'>
-            <Typography variant='subtitle2'>Please fix the following errors:</Typography>
-            <Box component='ul' sx={{ m: 0, pl: 2 }}>
-              {errors.map((error, index) => (
-                <li key={index}>{error.message}</li>
-              ))}
-            </Box>
-          </Alert>
-        </Box>
-      )}
+      {/* Add ref to the error message container */}
+      <div ref={errorRef}>
+        {showErrors && errors.length > 0 && (
+          <Box sx={{ mb: 3 }}>
+            <Alert severity='error'>
+              Please fix the following errors:
+              <Box component='ul' sx={{ m: 0, pl: 2 }}>
+                {errors.map((error, index) => (
+                  <li key={index}>- {error.message}</li>
+                ))}
+              </Box>
+            </Alert>
+          </Box>
+        )}
+      </div>
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
         <Grid container spacing={3} width={'95%'} mx={'auto'}>
@@ -391,7 +478,7 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
                         Select the target Persona
                       </Typography>
                       <Grid container spacing={1} sx={{ mb: 3 }}>
-                        {personaOptions.map((option, optionIndex) => (
+                        {personaOptions.map(option => (
                           <Grid item key={option}>
                             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                               <Chip
@@ -417,24 +504,18 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
                                   fontSize: '16px',
                                   fontWeight: 500,
                                   border: '2px solid',
-                                  borderColor: item.personas.includes(option) ? theme.palette.primary.main : '#e3e3e3',
-                                  color: item.personas.includes(option) ? theme.palette.primary.white : '#344054',
-                                  backgroundColor: item.personas.includes(option)
-                                    ? theme.palette.primary.main
-                                    : theme.palette.primary.white,
+                                  borderColor: theme.palette.primary.main,
+                                  color: theme.palette.primary.white,
+                                  backgroundColor: theme.palette.primary.main,
                                   '&:hover': {
-                                    backgroundColor: item.personas.includes(option)
-                                      ? theme.palette.primary.main
-                                      : theme.palette.primary.white,
-                                    color: item.personas.includes(option)
-                                      ? theme.palette.primary.white
-                                      : theme.palette.primary.main,
+                                    backgroundColor: theme.palette.primary.main,
+                                    color: theme.palette.primary.white,
                                     border: `2px solid ${theme.palette.primary.main}`
                                   },
                                   '& .MuiChip-label': {
                                     padding: 0
                                   },
-                                  boxShadow: item.personas.includes(option) ? '0 2px 4px rgba(0,0,0,0.1)' : 'none'
+                                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
                                 }}
                               />
                             </motion.div>
@@ -442,40 +523,7 @@ const Step2 = forwardRef<{ validateForm: () => boolean }, Step2Props>(({ campaig
                         ))}
                       </Grid>
                     </>
-                  ) : personaOptions.length === 1 ? (
-                    // If there's only one persona, don't show any selection UI
-                    <Typography sx={{ display: 'none' }}>
-                      {item.personas.length === 0 &&
-                        (() => {
-                          handleFieldChange(setFeaturePainPointPairs, featurePainPointPairs, index, 'personas', [
-                            personaOptions[0]
-                          ])
-                          return null
-                        })()}
-                    </Typography>
-                  ) : (
-                    // Show the "No personas created yet" message
-                    <>
-                      <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 2 }}>
-                        Select the target Persona
-                      </Typography>
-                      <Box
-                        sx={{
-                          p: 3,
-                          textAlign: 'center',
-                          borderRadius: 2,
-                          mb: 3
-                        }}
-                      >
-                        <Typography color='primary.black' sx={{ mb: 1 }}>
-                          No personas created yet 🙃
-                        </Typography>
-                        <Typography variant='body2' color='text.secondary'>
-                          Please create personas on the ICP page first
-                        </Typography>
-                      </Box>
-                    </>
-                  )}
+                  ) : null}
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mt: 3, mb: 2 }}>
                       Define the Pain Point of the customer

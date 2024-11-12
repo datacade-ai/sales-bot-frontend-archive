@@ -57,7 +57,8 @@ const CampaignGrid: React.FC = () => {
                   display: 'flex',
                   justifyContent: 'center',
                   alignItems: 'center',
-                  position: 'absolute',
+                  // position: 'absolute',
+                  marginTop: '250px',
                   zIndex: 3
                 }}
               >

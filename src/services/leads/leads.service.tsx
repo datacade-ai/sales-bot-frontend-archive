@@ -52,8 +52,18 @@ export interface RecipientCompany {
 }
 
 interface TalkingPoint {
-  heading: string
-  body: string
+  question: string
+  answer: string
+  sources: {
+    is_relevant: boolean
+    reason: string
+    url: string
+  }[]
+}
+
+interface TalkingPoints {
+  basic_info: string[]
+  research_results: string[]
 }
 
 export interface LeadResponse {
@@ -83,7 +93,7 @@ export interface LeadResponse {
   primaryDomain: string
   educationHistory: any | null
   employmentHistory: LeadEmploymentHistoryItem[]
-  talkingPoints: TalkingPoint[]
+  talkingPoints: TalkingPoints
   campaignId: number | null
   communicationHistory: {
     createdAt: string
@@ -91,6 +101,7 @@ export interface LeadResponse {
     channel: string
     isIncoming: boolean
   }[]
+  oid: number
 }
 
 export interface LeadListItem {
@@ -165,6 +176,8 @@ export const getLeadsList = async (
 export const getLeadById = async (id: number): Promise<LeadResponse> => {
   try {
     const response = await getRequest(`/leads/?leadId=${id}`)
+    
+    // Return the response directly without parsing
     return response.content as LeadResponse
   } catch (error) {
     console.error('Error getting lead by ID:', error)

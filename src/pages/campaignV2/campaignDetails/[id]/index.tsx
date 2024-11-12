@@ -17,9 +17,21 @@ import {
   CircularProgress,
   Button
 } from '@mui/material'
+import { styled } from '@mui/material/styles'
 import { forwardRef } from 'react'
 import { motion } from 'framer-motion'
-import { Rocket, Settings, Users, Briefcase, TrendingUp } from 'lucide-react'
+import {
+  Rocket,
+  Settings,
+  Users,
+  Briefcase,
+  TrendingUp,
+  Megaphone,
+  UserCheck,
+  MessageCircle,
+  AlertCircle,
+  Clock
+} from 'lucide-react'
 import {
   getCampaignParentStats,
   CampaignParentStatsResponse,
@@ -79,6 +91,43 @@ const ComingSoonTab = () => (
     </Typography>
   </Box>
 )
+
+// Add these styled components
+const StatBox = styled(Card)({
+  borderRadius: '16px',
+  boxShadow: '0px 0px 20px 2px rgba(0, 0, 0, 0.1)',
+  backgroundColor: '#FFFFFF',
+  color: '#000000',
+  padding: '20px',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  transition: 'transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out',
+  '&:hover': {
+    transform: 'translateY(-5px)',
+    boxShadow: '0 6px 12px rgba(0, 0, 0, 0.15)'
+  }
+})
+
+const IconWrapper = styled(Box)({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: 'rgba(153, 90, 232, 0.1)',
+  borderRadius: '12px',
+  width: '48px',
+  height: '48px',
+  marginBottom: '16px'
+})
+
+// Replace the existing Box with this BentoGrid styled component
+const BentoGrid = styled(Box)({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(4, 1fr)',
+  gridTemplateRows: 'repeat(2, 1fr)',
+  gap: '24px'
+})
 
 const CampaignDetails: React.FC = () => {
   const theme = useTheme()
@@ -477,7 +526,7 @@ const CampaignDetails: React.FC = () => {
         }}
       >
         <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
-          {campaign.name}
+          Campaign Details - {campaign.name}
         </Typography>
         <Button
           variant='contained'
@@ -642,60 +691,6 @@ const CampaignDetails: React.FC = () => {
         <ComingSoonTab />
       </TabPanel>
       <TabPanel value={value} index={3}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-evenly',
-            gap: '24px',
-            // padding: '24px',
-            paddingBottom: '24px',
-            borderBottom: '1px solid #EEEEEE'
-          }}
-        >
-          <div>
-            <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-              Leads Contacted
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant='h4' color='primary.black' fontWeight='600'>
-                {campaignStats?.totals.uniqueLeadsContacted || 0}
-              </Typography>
-            </Box>
-          </div>
-
-          <div>
-            <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-              Total Replies
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant='h4' color='primary.black' fontWeight='600'>
-                {campaignStats?.totals.uniqueReplies || 0}
-              </Typography>
-            </Box>
-          </div>
-
-          <div>
-            <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-              Positive Replies
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant='h4' color='primary.black' fontWeight='600'>
-                {campaignStats?.totals.uniquePositiveReplies || 0}
-              </Typography>
-            </Box>
-          </div>
-
-          <div>
-            <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-              Bounce Rate
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant='h4' color='primary.black' fontWeight='600'>
-                {campaignStats?.totals.uniqueBounced || 0}
-              </Typography>
-            </Box>
-          </div>
-        </div>
         <Card
           sx={{
             boxShadow: 'none',
@@ -709,6 +704,83 @@ const CampaignDetails: React.FC = () => {
             </Box>
           </CardContent>
         </Card>
+        <BentoGrid>
+          {[
+            {
+              icon: Megaphone,
+              label: 'Emails Sent',
+              value: campaignStats?.totals.totalEmailsSent,
+              color: 'red',
+              bgColor: '#fde8ec',
+              gridArea: '1 / 1 / 3 / 2'
+            },
+            {
+              icon: Users,
+              label: 'Unique Leads Contacted',
+              value: campaignStats?.totals.uniqueLeadsContacted,
+              color: '#d2b478',
+              bgColor: '#fef9da',
+              gridArea: '1 / 2 / 2 / 3'
+            },
+            {
+              icon: UserCheck,
+              label: 'Unique Replies',
+              value: campaignStats?.totals.uniqueReplies,
+              color: '#4388c3',
+              bgColor: '#dbecfc',
+              gridArea: '2 / 2 / 3 / 3'
+            },
+            {
+              icon: MessageCircle,
+              label: 'Unique Positive Replies',
+              value: campaignStats?.totals.uniquePositiveReplies,
+              color: '#51a24f',
+              bgColor: '#e4f5e3',
+              gridArea: '1 / 3 / 2 / 4'
+            },
+            {
+              icon: AlertCircle,
+              label: 'Unique Bounced',
+              value: campaignStats?.totals.uniqueBounced,
+              color: '#ff6b6b',
+              bgColor: '#fde8ec',
+              gridArea: '2 / 3 / 3 / 4'
+            },
+            {
+              icon: Clock,
+              label: 'Out of Office',
+              value: campaignStats?.totals.totalOOOMessages,
+              color: '#845EC2',
+              bgColor: '#fef9da',
+              gridArea: '1 / 4 / 3 / 5'
+            }
+          ].map((stat, index) => (
+            <StatBox key={index} sx={{ gridArea: stat.gridArea, mt: 2 }}>
+              <IconWrapper sx={{ backgroundColor: stat.bgColor }}>
+                <stat.icon size={24} color={stat.color} />
+              </IconWrapper>
+              <Typography color='#475467' variant='body2' sx={{ mb: 1 }}>
+                {stat.label}
+              </Typography>
+              <Typography variant='h4' color='primary.black' fontWeight='600'>
+                {stat.value || 0}
+              </Typography>
+            </StatBox>
+          ))}
+        </BentoGrid>
+        {/* <Card
+          sx={{
+            boxShadow: 'none',
+            border: 'none',
+            overflow: 'hidden'
+          }}
+        >
+          <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
+            <Box sx={{ height: '400px', p: 2 }}>
+              <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
+            </Box>
+          </CardContent>
+        </Card> */}
         {/* <ComingSoonTab /> */}
       </TabPanel>
     </Box>

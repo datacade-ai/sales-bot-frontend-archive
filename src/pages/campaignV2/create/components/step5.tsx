@@ -26,32 +26,45 @@ const SectionTitle: React.FC<SectionTitleProps> = ({ children }) => {
   )
 }
 
-const Step5 = forwardRef<{ validateForm: () => boolean }, Step5Props>(
-  ({ onSubmit, campaignData, setCurrentBot, setCurrentPrompt, setCurrentInstructions, onUpdate }, ref) => {
-    const theme = useTheme()
-    const topRef = useRef<HTMLDivElement>(null)
+const Step5 = forwardRef<{ validateForm: () => boolean, updateFields: (data: any) => void }, Step5Props>(({
+  onSubmit,
+  campaignData,
+  setCurrentBot,
+  setCurrentPrompt,
+  setCurrentInstructions,
+  onUpdate
+}, ref) => {
+  const theme = useTheme()
+  const topRef = useRef<HTMLDivElement>(null)
 
     const [errors, setErrors] = useState<ValidationError[]>([])
     const [showErrors, setShowErrors] = useState(false)
     const [campaignName, setCampaignName] = useState(campaignData.campaign?.name || '')
     const [numberOfLeads, setNumberOfLeads] = useState<number>(campaignData.campaignDetails?.leadsPerDay || 25)
 
-    const validateForm = (): boolean => {
-      const validationData: Step5Validation = {
-        campaignName: campaignName,
-        leadsPerDay: numberOfLeads
-      }
+  const validateForm = (): boolean => {
+    const validationData: Step5Validation = {
+      campaignName: campaignName.trim(),
+      leadsPerDay: numberOfLeads
+    }
 
       const validationErrors = validateStep5(validationData)
       setErrors(validationErrors)
       setShowErrors(true)
 
-      return validationErrors.length === 0
-    }
+    console.log('Validating form with data:', validationData);
+    console.log('Validation errors:', validationErrors);
 
-    useImperativeHandle(ref, () => ({
-      validateForm
-    }))
+    return validationErrors.length > 0
+  }
+
+  useImperativeHandle(ref, () => ({
+    validateForm,
+    updateFields: (data: any) => {
+      setCampaignName(data.campaign?.name || '')
+      setNumberOfLeads(data.campaignDetails?.leadsPerDay || 25)
+    }
+  }))
 
     const getErrorMessage = (fieldName: string): string | undefined => {
       const error = errors.find(e => e.field === fieldName)
@@ -79,59 +92,59 @@ const Step5 = forwardRef<{ validateForm: () => boolean }, Step5Props>(
       })
     }
 
-    return (
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <Box sx={{ mb: 5, width: '95%', mx: 'auto' }}>
-          {showErrors && errors.length > 0 && (
-            <Box sx={{ mb: 3 }}>
-              <Alert severity='error'>
-                <Typography variant='subtitle2'>Please fix the following errors:</Typography>
-                <Box component='ul' sx={{ m: 0, pl: 2 }}>
-                  {errors.map((error, index) => (
-                    <li key={index}>{error.message}</li>
-                  ))}
-                </Box>
-              </Alert>
-            </Box>
-          )}
+  return (
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+      <Box sx={{ mb: 5, width: '95%', mx: 'auto' }}>
+        {showErrors && errors.length > 0 && (
+          <Box sx={{ mb: 3 }}>
+            <Alert severity="error" sx={{ mb: 2 }}>
+              <Typography variant="subtitle2">Please fix the following errors:</Typography>
+              <Box component="ul" sx={{ m: 0, pl: 2 }}>
+                {errors.map((error, index) => (
+                  <li key={index}>{error.message}</li>
+                ))}
+              </Box>
+            </Alert>
+          </Box>
+        )}
+        
+        <div ref={topRef}></div>
+        <div
+          style={{
+            borderBottom: '1px solid #EEEEEE',
+            paddingBottom: 20,
+            paddingTop: 20,
+            textAlign: 'left'
+          }}
+        >
+          <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
+            Launch your Campaign
+          </Typography>
+          <Typography color={'primary.black'}>Great job! Get ready to launch our campaign</Typography>
+        </div>
 
-          <div ref={topRef}></div>
-          <div
-            style={{
-              borderBottom: '1px solid #EEEEEE',
-              paddingBottom: 20,
-              paddingTop: 20,
-              textAlign: 'left'
+        <div style={{ paddingTop: '20px' }}>
+          <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
+            Finally, give your campaign a name
+          </Typography>
+          <TextField
+            sx={{ mt: 2 }}
+            label='Campaign Name'
+            variant='outlined'
+            fullWidth
+            value={campaignName}
+            onChange={handleCampaignNameChange}
+            error={showErrors && !!getErrorMessage('campaignName')}
+            helperText={showErrors && getErrorMessage('campaignName')}
+            required
+            onBlur={() => {
+              if (campaignName.trim().length === 0) {
+                setErrors([{ field: 'campaignName', message: 'Campaign name is required' }])
+                setShowErrors(true)
+              }
             }}
-          >
-            <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-              Launch your Campaign
-            </Typography>
-            <Typography color={'primary.black'}>Great job! Get ready to launch our campaign</Typography>
-          </div>
-
-          <div style={{ paddingTop: '20px' }}>
-            <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-              Finally, give your campaign a name
-            </Typography>
-            <TextField
-              sx={{
-                mt: 2,
-                '& .MuiInputBase-root.MuiOutlinedInput-root': {
-                  borderRadius: '12px',
-                  color: theme.palette.primary.black,
-                  fontWeight: 500
-                }
-              }}
-              variant='outlined'
-              fullWidth
-              placeholder='Enter campaign name'
-              value={campaignName}
-              onChange={handleCampaignNameChange}
-              error={showErrors && !!getErrorMessage('campaignName')}
-              helperText={showErrors && getErrorMessage('campaignName')}
-            />
-          </div>
+          />
+        </div>
 
           <div style={{ paddingTop: 20 }}>
             <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>

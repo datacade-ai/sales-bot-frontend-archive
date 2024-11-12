@@ -169,7 +169,8 @@ const InboxContent: React.FC = () => {
           flexGrow: 1,
           p: { xs: 2, md: 3 },
           overflowY: 'auto',
-          bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white
+          bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white,
+            maxWidth: 'calc(100% - 470px)'
         }}
       >
         {selectedThreadId ? (

@@ -113,7 +113,7 @@ const StyledRadioCard = styled(Box)<StyledRadioCardProps>(({ theme, selected }) 
   justifyContent: 'flex-start' // Align content to the left
 }))
 
-const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaignData, onUpdate, onNext }, ref) => {
+const Step1 = forwardRef<{ validateForm: () => boolean, updateFields: (data: any) => void }, Step1Props>(({ campaignData, onUpdate, onNext }, ref) => {
   const theme = useTheme()
 
   const [campaignName, setCampaignName] = useState<string>(campaignData.campaign.name || '')
@@ -146,10 +146,16 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
   const personasRef = useRef<HTMLDivElement>(null)
   const advancedRef = useRef<HTMLDivElement>(null)
 
-  const [employeeRangeValues, setEmployeeRangeValues] = useState<[number, number]>([1, 1000])
+  const [employeeRangeValues, setEmployeeRangeValues] = useState<number[]>([
+    campaignData.searchParameters?.numEmployeesRange?.minimum || 1,
+    campaignData.searchParameters?.numEmployeesRange?.maximum || 5000
+  ])
 
   const [errors, setErrors] = useState<ValidationError[]>([])
   const [showErrors, setShowErrors] = useState(false)
+
+  // Add ref for the error message
+  const errorRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handleScroll = () => {
@@ -193,13 +199,105 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
 
     const validationErrors = validateStep1(validationData)
     setErrors(validationErrors)
-    setShowErrors(true)
+    setShowErrors(validationErrors.length > 0)
+
+    console.log('Validation Data:', validationData)
+    console.log('Validation Errors:', validationErrors)
+
+    // If there are errors, scroll to top
+    if (validationErrors.length > 0) {
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      // Alternative approach using window.scrollTo
+      // window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
 
     return validationErrors.length === 0
   }
 
   useImperativeHandle(ref, () => ({
-    validateForm
+    validateForm: () => {
+      // Create validation data object from current state
+      const validationData: Step1Validation = {
+        personas: personas.map(p => ({
+          title: p.title || '',
+          jobFunction: p.jobFunction || [],
+          seniority: p.seniority || []
+        })),
+        targetCompanyProductService,
+        employeeRange: {
+          min: employeeRangeValues[0],
+          max: employeeRangeValues[1]
+        },
+        targetCountries,
+        industries,
+        keywords,
+        revenueRange: {
+          min: revenueRange[0],
+          max: revenueRange[1]
+        },
+        fundingStages,
+        productService,
+        customerDescriptions: []
+      }
+
+      const validationErrors = validateStep1(validationData)
+      setErrors(validationErrors)
+      setShowErrors(true) // Always show validation state
+
+      // Debug logging
+      console.log('Step1 Validation Data:', validationData)
+      console.log('Step1 Validation Errors:', validationErrors)
+
+      return validationErrors.length > 0 // Return true if there are errors
+    },
+    updateFields: (data: any) => {
+      if (!data) return
+
+      // Update all fields from draft
+      if (data.campaignDetails) {
+        if (data.campaignDetails.productService) {
+          setProductService(data.campaignDetails.productService)
+        }
+        if (data.campaignDetails.targetCompanyProductService) {
+          setTargetCompanyProductService(data.campaignDetails.targetCompanyProductService)
+        }
+        if (Array.isArray(data.campaignDetails.personas)) {
+          setPersonas(data.campaignDetails.personas)
+        }
+      }
+
+      if (data.searchParameters) {
+        if (Array.isArray(data.searchParameters.industries)) {
+          setIndustries(data.searchParameters.industries)
+        }
+        if (Array.isArray(data.searchParameters.keywords)) {
+          setKeywords(data.searchParameters.keywords)
+        }
+        if (Array.isArray(data.searchParameters.locations)) {
+          setTargetCountries(data.searchParameters.locations)
+        }
+        if (data.searchParameters.numEmployeesRange) {
+          setEmployeeRangeValues([
+            data.searchParameters.numEmployeesRange.minimum || 1,
+            data.searchParameters.numEmployeesRange.maximum || 5000
+          ])
+        }
+        if (data.searchParameters.revenueRange) {
+          setRevenueRange([
+            data.searchParameters.revenueRange.min || 0,
+            data.searchParameters.revenueRange.max || 100
+          ])
+        }
+        if (Array.isArray(data.searchParameters.fundingStages)) {
+          setFundingStages(data.searchParameters.fundingStages)
+        }
+      }
+
+      // Delay validation to ensure state updates are complete
+      setTimeout(() => {
+        validateForm()
+      }, 100)
+    }
   }))
 
   useEffect(() => {
@@ -212,28 +310,34 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
         name: campaignName
       },
       campaignDetails: {
-        productService: productService,
-        personas: personas,
-        targetCompanyProductService: targetCompanyProductService
+        productService,
+        targetCompanyProductService,
+        personas
       },
       searchParameters: {
-        industries: industries,
-        keywords: [...industries, ...keywords], // Combine industries and keywords
+        industries,
+        keywords,
         locations: targetCountries,
-        employeeRange: employeeRange,
-        revenueRange: revenueRange,
-        fundingStages: fundingStages
+        numEmployeesRange: {
+          minimum: employeeRangeValues[0],
+          maximum: employeeRangeValues[1]
+        },
+        revenueRange: {
+          min: revenueRange[0],
+          max: revenueRange[1]
+        },
+        fundingStages
       }
     })
   }, [
     campaignName,
     productService,
-    personas,
     targetCompanyProductService,
+    personas,
     industries,
     keywords,
     targetCountries,
-    employeeRange,
+    employeeRangeValues,
     revenueRange,
     fundingStages
   ])
@@ -256,7 +360,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
     }
     setPersonas(updatedPersonas)
 
-    // Trigger validation if showErrors is true
     if (showErrors) {
       validateForm()
     }
@@ -270,7 +373,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
     `${section}-${value.replace(/\s+/g, '-').toLowerCase()}-${index}`
 
   const SectionTitle = ({ children }: { children: React.ReactNode }) => (
-    // <Typography variant='h6' gutterBottom sx={{ color: theme.palette.primary.main, fontWeight: 'bold', mt: 0, mb: 2 }}>
     <Typography variant='h6' gutterBottom sx={{ color: theme.palette.primary.main, fontWeight: 'bold', mt: 0, mb: 2 }}>
       {children}
     </Typography>
@@ -288,8 +390,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
     <TextField
       select
       fullWidth
-      // label={label}
-      // label={label}
       value={value}
       onChange={e => setValue(e.target.value)}
       SelectProps={{
@@ -327,15 +427,15 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
   )
 
   const handleEmployeeRangeChange = (event: Event, newValue: number | number[]) => {
-    const values = newValue as [number, number]
-    setEmployeeRangeValues(values)
-
-    // Update the campaign data with the new range values
+    const rangeValues = newValue as number[]
+    setEmployeeRangeValues(rangeValues)
+    
     onUpdate({
       searchParameters: {
+        ...campaignData.searchParameters,
         numEmployeesRange: {
-          minimum: values[0],
-          maximum: values[1]
+          minimum: rangeValues[0],
+          maximum: rangeValues[1]
         }
       }
     })
@@ -354,7 +454,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
   }
 
   const getErrorMessage = (fieldName: string): string | undefined => {
-    // Handle nested field names (for personas)
     if (fieldName.includes('.')) {
       const [parent, index, child] = fieldName.split('.')
       return errors.find(error => error.field === `${parent}[${index}].${child}`)?.message
@@ -373,16 +472,19 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-      {showErrors && errors.length > 0 && (
-        <Alert severity='error' sx={{ mb: 2 }}>
-          Please fix the following errors before proceeding
-          <Box component='ul' sx={{ m: 0, pl: 2 }}>
-            {errors.map((error, index) => (
-              <li key={index}>{error.message}</li>
-            ))}
-          </Box>
-        </Alert>
-      )}
+      {/* Add ref to the error message container */}
+      <div ref={errorRef}>
+        {showErrors && errors.length > 0 && (
+          <Alert severity='error' sx={{ mb: 2 }}>
+            Please fix the following errors before proceeding:
+            <Box component='ul' sx={{ m: 0, pl: 2 }}>
+              {errors.map((error, index) => (
+                <li key={index}>- {error.message}</li>
+              ))}
+            </Box>
+          </Alert>
+        )}
+      </div>
 
       <Box ref={targetCompaniesRef} sx={{ mb: 5, textAlign: 'center' }}>
         <div
@@ -413,7 +515,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
           <RadioGroup
             value={targetCompanyProductService}
             onChange={e => setTargetCompanyProductService(e.target.value as 'product' | 'service')}
-            // onError={!!getErrorMessage('targetCompanyProductService')}
           >
             <Grid container spacing={3}>
               {[
@@ -454,7 +555,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                           <Box sx={{ textAlign: 'left', flexGrow: 1 }}>
                             <Typography
                               variant='subtitle1'
-                              // fontSize={16}
                               color={targetCompanyProductService === option.value ? 'primary.main' : 'primary.black'}
                               sx={{ fontWeight: '500' }}
                             >
@@ -462,7 +562,6 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                             </Typography>
                             <Typography
                               variant='body2'
-                              // fontSize={14}
                               color={targetCompanyProductService === option.value ? 'primary.main' : 'text.secondary'}
                             >
                               {option.description}
@@ -577,7 +676,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                 onChange={(_, newValue) => setTargetCountries(newValue as string[])}
                 sx={{
                   '& .MuiOutlinedInput-root': {
-                    height: '56px',
+                    height: 'auto',
                     borderColor:
                       showErrors && getErrorMessage('targetCountries')
                         ? theme.palette.error.main
@@ -951,7 +1050,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ campaig
                         <TextField
                           value={persona.title}
                           onChange={e => handlePersonaChange(personaIndex, 'title', e.target.value)}
-                          placeholder='Persona name'
+                          placeholder='Untitled'
                           variant='outlined'
                           error={showErrors && !!getErrorMessage(`personas.${personaIndex}.title`)}
                           helperText={showErrors && getErrorMessage(`personas.${personaIndex}.title`)}
