@@ -8,46 +8,36 @@ import {
   Typography,
   Grid,
   Button,
-  Chip,
   Box,
-  Paper,
-  Divider,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   DialogTitle,
-  List,
-  ListItem,
-  ListItemText,
   Pagination,
   ButtonGroup,
-  Menu,
-  MenuItem,
-  IconButton,
-  TypographyProps,
   Radio,
   RadioGroup,
   FormControlLabel,
   FormControl,
   FormLabel,
   Alert,
-  Snackbar
+  Snackbar,
+  Menu,
+  MenuItem
 } from '@mui/material'
-import { Trash2, CalendarClock, SendHorizonal, Building2, MapPin, X } from 'lucide-react'
+import {  CalendarClock, SendHorizonal, X, ListFilter } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
 import { PendingEmail, DiscardReason } from 'src/services/pending-approval/pendingApproval.service'
-import { EditorState, convertToRaw, ContentState, convertFromHTML } from 'draft-js'
+import { EditorState, convertToRaw, ContentState,  } from 'draft-js'
 import draftToHtml from 'draftjs-to-html'
-import dynamic from 'next/dynamic'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
-import { motion, AnimatePresence, MotionProps } from 'framer-motion'
 import { useTheme } from '@mui/material/styles'
 import { useRouter } from 'next/router'
-import Link from 'next/link'
 
 import NavTabs from './navTabs'
 import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
+import { getCampaignDropdownOptions } from 'src/services/pending-approval/pendingApproval.service'
 
 // Dynamically import html-to-draftjs to avoid SSR issues
 const htmlToDraft = typeof window === 'object' && require('html-to-draftjs').default
@@ -66,6 +56,11 @@ const htmlToEditorState = (html: string): EditorState => {
     return EditorState.createWithContent(contentState)
   }
   return EditorState.createEmpty()
+}
+
+interface CampaignDropdownItem {
+  parentId: number
+  name: string
 }
 
 const PendingApprovalList: React.FC = () => {
@@ -116,6 +111,10 @@ const PendingApprovalList: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedLead, setSelectedLead] = useState<any>(null)
 
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
+  const [campaigns, setCampaigns] = useState<CampaignDropdownItem[]>([])
+  const [selectedCampaign, setSelectedCampaign] = useState<CampaignDropdownItem | null>(null)
+
   useEffect(() => {
     // This will run only after the component has mounted on the client side
     setIsClient(true)
@@ -125,7 +124,11 @@ const PendingApprovalList: React.FC = () => {
     if (isClient) {
       const fetchData = async () => {
         try {
-          await fetchPendingEmails(currentPage, 10)
+          await fetchPendingEmails(
+            currentPage, 
+            10, 
+            selectedCampaign?.parentId  // Pass the selected campaign ID if it exists
+          )
         } catch (err) {
           setAlertMessage('Failed to fetch pending emails')
           setAlertSeverity('error')
@@ -134,7 +137,7 @@ const PendingApprovalList: React.FC = () => {
       }
       fetchData()
     }
-  }, [currentPage, isClient])
+  }, [currentPage, isClient, selectedCampaign]) // Add selectedCampaign to dependencies
 
   useEffect(() => {
     const initializeEmailData = () => {
@@ -168,6 +171,22 @@ const PendingApprovalList: React.FC = () => {
       initializeEmailData()
     }
   }, [pendingEmails])
+
+  useEffect(() => {
+    const fetchCampaigns = async () => {
+      try {
+        const campaignOptions = await getCampaignDropdownOptions()
+        setCampaigns(campaignOptions)
+      } catch (error) {
+        console.error('Error fetching campaigns:', error)
+        setAlertMessage('Failed to fetch campaign options')
+        setAlertSeverity('error')
+        setAlertOpen(true)
+      }
+    }
+
+    fetchCampaigns()
+  }, []) // Empty dependency array means this runs once on mount
 
   const handleLeadClick = (leadId: number) => {
     router.push(`/leads/leadDetails/${leadId}`)
@@ -356,7 +375,7 @@ const PendingApprovalList: React.FC = () => {
   }
 
   const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
-    setCurrentPage(value)
+    setCurrentPage(value, selectedCampaign?.parentId)
   }
 
   const handleCloseAlert = (event?: React.SyntheticEvent | Event, reason?: string) => {
@@ -372,6 +391,20 @@ const PendingApprovalList: React.FC = () => {
     setDrawerOpen(true)
   }
 
+  const handleFilterClick = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget)
+  }
+
+  const handleFilterClose = () => {
+    setAnchorEl(null)
+  }
+
+  const handleCampaignSelect = (campaign: CampaignDropdownItem) => {
+    setSelectedCampaign(campaign)
+    setCurrentPage(1, campaign.parentId) // Pass the campaign ID when changing filters
+    handleFilterClose()
+  }
+
   return (
     <Box
       style={{
@@ -384,22 +417,21 @@ const PendingApprovalList: React.FC = () => {
     >
       <div
         style={{
-          // marginBottom: '25px',
           width: '100%',
           paddingTop: '25px',
           paddingBottom: '25px',
           borderBottom: '1px solid #EEEEEE',
-          paddingLeft: '35px'
+          paddingLeft: '35px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center'
         }}
       >
-        <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
+        <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600}>
           <span
             style={{
               backgroundColor: theme.palette.primary.lightPink,
-              // border: `1px solid ${theme.palette.primary.l}`,
-              // backgroundColor: theme.palette.primary.white,
               color: theme.palette.primary.dark,
-              // color: theme.palette.primary.black,
               paddingLeft: '10px',
               paddingRight: '10px',
               paddingTop: '5px',
@@ -409,15 +441,62 @@ const PendingApprovalList: React.FC = () => {
               fontWeight: 500
             }}
           >
-            {/* 1000 */}
             {totalRecords}
           </span>{' '}
           emails awaiting your magic touch ✉️
         </Typography>
-        {/* <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
-          <span style={{ color: theme.palette.primary.main }}>✨ {totalRecords} ✨</span> emails awaiting your magic
-          touch ✉️
-        </Typography> */}
+
+        <Box sx={{ pr: 4 }}>
+          <Button
+            onClick={handleFilterClick}
+            startIcon={<ListFilter size={20} />}
+            sx={{
+              background: 'none',
+              backgroundColor: theme.palette.primary.white,
+              color: theme.palette.primary.black,
+              borderRadius: '50px',
+              border: '1px solid #D0D5DD',
+              boxShadow: 'none',
+              '&:hover': {
+                color: theme.palette.primary.main,
+                borderColor: theme.palette.primary.main
+              }
+            }}
+          >
+            {selectedCampaign ? selectedCampaign.name || `Campaign ${selectedCampaign.parentId}` : 'Filter Campaign'}
+          </Button>
+        </Box>
+
+        <Menu
+          anchorEl={anchorEl}
+          open={Boolean(anchorEl)}
+          onClose={handleFilterClose}
+          PaperProps={{
+            sx: {
+              mt: 1,
+              maxHeight: 300,
+              width: '200px',
+              '& .MuiMenuItem-root': {
+                px: 2,
+                py: 1,
+                borderRadius: 1,
+                '&:hover': {
+                  backgroundColor: 'primary.lighter'
+                }
+              }
+            }
+          }}
+        >
+          {campaigns.map((campaign) => (
+            <MenuItem 
+              key={campaign.parentId}
+              onClick={() => handleCampaignSelect(campaign)}
+              selected={selectedCampaign?.parentId === campaign.parentId}
+            >
+              {campaign.name || `Campaign ${campaign.parentId}`}
+            </MenuItem>
+          ))}
+        </Menu>
       </div>
       {pendingEmails.length > 0 ? (
         pendingEmails.map((email: PendingEmail) => (

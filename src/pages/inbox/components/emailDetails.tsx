@@ -1,6 +1,6 @@
 import parse, { HTMLReactParserOptions, Element } from 'html-react-parser'
 import DOMPurify from 'dompurify'
-import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider, Button, CircularProgress } from '@mui/material'
+import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider, Button, CircularProgress, Alert, Snackbar } from '@mui/material'
 import { formatDistanceToNow } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
@@ -81,6 +81,15 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   const [showCollapseButton, setShowCollapseButton] = useState(false)
   const [lastScrollTop, setLastScrollTop] = useState(0)
   const [isLeadDrawerOpen, setIsLeadDrawerOpen] = useState(false)
+  const [alertState, setAlertState] = useState<{
+    open: boolean;
+    message: string;
+    severity: 'success' | 'error';
+  }>({
+    open: false,
+    message: '',
+    severity: 'success'
+  });
 
   // Add these helper functions
   const getSenderDisplay = (email: EmailMessage) => {
@@ -134,7 +143,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
     const content = draftToHtml(convertToRaw(editorState.getCurrentContent()))
     if (!content.trim()) return
 
-    setIsSending(true) // Disable button while sending
+    setIsSending(true)
 
     try {
       await replyToEmailApi({
@@ -142,30 +151,50 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
         reply: content
       })
 
-      // Reset editor state after successful send
+      const newEmail: EmailMessage = {
+        messageId: `sent-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        body: content,
+        isIncoming: false,
+        sendFrom: 'You',
+        sentTo: thread?.email || ''
+      }
+
+      setCurrentEmailData(prevEmails => [...prevEmails, newEmail])
       setEditorState(EditorState.createEmpty())
 
-      // Refresh the thread to show new message
-      if (thread?.threadId) {
-        await fetchEmailsForThread(thread.threadId)
+      // Show success alert
+      setAlertState({
+        open: true,
+        message: 'Reply sent but it may take a minute to update the thread',
+        severity: 'success'
+      })
 
-        // Scroll to the latest message after a brief delay
-        setTimeout(() => {
-          const container = document.querySelector('.email-details-container')
-          if (container) {
-            container.scrollTo({
-              top: container.scrollHeight,
-              behavior: 'smooth'
-            })
-          }
-        }, 100)
-      }
+      setTimeout(() => {
+        const container = document.querySelector('.email-details-container')
+        if (container) {
+          container.scrollTo({
+            top: container.scrollHeight,
+            behavior: 'smooth'
+          })
+        }
+      }, 100)
+
     } catch (error) {
       console.error('Error sending reply:', error)
-      // You might want to show an error message to the user here
+      // Show error alert
+      setAlertState({
+        open: true,
+        message: 'Failed to send reply. Please try again.',
+        severity: 'error'
+      })
     } finally {
-      setIsSending(false) // Re-enable button after send attempt
+      setIsSending(false)
     }
+  }
+
+  const handleCloseAlert = () => {
+    setAlertState(prev => ({ ...prev, open: false }))
   }
 
   // Find the scheduled message if in scheduled view
@@ -825,6 +854,21 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
           )}
         </Box>
       </motion.div>
+
+      <Snackbar
+        open={alertState.open}
+        autoHideDuration={6000}
+        onClose={handleCloseAlert}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <Alert 
+          onClose={handleCloseAlert} 
+          severity={alertState.severity}
+          sx={{ width: '100%' }}
+        >
+          {alertState.message}
+        </Alert>
+      </Snackbar>
 
       <LeadInfoDrawer
         open={isLeadDrawerOpen}
