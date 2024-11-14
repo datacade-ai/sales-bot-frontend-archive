@@ -130,22 +130,21 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
   const [targetCompanyProductService, setTargetCompanyProductService] = useState<'product' | 'service'>(
     campaignData.campaignDetails.targetCompanyProductService || 'product'
   )
-  const [industries, setIndustries] = useState<string[]>(() => {
-    const allKeywords = campaignData.searchParameters.keywords || []
-    // Take the first half of keywords for industries
-    return allKeywords.slice(0, Math.ceil(allKeywords.length / 2))
-  })
-  const [keywords, setKeywords] = useState<string[]>(() => {
-    const allKeywords = campaignData.searchParameters.keywords || []
-    // Take the second half of keywords for keywords
-    return allKeywords.slice(Math.ceil(allKeywords.length / 2))
-  })
+  const [industries, setIndustries] = useState<string[]>(
+    campaignData.searchParameters.industries || []
+  )
+  const [keywords, setKeywords] = useState<string[]>(
+    campaignData.searchParameters.keywords || []
+  )
 
   const targetCompaniesRef = useRef<HTMLDivElement>(null)
   const personasRef = useRef<HTMLDivElement>(null)
   const advancedRef = useRef<HTMLDivElement>(null)
 
-  const [employeeRangeValues, setEmployeeRangeValues] = useState<[number, number]>([1, 1000])
+  const [employeeRangeValues, setEmployeeRangeValues] = useState<[number, number]>([
+    campaignData.searchParameters.numEmployeesRange?.minimum || 1,
+    campaignData.searchParameters.numEmployeesRange?.maximum || 1000
+  ])
 
   const [errors, setErrors] = useState<ValidationError[]>([])
   const [showErrors, setShowErrors] = useState(false)
@@ -329,10 +328,20 @@ const EditStep1 = forwardRef<{ validateForm: () => boolean }, Step1Props>(({ cam
 
   const handleIndustryChange = (event: React.SyntheticEvent, newValue: string[]) => {
     setIndustries(newValue)
+    onUpdate({
+      searchParameters: {
+        industries: newValue
+      }
+    })
   }
 
   const handleKeywordChange = (event: React.SyntheticEvent, newValue: string[]) => {
     setKeywords(newValue)
+    onUpdate({
+      searchParameters: {
+        keywords: newValue
+      }
+    })
   }
 
   const getErrorMessage = (fieldName: string): string | undefined => {

@@ -107,7 +107,7 @@ const EditStep5 = forwardRef<{ validateForm: () => boolean }, Step5Props>(
                 value={numberOfLeads}
                 onChange={handleLeadsChange}
                 valueLabelDisplay='auto'
-                min={5}
+                min={6}
                 max={30}
                 sx={{
                   flex: 1,

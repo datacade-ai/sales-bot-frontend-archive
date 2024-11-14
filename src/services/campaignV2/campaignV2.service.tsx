@@ -184,6 +184,7 @@ export interface GenerateEmailPayload {
   toneId: number
   personalityId: number
   languageId: number
+  product_service_name: string
 }
 
 // Update or add this interface

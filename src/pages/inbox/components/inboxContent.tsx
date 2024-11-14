@@ -114,24 +114,87 @@ const InboxContent: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    border: '1px solid #e0e0e0',
+                    border: '1px solid',
+                    borderColor: viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0 
+                      ? theme.palette.primary.main  // Purple border when filters selected
+                      : '#e0e0e0',                 // Default gray border
                     borderRadius: '50px',
-                    padding: '4px',
-                    cursor: 'pointer'
+                    padding: '4px 8px',
+                    cursor: 'pointer',
+                    gap: '4px'
                   }}
                 >
-                  <FilterListIcon />
+                  <FilterListIcon 
+                    sx={{ 
+                      color: viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0 
+                        ? 'primary.main'  // Purple icon when filters selected
+                        : 'inherit'       // Default color
+                    }} 
+                  />
+                  {viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0 && (
+                    <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                      {classificationFilters.filter(f => f.selected).length}
+                    </Typography>
+                  )}
                 </div>
               </div>
               <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleFilterClose}>
-                <MenuItem onClick={() => handleViewChange('conversations')}>Conversations</MenuItem>
-                <MenuItem onClick={() => handleViewChange('scheduled')}>Scheduled</MenuItem>
+                <MenuItem 
+                  onClick={() => handleViewChange('conversations')}
+                  sx={{ 
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 2,
+                    bgcolor: viewType === 'conversations' ? 'action.selected' : 'transparent'
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box>Conversations</Box>
+                    <Typography 
+                      variant="caption" 
+                      sx={{ 
+                        color: 'text.secondary',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 1,
+                        px: 1,
+                        py: 0.2
+                      }}
+                    >
+                      {classificationFilters.length} filters available
+                    </Typography>
+                  </Box>
+                  {classificationFilters.filter(f => f.selected).length > 0 && (
+                    <Typography variant="caption" sx={{ 
+                      bgcolor: 'primary.main',
+                      color: 'white',
+                      borderRadius: '50%',
+                      width: 20,
+                      height: 20,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      {classificationFilters.filter(f => f.selected).length}
+                    </Typography>
+                  )}
+                </MenuItem>
+               
+                <MenuItem 
+                  onClick={() => handleViewChange('scheduled')}
+                  sx={{ 
+                    bgcolor: viewType === 'scheduled' ? 'action.selected' : 'transparent'
+                  }}
+                >
+                  Scheduled
+                </MenuItem>
                 <Divider />
                 {viewType === 'conversations' && (
                   <>
                     <MenuItem sx={{ backgroundColor: 'transparent', cursor: 'default' }}>
                       <Typography variant='subtitle2' color='textSecondary'>
-                        Classification Filters
+                        Conversation Filters
                       </Typography>
                     </MenuItem>
                     {classificationFilters.map(filter => (
@@ -141,7 +204,8 @@ const InboxContent: React.FC = () => {
                         sx={{
                           display: 'flex',
                           justifyContent: 'space-between',
-                          gap: 2
+                          gap: 2,
+                          pl: 4  // Indent the filter options
                         }}
                       >
                         {filter.label}

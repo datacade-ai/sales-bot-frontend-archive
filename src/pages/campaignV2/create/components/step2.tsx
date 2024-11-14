@@ -505,11 +505,19 @@ const Step2 = forwardRef<{ validateForm: () => boolean, updateFields: (data: any
                                   fontWeight: 500,
                                   border: '2px solid',
                                   borderColor: theme.palette.primary.main,
-                                  color: theme.palette.primary.white,
-                                  backgroundColor: theme.palette.primary.main,
-                                  '&:hover': {
-                                    backgroundColor: theme.palette.primary.main,
-                                    color: theme.palette.primary.white,
+                                  color: item.personas.includes(option) 
+                                    ? theme.palette.primary.white 
+                                    : theme.palette.primary.main,
+                                  backgroundColor: item.personas.includes(option)
+                                    ? theme.palette.primary.main
+                                    : theme.palette.primary.white,
+                                  '&:hover': {  
+                                    backgroundColor: item.personas.includes(option)
+                                      ? theme.palette.primary.main
+                                      : theme.palette.primary.white,
+                                    color: item.personas.includes(option)
+                                      ? theme.palette.primary.white
+                                      : theme.palette.primary.main,
                                     border: `2px solid ${theme.palette.primary.main}`
                                   },
                                   '& .MuiChip-label': {

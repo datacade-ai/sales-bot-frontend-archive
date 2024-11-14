@@ -83,6 +83,7 @@ interface CampaignState {
     keywords: string[]
     locations: string[]
     leadPerCompany: number
+    industries: string[]
     numEmployeesRange: {
       minimum: number
       maximum: number
@@ -163,7 +164,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState(0)
   const [campaign, setCampaign] = useState<any>(null)
-  const [unlockedTabs, setUnlockedTabs] = useState<number[]>([0,1,2,3,4])
+  const [unlockedTabs, setUnlockedTabs] = useState<number[]>([0, 1, 2, 3, 4])
   const [currentBot, setCurrentBot] = useState('')
   const [currentPrompt, setCurrentPrompt] = useState('')
   const [currentInstructions, setCurrentInstructions] = useState<GenerateEmailInstruction[]>([])
@@ -197,6 +198,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
       keywords: [],
       locations: [],
       leadPerCompany: 0,
+      industries: [],
       numEmployeesRange: {
         minimum: 0,
         maximum: 0
@@ -220,7 +222,42 @@ const EditMultiStepCampaignForm: React.FC = () => {
           const response = await getCampaignById(Number(id))
           const campaign = response as unknown as CampaignV2
 
-          console.log('campaign from the api', campaign.personas)
+          // Create a map of all feature-pain point pairs from all personas
+          const featurePainPointPairs: Feature[] = []
+          
+          // Process each persona's features and pain points
+          campaign.personas.forEach((persona: Persona) => {
+            // Combine features and pain points as pairs
+            const maxLength = Math.max(
+              persona.keyFeatures?.length || 0,
+              persona.painPoints?.length || 0
+            )
+            
+            for (let i = 0; i < maxLength; i++) {
+              const feature = persona.keyFeatures?.[i] || ''
+              const painPoint = persona.painPoints?.[i] || ''
+              
+              // Check if this pair already exists
+              const existingPairIndex = featurePainPointPairs.findIndex(
+                pair => pair.feature === feature && pair.painPoint === painPoint
+              )
+              
+              if (existingPairIndex === -1) {
+                // Add new pair with the current persona
+                featurePainPointPairs.push({
+                  feature,
+                  painPoint,
+                  personas: [persona.name]
+                })
+              } else {
+                // Add persona to existing pair if not already included
+                if (!featurePainPointPairs[existingPairIndex].personas.includes(persona.name)) {
+                  featurePainPointPairs[existingPairIndex].personas.push(persona.name)
+                }
+              }
+            }
+          })
+
           const transformedData: CampaignState = {
             campaign: {
               name: campaign.name
@@ -239,12 +276,8 @@ const EditMultiStepCampaignForm: React.FC = () => {
               targetCompanyProductService: campaign.targetCompanyProductService || 'product',
               pricePerYearUSD: campaign.pricePerYearUSD || 0,
               jobTitles: campaign.jobTitles || [],
-              keyFeatures:
-                (campaign.personas?.[0]?.keyFeatures || []).map((feature: string) => ({
-                  feature,
-                  painPoint: campaign.personas?.[0]?.painPoints?.[0] || '',
-                  personas: [campaign.personas?.[0]?.name || '']
-                })) || [],
+              // Use the constructed feature-pain point pairs
+              keyFeatures: featurePainPointPairs,
               proofPoints: (campaign.proofPoints || []).map((proof: string) => ({
                 proof,
                 personas: (campaign.personas || []).map((p: Persona) => p.name)
@@ -252,11 +285,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
               toneId: campaign.toneId || 1,
               personalityId: campaign.personalityId || 1,
               languageId: campaign.languageId || 1,
-              instructions: (campaign.approachInstructions || []).map((instruction: ApproachInstruction) => ({
-                type: instruction.type,
-                order: instruction.order,
-                instruction: instruction.instruction
-              })),
+              instructions: campaign.approachInstructions || [],
               leadsPerDay: campaign.leadsPerDay || 20
             },
             campaignSettings: {
@@ -284,9 +313,10 @@ const EditMultiStepCampaignForm: React.FC = () => {
               })
             },
             searchParameters: {
-              keywords: campaign.keywords || [],
+              keywords: campaign.keywords?.slice(0, Math.ceil(campaign.keywords.length / 2)) || [],
               locations: campaign.locations || [],
               leadPerCompany: campaign.leadPerCompany || 0,
+              industries: campaign.keywords?.slice(Math.ceil(campaign.keywords.length / 2)) || [],
               numEmployeesRange: {
                 minimum: campaign.numEmployeesRange?.minimum || 0,
                 maximum: campaign.numEmployeesRange?.maximum || 0
@@ -342,6 +372,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     if (unlockedTabs.includes(newValue)) {
       setActiveTab(newValue)
+      setCurrentStep(newValue)
     }
   }
 
@@ -465,44 +496,35 @@ const EditMultiStepCampaignForm: React.FC = () => {
     setCurrentInstructions(settings.instructions)
   }
 
-  const handleNext = async () => {
-    if (currentStep === steps.length - 1) {
-      await handleUpdateCampaign()
-    } else {
-      if (activeTab === 0) {
-        if (step1Ref.current && !step1Ref.current.validateForm()) {
-          return
-        }
-      }
-      if (activeTab === 1) {
-        if (step2Ref.current && !step2Ref.current.validateForm()) {
-          return
-        }
-      }
-      if (activeTab === 2) {
-        if (step3Ref.current && !step3Ref.current.validateForm()) {
-          return
-        }
-      }
-
-      const nextTab = activeTab + 1
-      setActiveTab(nextTab)
-      setCurrentStep(nextTab)
-
-      if (nextTab <= 3 && !unlockedTabs.includes(nextTab)) {
-        setUnlockedTabs(prev => [...prev, nextTab])
-      }
-      if (nextTab === 3) {
-        setUnlockedTabs([0, 1, 2, 3, 4])
+  const handleNext = () => {
+    // Form validation checks
+    if (activeTab === 0) {
+      if (step1Ref.current && !step1Ref.current.validateForm()) {
+        return
       }
     }
+    if (activeTab === 1) {
+      if (step2Ref.current && !step2Ref.current.validateForm()) {
+        return
+      }
+    }
+    if (activeTab === 2) {
+      if (step3Ref.current && !step3Ref.current.validateForm()) {
+        return
+      }
+    }
+
+    // Move to next tab
+    const nextTab = activeTab + 1
+    setActiveTab(nextTab)
+    setCurrentStep(nextTab)
   }
 
   // Add this function to handle the form submission
   const handleUpdateCampaign = async () => {
     try {
       const updatePayload: UpdateCampaignPayload = {
-        parentId: Number(id),
+        parentId: Number(parentId),
         campaign: {
           campaign: {
             name: campaign?.name || ''
@@ -573,7 +595,10 @@ const EditMultiStepCampaignForm: React.FC = () => {
             })
           },
           searchParameters: {
-            keywords: campaignData.searchParameters.keywords,
+            keywords: [
+              ...campaignData.searchParameters.industries,
+              ...campaignData.searchParameters.keywords
+            ],
             locations: campaignData.searchParameters.locations,
             leadPerCompany: campaignData.searchParameters.leadPerCompany || 0,
             numEmployeesRange: campaignData.searchParameters.numEmployeesRange || {
@@ -701,7 +726,6 @@ const EditMultiStepCampaignForm: React.FC = () => {
           sx={{
             display: 'flex',
             justifyContent: 'end',
-            // mt: 5,
             gap: 2,
             py: 5,
             width: '90%'
@@ -709,12 +733,10 @@ const EditMultiStepCampaignForm: React.FC = () => {
         >
           {activeTab > 0 && (
             <Button
-              onClick={() => setActiveTab(prev => Math.max(prev - 1, 0))} // Go back to the previous tab
+              onClick={() => setActiveTab(prev => Math.max(prev - 1, 0))}
               disabled={activeTab <= 0}
               startIcon={<ArrowLeft size={18} />}
               sx={{
-                // color: theme.palette.primary.main,
-                // color: theme.palette.primary.black,
                 color: '#344054',
                 backgroundColor: theme.palette.primary.white,
                 border: '1px solid #D0D5DD',
@@ -726,8 +748,6 @@ const EditMultiStepCampaignForm: React.FC = () => {
                   color: theme.palette.primary.main,
                   border: `1px solid ${theme.palette.primary.main}`
                 },
-                // fontWeight: 500,
-                // fontSize: 17,
                 py: 1,
                 px: 6
               }}
@@ -735,10 +755,10 @@ const EditMultiStepCampaignForm: React.FC = () => {
               Previous
             </Button>
           )}
-          {currentStep === steps.length - 1 ? (
+          {activeTab === steps.length - 1 ? (
             <Button
               variant='contained'
-              onClick={handleSubmit}
+              onClick={handleUpdateCampaign}
               sx={{
                 py: 1,
                 px: 6,
@@ -757,8 +777,6 @@ const EditMultiStepCampaignForm: React.FC = () => {
               onClick={handleNext}
               endIcon={<ArrowRight size={18} />}
               sx={{
-                // bgcolor: theme.palette.primary.main,
-                // bgcolor: theme.palette.primary.main,
                 py: 1,
                 px: 6,
                 color: theme.palette.primary.white,

@@ -89,6 +89,7 @@ interface CampaignState {
     keywords: string[]
     locations: string[]
     leadPerCompany: number
+    industries: string[]
     numEmployeesRange: {
       minimum: number
       maximum: number
@@ -189,6 +190,7 @@ const CreateCampaignForm: React.FC = () => {
       keywords: [],
       locations: [],
       leadPerCompany: 0,
+      industries: [],
       numEmployeesRange: {
         minimum: 0,
         maximum: 1000
@@ -293,7 +295,7 @@ const CreateCampaignForm: React.FC = () => {
     }
 
     const searchParameters = {
-      keywords: data.searchParameters.keywords,
+      keywords: [...(data.searchParameters.industries || []), ...(data.searchParameters.keywords || [])],
       locations: data.searchParameters.locations,
       leadPerCompany: data.searchParameters.leadPerCompany,
       numEmployeesRange: data.searchParameters.numEmployeesRange || {
@@ -364,32 +366,34 @@ const CreateCampaignForm: React.FC = () => {
     if (!hasErrors) {
       try {
         setIsLoading(true);
+        
+        // Transform the campaign data into the required format
         const payload: CreateCampaignPayload = {
           campaign: {
             name: campaignData.campaign.name.trim()
           },
           campaignDetails: {
+            // Fix the personas mapping
             personas: campaignData.campaignDetails.personas.map((persona: any) => {
-              const personaFeatures = campaignData.campaignDetails.keyFeatures
-                .filter((feature: any) => feature.personas.includes(persona.title))
-                .map((feature: any) => feature.feature)
+              // Get all features/pain points where this persona is included
+              const relevantFeatures = campaignData.campaignDetails.keyFeatures.filter((feature: any) => 
+                feature.personas.includes(persona.title)
+              );
 
-              const personaPainPoints = campaignData.campaignDetails.keyFeatures
-                .filter((feature: any) => feature.personas.includes(persona.title))
-                .map((feature: any) => feature.painPoint)
-
-              const personaProofPoints = campaignData.campaignDetails.proofPoints
-                .filter((proof: any) => proof.personas.includes(persona.title))
-                .map((proof: any) => proof.proof)
+              // Get all proof points where this persona is included
+              const relevantProofPoints = campaignData.campaignDetails.proofPoints.filter((proof: any) => 
+                proof.personas.includes(persona.title)
+              );
 
               return {
                 name: persona.title,
                 jobTitles: persona.jobFunction,
                 seniority: persona.seniority,
-                painPoints: personaPainPoints,
-                keyFeatures: personaFeatures,
-                proofPoints: personaProofPoints
-              }
+                // Map pain points and features separately
+                painPoints: relevantFeatures.map(feature => feature.painPoint),
+                keyFeatures: relevantFeatures.map(feature => feature.feature),
+                proofPoints: relevantProofPoints.map(proof => proof.proof)
+              };
             }),
             productServiceDescription: campaignData.campaignDetails.productServiceDescription,
             purpose: campaignData.campaignDetails.purpose,
@@ -399,6 +403,7 @@ const CreateCampaignForm: React.FC = () => {
             targetCompanyProductService: campaignData.campaignDetails.targetCompanyProductService,
             pricePerYearUSD: campaignData.campaignDetails.pricePerYearUSD,
             jobTitles: campaignData.campaignDetails.jobTitles,
+            // Include all pain points and features at the campaign level
             painPoints: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.painPoint),
             keyFeatures: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.feature),
             proofPoints: campaignData.campaignDetails.proofPoints.map((pp: any) => pp.proof),
@@ -431,7 +436,10 @@ const CreateCampaignForm: React.FC = () => {
             })
           },
           searchParameters: {
-            keywords: campaignData.searchParameters.keywords,
+            keywords: [
+              ...(campaignData.searchParameters.industries),
+              ...(campaignData.searchParameters.keywords)
+            ],
             locations: campaignData.searchParameters.locations,
             leadPerCompany: campaignData.searchParameters.leadPerCompany || 0,
             numEmployeesRange: campaignData.searchParameters.numEmployeesRange || {
