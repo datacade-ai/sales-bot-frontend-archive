@@ -26,45 +26,40 @@ const SectionTitle: React.FC<SectionTitleProps> = ({ children }) => {
   )
 }
 
-const Step5 = forwardRef<{ validateForm: () => boolean, updateFields: (data: any) => void }, Step5Props>(({
-  onSubmit,
-  campaignData,
-  setCurrentBot,
-  setCurrentPrompt,
-  setCurrentInstructions,
-  onUpdate
-}, ref) => {
-  const theme = useTheme()
-  const topRef = useRef<HTMLDivElement>(null)
+const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any) => void }, Step5Props>(
+  ({ onSubmit, campaignData, setCurrentBot, setCurrentPrompt, setCurrentInstructions, onUpdate }, ref) => {
+    const theme = useTheme()
+    const topRef = useRef<HTMLDivElement>(null)
 
     const [errors, setErrors] = useState<ValidationError[]>([])
     const [showErrors, setShowErrors] = useState(false)
     const [campaignName, setCampaignName] = useState(campaignData.campaign?.name || '')
     const [numberOfLeads, setNumberOfLeads] = useState<number>(campaignData.campaignDetails?.leadsPerDay || 25)
+    const [leadsInputValue, setLeadsInputValue] = useState<string>(numberOfLeads.toString())
 
-  const validateForm = (): boolean => {
-    const validationData: Step5Validation = {
-      campaignName: campaignName.trim(),
-      leadsPerDay: numberOfLeads
-    }
+    const validateForm = (): boolean => {
+      const validationData: Step5Validation = {
+        campaignName: campaignName.trim(),
+        leadsPerDay: numberOfLeads
+      }
 
       const validationErrors = validateStep5(validationData)
       setErrors(validationErrors)
       setShowErrors(true)
 
-    console.log('Validating form with data:', validationData);
-    console.log('Validation errors:', validationErrors);
+      console.log('Validating form with data:', validationData)
+      console.log('Validation errors:', validationErrors)
 
-    return validationErrors.length > 0
-  }
-
-  useImperativeHandle(ref, () => ({
-    validateForm,
-    updateFields: (data: any) => {
-      setCampaignName(data.campaign?.name || '')
-      setNumberOfLeads(data.campaignDetails?.leadsPerDay || 25)
+      return validationErrors.length > 0
     }
-  }))
+
+    useImperativeHandle(ref, () => ({
+      validateForm,
+      updateFields: (data: any) => {
+        setCampaignName(data.campaign?.name || '')
+        setNumberOfLeads(data.campaignDetails?.leadsPerDay || 25)
+      }
+    }))
 
     const getErrorMessage = (fieldName: string): string | undefined => {
       const error = errors.find(e => e.field === fieldName)
@@ -92,59 +87,76 @@ const Step5 = forwardRef<{ validateForm: () => boolean, updateFields: (data: any
       })
     }
 
-  return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-      <Box sx={{ mb: 5, width: '95%', mx: 'auto' }}>
-        {showErrors && errors.length > 0 && (
-          <Box sx={{ mb: 3 }}>
-            <Alert severity="error" sx={{ mb: 2 }}>
-              <Typography variant="subtitle2">Please fix the following errors:</Typography>
-              <Box component="ul" sx={{ m: 0, pl: 2 }}>
-                {errors.map((error, index) => (
-                  <li key={index}>{error.message}</li>
-                ))}
-              </Box>
-            </Alert>
-          </Box>
-        )}
-        
-        <div ref={topRef}></div>
-        <div
-          style={{
-            borderBottom: '1px solid #EEEEEE',
-            paddingBottom: 20,
-            paddingTop: 20,
-            textAlign: 'left'
-          }}
-        >
-          <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-            Launch your Campaign
-          </Typography>
-          <Typography color={'primary.black'}>Great job! Get ready to launch our campaign</Typography>
-        </div>
+    const handleLeadsInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const value = event.target.value
+      setLeadsInputValue(value)
+    }
 
-        <div style={{ paddingTop: '20px' }}>
-          <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-            Finally, give your campaign a name
-          </Typography>
-          <TextField
-            sx={{ mt: 2 }}
-            label='Campaign Name'
-            variant='outlined'
-            fullWidth
-            value={campaignName}
-            onChange={handleCampaignNameChange}
-            error={showErrors && !!getErrorMessage('campaignName')}
-            helperText={showErrors && getErrorMessage('campaignName')}
-            required
-            onBlur={() => {
-              if (campaignName.trim().length === 0) {
-                setErrors([{ field: 'campaignName', message: 'Campaign name is required' }])
-                setShowErrors(true)
-              }
+    const handleLeadsInputBlur = () => {
+      const value = Math.max(5, Math.min(parseInt(leadsInputValue) || 25, 50))
+      setLeadsInputValue(value.toString())
+      setNumberOfLeads(value)
+      onUpdate({
+        campaignDetails: {
+          ...campaignData.campaignDetails,
+          leadsPerDay: value
+        }
+      })
+    }
+
+    return (
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <Box sx={{ mb: 5, width: '95%', mx: 'auto' }}>
+          {showErrors && errors.length > 0 && (
+            <Box sx={{ mb: 3 }}>
+              <Alert severity='error' sx={{ mb: 2 }}>
+                <Typography variant='subtitle2'>Please fix the following errors:</Typography>
+                <Box component='ul' sx={{ m: 0, pl: 2 }}>
+                  {errors.map((error, index) => (
+                    <li key={index}>{error.message}</li>
+                  ))}
+                </Box>
+              </Alert>
+            </Box>
+          )}
+
+          <div ref={topRef}></div>
+          <div
+            style={{
+              borderBottom: '1px solid #EEEEEE',
+              paddingBottom: 20,
+              paddingTop: 20,
+              textAlign: 'left'
             }}
-          />
-        </div>
+          >
+            <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
+              Launch your Campaign
+            </Typography>
+            <Typography color={'primary.black'}>Great job! Get ready to launch our campaign</Typography>
+          </div>
+
+          <div style={{ paddingTop: '20px' }}>
+            <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
+              Finally, give your campaign a name
+            </Typography>
+            <TextField
+              sx={{ mt: 2 }}
+              label='Campaign Name'
+              variant='outlined'
+              fullWidth
+              value={campaignName}
+              onChange={handleCampaignNameChange}
+              error={showErrors && !!getErrorMessage('campaignName')}
+              helperText={showErrors && getErrorMessage('campaignName')}
+              required
+              onBlur={() => {
+                if (campaignName.trim().length === 0) {
+                  setErrors([{ field: 'campaignName', message: 'Campaign name is required' }])
+                  setShowErrors(true)
+                }
+              }}
+            />
+          </div>
 
           <div style={{ paddingTop: 20 }}>
             <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
@@ -171,24 +183,30 @@ const Step5 = forwardRef<{ validateForm: () => boolean, updateFields: (data: any
                   }
                 }}
               />
-              <Box
+              <TextField
+                value={leadsInputValue}
+                onChange={handleLeadsInputChange}
+                onBlur={handleLeadsInputBlur}
+                error={showErrors && !!getErrorMessage('leadsPerDay')}
                 sx={{
                   width: 60,
-                  height: 40,
-                  border: '1px solid',
-                  borderColor: showErrors && !!getErrorMessage('leadsPerDay') ? 'error.main' : '#EEEEEE',
-                  borderRadius: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  ml: 2,
-                  color: theme.palette.primary.black,
-                  fontSize: 14,
-                  fontWeight: 400
+                  '& .MuiOutlinedInput-root': {
+                    height: 40,
+                    '& input': {
+                      textAlign: 'center',
+                      p: 0,
+                      color: theme.palette.primary.black,
+                      fontSize: 14,
+                      fontWeight: 400
+                    }
+                  }
                 }}
-              >
-                {numberOfLeads}
-              </Box>
+                inputProps={{
+                  min: 5,
+                  max: 50,
+                  type: 'number'
+                }}
+              />
             </Box>
             {showErrors && getErrorMessage('leadsPerDay') && (
               <FormHelperText error>{getErrorMessage('leadsPerDay')}</FormHelperText>

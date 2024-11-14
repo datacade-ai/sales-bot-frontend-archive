@@ -257,15 +257,23 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
     return (
       <Box display='flex' alignItems='center' flexWrap='wrap' gap={0.5}>
         <AvatarGroup
-          max={4}
-          spacing='small'
+          max={3}
+          // spacing='small'
+          spacing='medium'
           sx={{
             '& .MuiAvatar-root': {
+              height: '26px',
+              width: '26px',
+              fontSize: '14px',
               borderColor: 'white',
               marginLeft: '-8px',
               '&:first-of-type': {
                 marginLeft: 0
               }
+            },
+            '& .MuiAvatarGroup-avatar': {
+              border: '1px solid white !important'
+              // backgroundColor: 'primary.main'
             }
           }}
         >
@@ -277,10 +285,13 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
               <Tooltip key={`${country}-${index}`} title={country}>
                 <Avatar
                   alt={`${country} flag`}
-                  src={`/assets/roundedFlags/${formattedCountry}-flag-circular.svg`}
-                  sizes='24px'
+                  // src={`/assets/roundedFlags/${formattedCountry}-flag-circular.svg`}
+                  src={`/assets/countrySvg/${formattedCountry}.svg`}
+                  // sizes='18px'
                   sx={{
-                    border: '5px solid transparent !important',
+                    // width: '22px',
+                    // height: '22px',
+                    border: '5px solid white !important',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -353,28 +364,69 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
     >
       <CardContent
         style={{
-          position: 'absolute',
-          top: '-10px',
-          // backgroundColor: 'red',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-start',
-          gap: '70px'
+          padding: '0px',
+          height: '100%'
+          // position: 'absolute',
+          // top: '-20px',
+          // // backgroundColor: 'red',
+          // display: 'flex',
+          // flexDirection: 'column',
+          // alignItems: 'flex-start',
+          // gap: '70px'
         }}
       >
-        <Typography variant='h6' color='primary.black' fontWeight='600' fontSize='22px'>
-          {campaign.name || 'Unnamed Campaign'}
-        </Typography>
-        {renderKeywordChips()}
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Typography variant='h6' color='primary.black' fontWeight='600' fontSize='22px'>
+              {campaign.name || 'Unnamed Campaign'}
+            </Typography>
+            <div>
+              <Chip
+                label={isActive ? 'Active' : 'Inactive'}
+                size='small'
+                sx={{
+                  py: 3,
+                  borderRadius: 50,
+                  backgroundColor: 'primary.white',
+                  border: '2px solid',
+                  borderColor: isActive ? 'success.main' : 'error.main',
+                  fontWeight: 600,
+                  mr: 1,
+                  '& .MuiChip-label': {
+                    '&::before': {
+                      content: isActive ? '""' : '""',
+                      display: 'inline-block',
+                      width: '10px',
+                      height: '10px',
+                      borderRadius: '50%',
+                      backgroundColor: isActive ? 'success.main' : 'error.main',
+                      marginRight: '5px'
+                    }
+                  },
+                  color: isActive ? 'success.main' : 'error.main'
+                }}
+              />
+              <IconButton onClick={handleMenuOpen}>
+                <SlOptionsVertical fontSize='16px' />
+              </IconButton>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
+              <div>{renderCountryChips()}</div>
+              <div>{renderKeywordChips()}</div>
+            </div>
+            <Typography variant='body2' color='primary.black' fontWeight='400' fontSize='18px'>
+              Started on: {format(new Date(campaign.createdAt), 'MMM d, yyyy')}
+            </Typography>
+          </div>
+        </div>
       </CardContent>
-      <div style={{ position: 'absolute', bottom: '10%', right: '60%', textAlign: 'center', zIndex: 1000 }}>
-        {renderCountryChips()}
+      {/* <div style={{ position: 'absolute', bottom: '10%', right: '60%', textAlign: 'center', zIndex: 1000 }}>
+        {renderKeywordChips()}
       </div>
-      <Box style={{ position: 'absolute', bottom: '30px', right: '50px', textAlign: 'center' }}>
-        <Typography variant='body2' color='primary.black' fontWeight='400' fontSize='18px'>
-          Started on: {format(new Date(campaign.createdAt), 'MMM d, yyyy')}
-        </Typography>
-      </Box>
+      <Box style={{ position: 'absolute', bottom: '30px', right: '50px', textAlign: 'center' }}></Box>
       <Box
         sx={{
           position: 'absolute',
@@ -385,39 +437,10 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
           backgroundColor: 'primary.white'
         }}
       >
-        <Chip
-          label={isActive ? 'Active' : 'Inactive'}
-          size='small'
-          sx={{
-            py: 3,
-            borderRadius: 50,
-            backgroundColor: 'primary.white',
-            border: '2px solid',
-            borderColor: isActive ? 'success.main' : 'error.main',
-            fontWeight: 600,
-            mr: 1,
-            '& .MuiChip-label': {
-              '&::before': {
-                content: isActive ? '""' : '""',
-                display: 'inline-block',
-                width: '10px',
-                height: '10px',
-                borderRadius: '50%',
-                backgroundColor: isActive ? 'success.main' : 'error.main',
-                marginRight: '5px'
-              }
-            },
-            color: isActive ? 'success.main' : 'error.main'
-          }}
-        />
-
-        <IconButton onClick={handleMenuOpen}>
-          <SlOptionsVertical fontSize='16px' />
-        </IconButton>
         <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose} onClick={e => e.stopPropagation()}>
           <MenuItem onClick={handleToggleActive}>{isActive ? 'Deactivate' : 'Activate'} Campaign</MenuItem>
         </Menu>
-      </Box>
+      </Box> */}
     </Card>
   )
 }

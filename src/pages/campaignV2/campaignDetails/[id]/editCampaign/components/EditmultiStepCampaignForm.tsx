@@ -11,7 +11,7 @@ import {
   Tab,
   CircularProgress
 } from '@mui/material'
-import {  ArrowRight, ArrowLeft } from 'lucide-react'
+import { ArrowRight, ArrowLeft } from 'lucide-react'
 import EditStep1 from './Editstep1'
 import EditStep2 from './Editstep2'
 import EditStep3 from './Editstep3'
@@ -28,7 +28,6 @@ import { useRouter } from 'next/router'
 import { CreateCampaignPayload } from 'src/services/campaignV2/campaignV2.service'
 import { GenerateEmailInstruction } from 'src/services/campaignV2/campaignV2.service'
 import { styled } from '@mui/material/styles'
-
 
 // const steps = ['Campaign Details', 'Set Offer', 'Settings', 'Review & Submit']
 const steps = ['ICP', 'Set Offer', 'Campaign Settings', 'Approach Definition', 'Launch']
@@ -92,65 +91,65 @@ interface CampaignState {
 }
 
 interface ApproachInstruction {
-  type: 'subject' | 'email' | 'followup';
-  order: number;
-  instruction: string;
+  type: 'subject' | 'email' | 'followup'
+  order: number
+  instruction: string
 }
 
 interface Persona {
-  id: number;
-  name: string;
-  jobTitles: string[];
-  seniority: string[];
-  painPoints: string[];
-  keyFeatures: string[];
-  proofPoints?: string[];
+  id: number
+  name: string
+  jobTitles: string[]
+  seniority: string[]
+  painPoints: string[]
+  keyFeatures: string[]
+  proofPoints?: string[]
   baseColumn: {
-    userOrganizationId: number | null;
-  };
+    userOrganizationId: number | null
+  }
 }
 
 interface Followup {
-  order: number;
-  daysAfter: number;
+  order: number
+  daysAfter: number
 }
 
 interface NumEmployeesRange {
-  minimum: number;
+  minimum: number
   maximum: number
 }
 
 interface CampaignV2 {
-  id: number;
-  parentId?: number;
-  createdAt: string;
-  updatedAt: string;
-  name: string;
-  status: string;
-  isActive: boolean;
-  approachInstructions: ApproachInstruction[];
-  productServiceDescription: string;
-  purpose: string;
-  productServiceName: string;
-  productService: 'product' | 'service';
-  approach: string;
-  targetCompanyProductService: 'product' | 'service';
-  pricePerYearUSD: number;
-  jobTitles: string[];
-  proofPoints: string[];
-  allowSendingFrom: string;
-  allowSendingTo: string;
-  followups: Followup[];
-  dayOfWeek: number[];
-  keywords: string[];
-  locations: string[];
-  leadPerCompany: number;
-  numEmployeesRange: NumEmployeesRange;
-  leadsPerDay: number;
-  toneId: number;
-  personalityId: number;
-  languageId: number;
-  personas: Persona[];
+  id: number
+  parentId?: number
+  createdAt: string
+  updatedAt: string
+  name: string
+  status: string
+  isActive: boolean
+  approachInstructions: ApproachInstruction[]
+  productServiceDescription: string
+  purpose: string
+  productServiceName: string
+  productService: 'product' | 'service'
+  approach: string
+  targetCompanyProductService: 'product' | 'service'
+  pricePerYearUSD: number
+  jobTitles: string[]
+  proofPoints: string[]
+  allowSendingFrom: string
+  allowSendingTo: string
+  followups: Followup[]
+  dayOfWeek: number[]
+  keywords: string[]
+  locations: string[]
+  leadPerCompany: number
+  numEmployeesRange: NumEmployeesRange
+  leadsPerDay: number
+  toneId: number
+  personalityId: number
+  languageId: number
+  personas: Persona[]
 }
 
 const EditMultiStepCampaignForm: React.FC = () => {
@@ -206,7 +205,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
     }
   })
   const [currentStep, setCurrentStep] = useState(0)
-  const [parentId, setParentId] = useState<number | null>(null);
+  const [parentId, setParentId] = useState<number | null>(null)
 
   // 3. All refs
   const step1Ref = useRef<{ validateForm: () => boolean }>(null)
@@ -224,24 +223,21 @@ const EditMultiStepCampaignForm: React.FC = () => {
 
           // Create a map of all feature-pain point pairs from all personas
           const featurePainPointPairs: Feature[] = []
-          
+
           // Process each persona's features and pain points
           campaign.personas.forEach((persona: Persona) => {
             // Combine features and pain points as pairs
-            const maxLength = Math.max(
-              persona.keyFeatures?.length || 0,
-              persona.painPoints?.length || 0
-            )
-            
+            const maxLength = Math.max(persona.keyFeatures?.length || 0, persona.painPoints?.length || 0)
+
             for (let i = 0; i < maxLength; i++) {
               const feature = persona.keyFeatures?.[i] || ''
               const painPoint = persona.painPoints?.[i] || ''
-              
+
               // Check if this pair already exists
               const existingPairIndex = featurePainPointPairs.findIndex(
                 pair => pair.feature === feature && pair.painPoint === painPoint
               )
-              
+
               if (existingPairIndex === -1) {
                 // Add new pair with the current persona
                 featurePainPointPairs.push({
@@ -297,7 +293,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
                   order: followup.order,
                   daysAfter: followup.daysAfter,
                   days: followup.daysAfter
-                })),
+                }))
               ],
               dayOfWeek: (campaign.dayOfWeek || []).map((day: number) => {
                 const dayMap: { [key: number]: string } = {
@@ -329,11 +325,13 @@ const EditMultiStepCampaignForm: React.FC = () => {
           setCampaign(campaign)
 
           // Set the instructions in the state for EditStep4
-          setCurrentInstructions((campaign.approachInstructions || []).map((instruction: ApproachInstruction) => ({
-            type: instruction.type,
-            order: instruction.order,
-            instruction: instruction.instruction
-          })))
+          setCurrentInstructions(
+            (campaign.approachInstructions || []).map((instruction: ApproachInstruction) => ({
+              type: instruction.type,
+              order: instruction.order,
+              instruction: instruction.instruction
+            }))
+          )
 
           // Store the parentId from the API response
           setParentId(campaign.parentId || null)
@@ -566,9 +564,8 @@ const EditMultiStepCampaignForm: React.FC = () => {
             toneId: campaignData.campaignDetails.toneId || 1,
             personalityId: campaignData.campaignDetails.personalityId || 1,
             languageId: campaignData.campaignDetails.languageId || 1,
-            instructions: currentInstructions.length > 0 
-              ? currentInstructions 
-              : campaignData.campaignDetails.instructions,
+            instructions:
+              currentInstructions.length > 0 ? currentInstructions : campaignData.campaignDetails.instructions,
             leadsPerDay: campaignData.campaignDetails.leadsPerDay || 20
           },
           campaignSettings: {
@@ -595,10 +592,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
             })
           },
           searchParameters: {
-            keywords: [
-              ...campaignData.searchParameters.industries,
-              ...campaignData.searchParameters.keywords
-            ],
+            keywords: [...campaignData.searchParameters.industries, ...campaignData.searchParameters.keywords],
             locations: campaignData.searchParameters.locations,
             leadPerCompany: campaignData.searchParameters.leadPerCompany || 0,
             numEmployeesRange: campaignData.searchParameters.numEmployeesRange || {
@@ -639,12 +633,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
       }}
     >
       <div style={{ width: '100%', paddingTop: '5px', paddingBottom: '25px', borderBottom: '1px solid #EEEEEE' }}>
-        <Typography
-          fontSize={30}
-          color={theme.palette.primary.black}
-          fontWeight={600}
-          sx={{ pl: 10 }}
-        >
+        <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{ pl: 10 }}>
           {campaign?.name || 'Campaign'}
         </Typography>
       </div>
