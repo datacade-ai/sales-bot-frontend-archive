@@ -24,7 +24,8 @@ import {
   Alert,
   Snackbar,
   Menu,
-  MenuItem
+  MenuItem,
+  CircularProgress
 } from '@mui/material'
 import {  CalendarClock, SendHorizonal, X, ListFilter } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
@@ -62,6 +63,9 @@ interface CampaignDropdownItem {
   parentId: number
   name: string
 }
+
+// Add a utility function for delay
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 const PendingApprovalList: React.FC = () => {
   const router = useRouter()
@@ -114,6 +118,9 @@ const PendingApprovalList: React.FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
   const [campaigns, setCampaigns] = useState<CampaignDropdownItem[]>([])
   const [selectedCampaign, setSelectedCampaign] = useState<CampaignDropdownItem | null>(null)
+
+  // Add loading state for campaign filter changes
+  const [isFilterLoading, setIsFilterLoading] = useState(false)
 
   useEffect(() => {
     // This will run only after the component has mounted on the client side
@@ -399,22 +406,59 @@ const PendingApprovalList: React.FC = () => {
     setAnchorEl(null)
   }
 
-  const handleCampaignSelect = (campaign: CampaignDropdownItem) => {
+  const handleCampaignSelect = async (campaign: CampaignDropdownItem) => {
+    setIsFilterLoading(true)
     setSelectedCampaign(campaign)
-    setCurrentPage(1, campaign.parentId) // Pass the campaign ID when changing filters
+    try {
+      // Add minimum delay of 500ms for smoother UX
+      await Promise.all([
+        setCurrentPage(1, campaign.parentId),
+        delay(500)
+      ]);
+    } finally {
+      setIsFilterLoading(false)
+    }
+    handleFilterClose()
+  }
+
+  const handleAllCampaignsSelect = async () => {
+    setIsFilterLoading(true)
+    setSelectedCampaign(null)
+    try {
+      // Add minimum delay of 500ms for smoother UX
+      await Promise.all([
+        setCurrentPage(1),
+        delay(500)
+      ]);
+    } finally {
+      setIsFilterLoading(false)
+    }
     handleFilterClose()
   }
 
   return (
-    <Box
-      style={{
-        backgroundColor:
-          // theme.palette.mode === 'dark' ? theme.palette.background.default : theme.palette.background.paper,
-          theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
-        borderRadius: '10px'
-        // marginTop: '40px'
-      }}
-    >
+    <Box sx={{ position: 'relative' }}>
+      {/* Add loading overlay with fade transition */}
+      {isFilterLoading && (
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 500,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'rgba(255, 255, 255, 0.7)',
+            zIndex: 1000,
+            transition: 'opacity 0.3s ease-in-out',
+            opacity: isFilterLoading ? 1 : 0,
+          }}
+        >
+          <CircularProgress />
+        </Box>
+      )}
       <div
         style={{
           width: '100%',
@@ -449,7 +493,8 @@ const PendingApprovalList: React.FC = () => {
         <Box sx={{ pr: 4 }}>
           <Button
             onClick={handleFilterClick}
-            startIcon={<ListFilter size={20} />}
+            startIcon={isFilterLoading ? <CircularProgress size={20} /> : <ListFilter size={20} />}
+            disabled={isFilterLoading}
             sx={{
               background: 'none',
               backgroundColor: theme.palette.primary.white,
@@ -463,7 +508,7 @@ const PendingApprovalList: React.FC = () => {
               }
             }}
           >
-            {selectedCampaign ? selectedCampaign.name || `Campaign ${selectedCampaign.parentId}` : 'Filter Campaign'}
+            {selectedCampaign ? selectedCampaign.name || `Campaign ${selectedCampaign.parentId}` : 'All Campaigns'}
           </Button>
         </Box>
 
@@ -487,11 +532,19 @@ const PendingApprovalList: React.FC = () => {
             }
           }}
         >
+          <MenuItem 
+            onClick={handleAllCampaignsSelect}
+            selected={selectedCampaign === null}
+            disabled={isFilterLoading}
+          >
+            All Campaigns
+          </MenuItem>
           {campaigns.map((campaign) => (
             <MenuItem 
               key={campaign.parentId}
               onClick={() => handleCampaignSelect(campaign)}
               selected={selectedCampaign?.parentId === campaign.parentId}
+              disabled={isFilterLoading}
             >
               {campaign.name || `Campaign ${campaign.parentId}`}
             </MenuItem>

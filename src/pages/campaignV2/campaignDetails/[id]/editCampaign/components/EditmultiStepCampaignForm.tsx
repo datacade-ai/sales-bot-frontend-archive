@@ -163,7 +163,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState(0)
   const [campaign, setCampaign] = useState<any>(null)
-  const [unlockedTabs, setUnlockedTabs] = useState<number[]>([0])
+  const [unlockedTabs, setUnlockedTabs] = useState<number[]>([0,1,2,3,4])
   const [currentBot, setCurrentBot] = useState('')
   const [currentPrompt, setCurrentPrompt] = useState('')
   const [currentInstructions, setCurrentInstructions] = useState<GenerateEmailInstruction[]>([])
@@ -462,6 +462,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
         instructions: settings.instructions
       }
     }))
+    setCurrentInstructions(settings.instructions)
   }
 
   const handleNext = async () => {
@@ -543,7 +544,9 @@ const EditMultiStepCampaignForm: React.FC = () => {
             toneId: campaignData.campaignDetails.toneId || 1,
             personalityId: campaignData.campaignDetails.personalityId || 1,
             languageId: campaignData.campaignDetails.languageId || 1,
-            instructions: campaignData.campaignDetails.instructions || [],
+            instructions: currentInstructions.length > 0 
+              ? currentInstructions 
+              : campaignData.campaignDetails.instructions,
             leadsPerDay: campaignData.campaignDetails.leadsPerDay || 20
           },
           campaignSettings: {
