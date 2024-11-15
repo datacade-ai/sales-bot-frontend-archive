@@ -16,7 +16,7 @@ import {
   DialogActions,
   Alert
 } from '@mui/material'
-import { ChevronLeft, ChevronRight, ArrowRight, ArrowLeft } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ArrowRight, ArrowLeft, SendHorizonal } from 'lucide-react'
 import Step1 from './step1'
 import Step2 from './step2'
 import Step3 from './step3'
@@ -717,6 +717,7 @@ const CreateCampaignForm: React.FC = () => {
             <Button
               variant='contained'
               onClick={handleSubmit}
+              disabled={isLoading}
               sx={{
                 py: 1,
                 px: 6,
@@ -724,10 +725,21 @@ const CreateCampaignForm: React.FC = () => {
                 background: 'none',
                 backgroundColor: theme.palette.primary.main,
                 borderRadius: 50,
-                '&:hover': { bgcolor: theme.palette.primary.dark }
+                '&:hover': { 
+                  bgcolor: theme.palette.primary.dark 
+                },
+                '&:disabled': {
+                  bgcolor: 'rgba(0, 0, 0, 0.12)',
+                  color: 'rgba(0, 0, 0, 0.26)'
+                }
               }}
+              endIcon={isLoading ? (
+                <CircularProgress size={20} color="inherit" />
+              ) : (
+                <SendHorizonal size={20} />
+              )}
             >
-              Submit
+              {isLoading ? 'Submitting...' : 'Submit'}
             </Button>
           ) : (
             <Button

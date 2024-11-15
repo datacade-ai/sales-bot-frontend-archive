@@ -122,6 +122,9 @@ const PendingApprovalList: React.FC = () => {
   // Add loading state for campaign filter changes
   const [isFilterLoading, setIsFilterLoading] = useState(false)
 
+  // Add new state for tracking send button loading
+  const [isSending, setIsSending] = useState(false)
+
   useEffect(() => {
     // This will run only after the component has mounted on the client side
     setIsClient(true)
@@ -268,6 +271,7 @@ const PendingApprovalList: React.FC = () => {
 
   const handleSendNow = async () => {
     if (emailIdToSend !== null) {
+      setIsSending(true) // Set loading state when starting
       try {
         const { subject, body, isEdited, followups } = emailData[emailIdToSend]
         const htmlBody = convertDraftToHtml(body)
@@ -316,6 +320,7 @@ const PendingApprovalList: React.FC = () => {
         setAlertSeverity('error')
         setAlertOpen(true)
       } finally {
+        setIsSending(false) // Reset loading state when done
         setDialogOpen(false)
         setEmailIdToSend(null)
       }
@@ -744,13 +749,18 @@ const PendingApprovalList: React.FC = () => {
         <DialogActions sx={{ backgroundColor: theme.palette.primary.bodyBg }}>
           <Button
             onClick={() => setDialogOpen(false)}
+            disabled={isSending}
             sx={{
               bgcolor: theme.palette.primary.main,
-              borderRadius: '20px',
+              borderRadius: 5,
               color: theme.palette.primary.white,
               '&:hover': {
                 bgcolor: theme.palette.primary.main,
                 color: theme.palette.primary.white
+              },
+              '&:disabled': {
+                bgcolor: 'rgba(0, 0, 0, 0.12)',
+                color: 'rgba(0, 0, 0, 0.26)'
               }
             }}
           >
@@ -758,18 +768,27 @@ const PendingApprovalList: React.FC = () => {
           </Button>
           <Button
             onClick={handleSendNow}
+            disabled={isSending}
             color='primary'
             sx={{
-              bgcolor: theme.palette.primary.main,
-              borderRadius: '20px',
+              textTransform: 'none',
+              px: 3,
+              mr: 3,
+              borderRadius: 5,
+              background: 'none',
+              bgcolor: 'primary.main',
               color: theme.palette.primary.white,
               '&:hover': {
-                bgcolor: theme.palette.primary.main,
-                color: theme.palette.primary.white
+                bgcolor: 'primary.main'
+              },
+              '&:disabled': {
+                bgcolor: 'rgba(0, 0, 0, 0.12)',
+                color: 'rgba(0, 0, 0, 0.26)'
               }
             }}
+            endIcon={isSending ? <CircularProgress size={20} color="inherit" /> : <SendHorizonal size={20} />}
           >
-            Confirm Send Now
+            {isSending ? 'Sending...' : 'Confirm Send Now'}
           </Button>
         </DialogActions>
       </Dialog>
