@@ -27,9 +27,9 @@ import {
   MenuItem,
   CircularProgress
 } from '@mui/material'
-import {  CalendarClock, SendHorizonal, X, ListFilter } from 'lucide-react'
+import {  CalendarClock, SendHorizonal, X, ListFilter,RotateCw } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
-import { PendingEmail, DiscardReason } from 'src/services/pending-approval/pendingApproval.service'
+import { PendingEmail, DiscardReason, regenerateEmail } from 'src/services/pending-approval/pendingApproval.service'
 import { EditorState, convertToRaw, ContentState,  } from 'draft-js'
 import draftToHtml from 'draftjs-to-html'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
@@ -71,8 +71,6 @@ const PendingApprovalList: React.FC = () => {
   const router = useRouter()
   const {
     pendingEmails,
-    loading,
-    error,
     scheduleEmail,
     fetchPendingEmails,
     sendEmailNow,
@@ -124,6 +122,9 @@ const PendingApprovalList: React.FC = () => {
 
   // Add new state for tracking send button loading
   const [isSending, setIsSending] = useState(false)
+
+  // Add new state for regeneration loading
+  const [isRegenerating, setIsRegenerating] = useState<number | null>(null); // Stores the ID of email being regenerated
 
   useEffect(() => {
     // This will run only after the component has mounted on the client side
@@ -198,23 +199,6 @@ const PendingApprovalList: React.FC = () => {
     fetchCampaigns()
   }, []) // Empty dependency array means this runs once on mount
 
-  const handleLeadClick = (leadId: number) => {
-    router.push(`/leads/leadDetails/${leadId}`)
-  }
-  const nameVariants = {
-    initial: {
-      scale: 1,
-      color: theme.palette.text.primary
-    },
-    hover: {
-      scale: 1.05,
-      color: '#825AC9',
-      transition: {
-        duration: 0.3,
-        ease: 'easeInOut'
-      }
-    }
-  }
 
   const handleOpenDiscardDialog = (event: React.MouseEvent, leadId: number) => {
     event.stopPropagation() // Prevent triggering the lead click event
@@ -441,6 +425,31 @@ const PendingApprovalList: React.FC = () => {
     handleFilterClose()
   }
 
+  // Add the handler function
+  const handleRegenerate = async (email: PendingEmail) => {
+    setIsRegenerating(email.id);
+    try {
+
+      const result = await regenerateEmail(email.campaignId, email.leadId);
+      if (result.success) {
+        setAlertMessage('Email regeneration requested');
+        setAlertSeverity('success');
+        // Refresh the emails list to show the regenerated content
+        await fetchPendingEmails(currentPage, 10, selectedCampaign?.parentId);
+      } else {
+        setAlertMessage(result.error || 'Failed to regenerate email');
+        setAlertSeverity('error');
+      }
+    } catch (error) {
+      console.error('Error regenerating email:', error);
+      setAlertMessage('Failed to request email regeneration');
+      setAlertSeverity('error');
+    } finally {
+      setIsRegenerating(null);
+      setAlertOpen(false);
+    }
+  };
+
   return (
     <Box sx={{ position: 'relative' }}>
       {/* Add loading overlay with fade transition */}
@@ -638,26 +647,44 @@ const PendingApprovalList: React.FC = () => {
                     {/* Buttons */}
                     <Box
                       sx={{
-                        // position: 'sticky',
-                        // bottom: '16px',
                         display: 'flex',
-                        justifyContent: 'flex-end',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
                         px: 5
-                        // paddingTop: '16px',
-                        // backgroundColor:
-                        //   // theme.palette.mode === 'dark'
-                        //   //   ? theme.palette.customColors.darkPaperBg
-                        //   //   : theme.palette.background.paper,
-                        //   theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
-                        // zIndex: 1
-                        // position: 'relative'
                       }}
                     >
-                      <ButtonGroup
-                        variant='contained'
-                        aria-label='email actions'
-                        // sx={{ position: 'absolute', bottom: 25, right: 25 }}
-                      >
+                      {/* Left side button */}
+                      <ButtonGroup variant='contained' aria-label='regenerate action'>
+                        <Button
+                          onClick={() => handleRegenerate(email)}
+                          startIcon={isRegenerating === email.id ? (
+                            <CircularProgress size={20} color="inherit" />
+                          ) : (
+                            <RotateCw size={20}/>
+                          )}
+                          disabled={isRegenerating !== null}
+                          sx={{
+                            background: 'none',
+                            backgroundColor: theme.palette.primary.white,
+                            color: theme.palette.primary.black,
+                            borderRadius: '50px',
+                            border: '1px solid #D0D5DD',
+                            boxShadow: 'none',
+                            '&:hover': {
+                              color: theme.palette.primary.white
+                            },
+                            '&:disabled': {
+                              backgroundColor: theme.palette.primary.white,
+                              color: 'rgba(0, 0, 0, 0.26)'
+                            }
+                          }}
+                        >
+                          {isRegenerating === email.id ? 'Regenerating...' : 'Regenerate'}
+                        </Button>
+                      </ButtonGroup>
+
+                      {/* Right side buttons */}
+                      <ButtonGroup variant='contained' aria-label='email actions'>
                         <Button
                           onClick={() => handleSmartSchedule(email.id)}
                           startIcon={<CalendarClock size={20} />}
@@ -688,10 +715,8 @@ const PendingApprovalList: React.FC = () => {
                             '&:hover': {
                               color: theme.palette.primary.white
                             }
-                            // borderLeftColor:
-                            //   theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : '#fff'
                           }}
-                        ></Button>
+                        />
                       </ButtonGroup>
                     </Box>
                   </Box>

@@ -473,6 +473,8 @@ const Step1 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
     const handleEmployeeRangeChange = (event: Event, newValue: number | number[]) => {
       const rangeValues = newValue as number[]
       setEmployeeRangeValues(rangeValues)
+      setMinInputValue(rangeValues[0].toString())
+      setMaxInputValue(rangeValues[1].toString())
 
       onUpdate({
         searchParameters: {

@@ -69,6 +69,7 @@ const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
     const handleLeadsChange = (event: Event, newValue: number | number[]) => {
       const value = newValue as number
       setNumberOfLeads(value)
+      setLeadsInputValue(value.toString())
       onUpdate({
         campaignDetails: {
           ...campaignData.campaignDetails,
