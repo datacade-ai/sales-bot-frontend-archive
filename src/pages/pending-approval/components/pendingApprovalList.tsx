@@ -432,12 +432,12 @@ const PendingApprovalList: React.FC = () => {
 
       const result = await regenerateEmail(email.campaignId, email.leadId);
       if (result.success) {
-        setAlertMessage('Email regeneration requested');
+        setAlertMessage('Email regeneration complete');
         setAlertSeverity('success');
         // Refresh the emails list to show the regenerated content
         await fetchPendingEmails(currentPage, 10, selectedCampaign?.parentId);
       } else {
-        setAlertMessage(result.error || 'Failed to regenerate email');
+        setAlertMessage('Failed to regenerate email');
         setAlertSeverity('error');
       }
     } catch (error) {
@@ -446,7 +446,7 @@ const PendingApprovalList: React.FC = () => {
       setAlertSeverity('error');
     } finally {
       setIsRegenerating(null);
-      setAlertOpen(false);
+      setAlertOpen(true);
     }
   };
 
