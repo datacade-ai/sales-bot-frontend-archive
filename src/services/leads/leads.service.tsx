@@ -51,19 +51,21 @@ export interface RecipientCompany {
   primary_domain: string
 }
 
-interface TalkingPoint {
+interface TalkingPointSource {
+  url: string
+  reason: string
+  is_relevant: boolean
+}
+
+interface TalkingPointItem {
   question: string
   answer: string
-  sources: {
-    is_relevant: boolean
-    reason: string
-    url: string
-  }[]
+  sources: TalkingPointSource[]
 }
 
 interface TalkingPoints {
-  basic_info: string[]
-  research_results: string[]
+  basic_info: TalkingPointItem[]
+  research_results: TalkingPointItem[]
 }
 
 export interface LeadResponse {
