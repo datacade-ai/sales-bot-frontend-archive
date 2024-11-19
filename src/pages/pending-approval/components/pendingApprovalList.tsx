@@ -679,7 +679,7 @@ const PendingApprovalList: React.FC = () => {
                             }
                           }}
                         >
-                          {isRegenerating === email.id ? 'Regenerating...' : 'Regenerate'}
+                          {isRegenerating === email.id ? 'Rewriting...' : 'Rewrite'}
                         </Button>
                       </ButtonGroup>
 
