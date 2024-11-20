@@ -1,6 +1,18 @@
 import parse, { HTMLReactParserOptions, Element } from 'html-react-parser'
 import DOMPurify from 'dompurify'
-import { Box, Typography, useTheme, Avatar, Chip, Paper, Divider, Button, CircularProgress, Alert, Snackbar } from '@mui/material'
+import {
+  Box,
+  Typography,
+  useTheme,
+  Avatar,
+  Chip,
+  Paper,
+  Divider,
+  Button,
+  CircularProgress,
+  Alert,
+  Snackbar
+} from '@mui/material'
 import { formatDistanceToNow } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
@@ -82,14 +94,14 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   const [lastScrollTop, setLastScrollTop] = useState(0)
   const [isLeadDrawerOpen, setIsLeadDrawerOpen] = useState(false)
   const [alertState, setAlertState] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error';
+    open: boolean
+    message: string
+    severity: 'success' | 'error'
   }>({
     open: false,
     message: '',
     severity: 'success'
-  });
+  })
 
   // Add these helper functions
   const getSenderDisplay = (email: EmailMessage) => {
@@ -179,7 +191,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
           })
         }
       }, 100)
-
     } catch (error) {
       console.error('Error sending reply:', error)
       // Show error alert
@@ -356,16 +367,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
             sx={{
               width: 56,
               height: 56,
-              mr: 2,
-              cursor: email.isIncoming ? 'pointer' : 'default',
-              '&:hover': {
-                opacity: email.isIncoming ? 0.8 : 1
-              }
-            }}
-            onClick={() => {
-              if (email.isIncoming && thread?.generatedMessage?.lead?.id) {
-                setIsLeadDrawerOpen(true)
-              }
+              mr: 2
             }}
           />
           <Box sx={{ flex: 1 }}>
@@ -431,7 +433,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
     </motion.div>
   )
 
-  // Update the reply section to match design
+  // Update the renderReplySection function to include the Lead Details button
+
   const renderReplySection = () => (
     <Box
       sx={{
@@ -487,9 +490,34 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
             justifyContent: 'flex-end',
             borderTop: '1px solid',
             borderColor: 'divider',
-            py: 3
+            py: 3,
+            gap: 2 // Add gap between buttons
           }}
         >
+          {/* Lead Details Button */}
+          <Button
+            variant='outlined'
+            size='medium'
+            onClick={() => setIsLeadDrawerOpen(true)}
+            sx={{
+              textTransform: 'none',
+              px: 3,
+              mr: 1,
+              borderRadius: 5,
+              background: 'none',
+              bgcolor: 'primary.white',
+              borderColor: 'primary.main',
+              color: 'primary.main',
+              '&:hover': {
+                borderColor: 'primary.dark',
+                bgcolor: 'primary.white'
+              }
+            }}
+          >
+            Lead Details
+          </Button>
+
+          {/* Existing Send Button */}
           <Button
             variant='contained'
             size='medium'
@@ -783,16 +811,14 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
           sx={{
             maxWidth: '100%',
             height: '100vh',
-            // p: 3,
             overflowY: 'auto',
             scrollBehavior: 'smooth',
             position: 'relative',
-            msOverflowStyle: 'none', // for IE and Edge
-            scrollbarWidth: 'none', // for Firefox
+            msOverflowStyle: 'none',
+            scrollbarWidth: 'none',
             '&::-webkit-scrollbar': {
-              display: 'none' // for Chrome, Safari, and Opera
+              display: 'none'
             },
-            // Keep performance optimizations
             willChange: 'transform',
             transform: 'translateZ(0)',
             WebkitOverflowScrolling: 'touch'
@@ -853,28 +879,24 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
             </>
           )}
         </Box>
-      </motion.div>
 
-      <Snackbar
-        open={alertState.open}
-        autoHideDuration={6000}
-        onClose={handleCloseAlert}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
-        <Alert 
-          onClose={handleCloseAlert} 
-          severity={alertState.severity}
-          sx={{ width: '100%' }}
+        <Snackbar
+          open={alertState.open}
+          autoHideDuration={6000}
+          onClose={handleCloseAlert}
+          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
         >
-          {alertState.message}
-        </Alert>
-      </Snackbar>
+          <Alert onClose={handleCloseAlert} severity={alertState.severity} sx={{ width: '100%' }}>
+            {alertState.message}
+          </Alert>
+        </Snackbar>
 
-      <LeadInfoDrawer
-        open={isLeadDrawerOpen}
-        onClose={() => setIsLeadDrawerOpen(false)}
-        leadId={thread?.generatedMessage?.lead?.id}
-      />
+        <LeadInfoDrawer
+          open={isLeadDrawerOpen}
+          onClose={() => setIsLeadDrawerOpen(false)}
+          leadId={thread?.generatedMessage?.lead?.id}
+        />
+      </motion.div>
     </AnimatePresence>
   )
 }

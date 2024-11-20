@@ -34,7 +34,6 @@ const daysOfWeek = [
 ]
 
 interface FollowUp {
-  days: number
   daysAfter: number
 }
 
@@ -91,12 +90,11 @@ const EditStep3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ cam
     const savedFollowUps = campaignData.campaignSettings?.followups
     if (Array.isArray(savedFollowUps) && savedFollowUps.length > 0) {
       return savedFollowUps.map(followup => ({
-        days: followup.days || 0,
         daysAfter: followup.daysAfter || 0
       }))
     }
     // Default to initial email if no followups
-    return [{ days: 0, daysAfter: 0 }]
+    return [{ daysAfter: 0 }]
   })
 
   console.log('Initialized followUps:', followUps)
@@ -173,7 +171,7 @@ const EditStep3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ cam
   )
 
   const handleAddFollowUp = () => {
-    const newFollowUps = [...followUps, { days: 0, daysAfter: 0 }]
+    const newFollowUps = [...followUps, { daysAfter: 0 }]
     setFollowUps(newFollowUps)
     onUpdate({
       campaignSettings: {
@@ -200,9 +198,7 @@ const EditStep3 = forwardRef<{ validateForm: () => boolean }, Step3Props>(({ cam
     const newValue = Number(event.target.value)
     const updatedFollowUps = [...followUps]
     updatedFollowUps[index] = {
-      ...updatedFollowUps[index],
-      daysAfter: newValue,
-      days: newValue
+      daysAfter: newValue
     }
     setFollowUps(updatedFollowUps)
     onUpdate({

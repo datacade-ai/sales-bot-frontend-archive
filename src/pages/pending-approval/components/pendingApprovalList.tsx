@@ -27,10 +27,10 @@ import {
   MenuItem,
   CircularProgress
 } from '@mui/material'
-import {  CalendarClock, SendHorizonal, X, ListFilter,RotateCw } from 'lucide-react'
+import { CalendarClock, SendHorizonal, Trash2, ListFilter, RotateCw } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
 import { PendingEmail, DiscardReason, regenerateEmail } from 'src/services/pending-approval/pendingApproval.service'
-import { EditorState, convertToRaw, ContentState,  } from 'draft-js'
+import { EditorState, convertToRaw, ContentState } from 'draft-js'
 import draftToHtml from 'draftjs-to-html'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
 import { useTheme } from '@mui/material/styles'
@@ -65,7 +65,7 @@ interface CampaignDropdownItem {
 }
 
 // Add a utility function for delay
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 const PendingApprovalList: React.FC = () => {
   const router = useRouter()
@@ -124,7 +124,7 @@ const PendingApprovalList: React.FC = () => {
   const [isSending, setIsSending] = useState(false)
 
   // Add new state for regeneration loading
-  const [isRegenerating, setIsRegenerating] = useState<number | null>(null); // Stores the ID of email being regenerated
+  const [isRegenerating, setIsRegenerating] = useState<number | null>(null) // Stores the ID of email being regenerated
 
   useEffect(() => {
     // This will run only after the component has mounted on the client side
@@ -136,9 +136,9 @@ const PendingApprovalList: React.FC = () => {
       const fetchData = async () => {
         try {
           await fetchPendingEmails(
-            currentPage, 
-            10, 
-            selectedCampaign?.parentId  // Pass the selected campaign ID if it exists
+            currentPage,
+            10,
+            selectedCampaign?.parentId // Pass the selected campaign ID if it exists
           )
         } catch (err) {
           setAlertMessage('Failed to fetch pending emails')
@@ -198,7 +198,6 @@ const PendingApprovalList: React.FC = () => {
 
     fetchCampaigns()
   }, []) // Empty dependency array means this runs once on mount
-
 
   const handleOpenDiscardDialog = (event: React.MouseEvent, leadId: number) => {
     event.stopPropagation() // Prevent triggering the lead click event
@@ -400,10 +399,7 @@ const PendingApprovalList: React.FC = () => {
     setSelectedCampaign(campaign)
     try {
       // Add minimum delay of 500ms for smoother UX
-      await Promise.all([
-        setCurrentPage(1, campaign.parentId),
-        delay(500)
-      ]);
+      await Promise.all([setCurrentPage(1, campaign.parentId), delay(500)])
     } finally {
       setIsFilterLoading(false)
     }
@@ -415,10 +411,7 @@ const PendingApprovalList: React.FC = () => {
     setSelectedCampaign(null)
     try {
       // Add minimum delay of 500ms for smoother UX
-      await Promise.all([
-        setCurrentPage(1),
-        delay(500)
-      ]);
+      await Promise.all([setCurrentPage(1), delay(500)])
     } finally {
       setIsFilterLoading(false)
     }
@@ -427,29 +420,28 @@ const PendingApprovalList: React.FC = () => {
 
   // Add the handler function
   const handleRegenerate = async (email: PendingEmail) => {
-    setIsRegenerating(email.id);
+    setIsRegenerating(email.id)
     try {
-
-      const result = await regenerateEmail(email.campaignId, email.leadId);
+      const result = await regenerateEmail(email.campaignId, email.leadId)
       if (result.success) {
-        setAlertMessage('Email regeneration complete');
-        setAlertSeverity('success');
+        setAlertMessage('Email regeneration complete')
+        setAlertSeverity('success')
         // Refresh the emails list to show the regenerated content
-        await fetchPendingEmails(currentPage, 10, selectedCampaign?.parentId);
+        await fetchPendingEmails(currentPage, 10, selectedCampaign?.parentId)
       } else {
-        setAlertMessage('Failed to regenerate email');
-        setAlertSeverity('error');
+        setAlertMessage('Failed to regenerate email')
+        setAlertSeverity('error')
       }
     } catch (error) {
-      console.error('Error regenerating email:', error);
-      setAlertMessage('Failed to request email regeneration');
-      setAlertSeverity('error');
+      console.error('Error regenerating email:', error)
+      setAlertMessage('Failed to request email regeneration')
+      setAlertSeverity('error')
     } finally {
-      setIsRegenerating(null);
-      setAlertOpen(true);
+      setIsRegenerating(null)
+      setAlertOpen(true)
     }
-  };
-
+  }
+  console.log('Pending Emails', pendingEmails)
   return (
     <Box sx={{ position: 'relative' }}>
       {/* Add loading overlay with fade transition */}
@@ -467,7 +459,7 @@ const PendingApprovalList: React.FC = () => {
             backgroundColor: 'rgba(255, 255, 255, 0.7)',
             zIndex: 1000,
             transition: 'opacity 0.3s ease-in-out',
-            opacity: isFilterLoading ? 1 : 0,
+            opacity: isFilterLoading ? 1 : 0
           }}
         >
           <CircularProgress />
@@ -515,10 +507,12 @@ const PendingApprovalList: React.FC = () => {
               color: theme.palette.primary.black,
               borderRadius: '50px',
               border: '1px solid #D0D5DD',
+              padding: '10px 20px',
               boxShadow: 'none',
               '&:hover': {
-                color: theme.palette.primary.main,
-                borderColor: theme.palette.primary.main
+                color: theme.palette.primary.white,
+                backgroundColor: theme.palette.primary.main
+                // borderColor: theme.palette.primary.main
               }
             }}
           >
@@ -546,15 +540,11 @@ const PendingApprovalList: React.FC = () => {
             }
           }}
         >
-          <MenuItem 
-            onClick={handleAllCampaignsSelect}
-            selected={selectedCampaign === null}
-            disabled={isFilterLoading}
-          >
+          <MenuItem onClick={handleAllCampaignsSelect} selected={selectedCampaign === null} disabled={isFilterLoading}>
             All Campaigns
           </MenuItem>
-          {campaigns.map((campaign) => (
-            <MenuItem 
+          {campaigns.map(campaign => (
+            <MenuItem
               key={campaign.parentId}
               onClick={() => handleCampaignSelect(campaign)}
               selected={selectedCampaign?.parentId === campaign.parentId}
@@ -609,29 +599,19 @@ const PendingApprovalList: React.FC = () => {
                         <Typography variant='subtitle1'>{email.lead.email}</Typography>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
-                        <Box
+                        <Typography
+                          mr={5}
+                          color='primary.black'
+                          fontWeight={600}
                           sx={{
-                            display: 'flex',
-                            justifyContent: 'flex-end',
-                            px: 5,
-                            // backgroundColor: theme.palette.primary.main,
-                            // position: 'absolute',
-                            // top: '16px',
-                            // right: '16px',
-                            cursor: 'pointer',
-                            '& svg': {
-                              transition: 'transform 0.3s, color 0.3s',
-                              color: theme.palette.text.secondary
-                            },
-                            '&:hover svg': {
-                              transform: 'rotate(90deg)',
-                              color: theme.palette.error.main
-                            }
+                            // border: '1px solid #D0D5DD',
+                            borderRadius: '50px',
+                            padding: '5px 10px'
                           }}
-                          onClick={event => handleOpenDiscardDialog(event, email.leadId)}
                         >
-                          <X size={22} />
-                        </Box>
+                          <span style={{ fontSize: '14px', marginRight: '5px', color: '#808080' }}>Campaign:</span>
+                          {email.campaignName}
+                        </Typography>
                       </div>
                     </Box>
                     {/* <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef', width: '100%' }} /> */}
@@ -656,12 +636,44 @@ const PendingApprovalList: React.FC = () => {
                       {/* Left side button */}
                       <ButtonGroup variant='contained' aria-label='regenerate action'>
                         <Button
+                          sx={{
+                            display: 'flex',
+                            justifyContent: 'flex-end',
+                            background: 'none',
+                            backgroundColor: theme.palette.primary.white,
+                            color: theme.palette.primary.black,
+                            borderRadius: '50px',
+                            border: '1px solid #D0D5DD !important',
+                            boxShadow: 'none',
+                            px: 5,
+                            cursor: 'pointer',
+                            '& svg': {
+                              transition: 'transform 0.3s, color 0.3s',
+                              color: theme.palette.primary.black
+                            },
+                            '&:hover svg': {
+                              color: theme.palette.error.main
+                            },
+                            // borderColor: '#D0D5DD',
+                            '&:hover': {
+                              background: 'none !important',
+                              backgroundColor: `${theme.palette.primary.white} !important`,
+                              border: 'none'
+                            }
+                          }}
+                          onClick={event => handleOpenDiscardDialog(event, email.leadId)}
+                        >
+                          <Trash2 size={22} />
+                        </Button>
+                        <Button
                           onClick={() => handleRegenerate(email)}
-                          startIcon={isRegenerating === email.id ? (
-                            <CircularProgress size={20} color="inherit" />
-                          ) : (
-                            <RotateCw size={20}/>
-                          )}
+                          startIcon={
+                            isRegenerating === email.id ? (
+                              <CircularProgress size={20} color='inherit' />
+                            ) : (
+                              <RotateCw size={20} />
+                            )
+                          }
                           disabled={isRegenerating !== null}
                           sx={{
                             background: 'none',
@@ -811,7 +823,7 @@ const PendingApprovalList: React.FC = () => {
                 color: 'rgba(0, 0, 0, 0.26)'
               }
             }}
-            endIcon={isSending ? <CircularProgress size={20} color="inherit" /> : <SendHorizonal size={20} />}
+            endIcon={isSending ? <CircularProgress size={20} color='inherit' /> : <SendHorizonal size={20} />}
           >
             {isSending ? 'Sending...' : 'Confirm Send Now'}
           </Button>

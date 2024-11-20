@@ -665,7 +665,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
                       }
                     }}
                     inputProps={{
-                      min: 1,
+                      min: 0,
                       max: 5000,
                       type: 'number'
                     }}
@@ -675,7 +675,7 @@ const Step1 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
                     onChange={handleEmployeeRangeChange}
                     valueLabelDisplay='auto'
                     step={10}
-                    min={1}
+                    min={0}
                     max={5000}
                     sx={{
                       flex: 1,

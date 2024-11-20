@@ -62,10 +62,15 @@ interface TalkingPointItem {
   answer: string
   sources: TalkingPointSource[]
 }
+export interface TalkingPointItemV2 {
+  basic_info: string[]
+  research_results: string[]
+  // sources: TalkingPointSource[]
+}
 
 interface TalkingPoints {
-  basic_info: TalkingPointItem[]
-  research_results: TalkingPointItem[]
+  basic_info: TalkingPointItem[] | TalkingPointItemV2[]
+  research_results: TalkingPointItem[] | TalkingPointItemV2[]
 }
 
 export interface LeadResponse {
@@ -103,7 +108,7 @@ export interface LeadResponse {
     channel: string
     isIncoming: boolean
   }[]
-  oid: number
+  // oid: number
 }
 
 export interface LeadListItem {
@@ -178,7 +183,6 @@ export const getLeadsList = async (
 export const getLeadById = async (id: number): Promise<LeadResponse> => {
   try {
     const response = await getRequest(`/leads/?leadId=${id}`)
-    
     // Return the response directly without parsing
     return response.content as LeadResponse
   } catch (error) {

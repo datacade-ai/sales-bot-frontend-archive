@@ -15,7 +15,8 @@ import {
   ListItemText,
   ListItemIcon,
   CircularProgress,
-  Button
+  Button,
+  Divider
 } from '@mui/material'
 import { styled } from '@mui/material/styles'
 import { forwardRef } from 'react'
@@ -129,6 +130,39 @@ const BentoGrid = styled(Box)({
   gap: '24px'
 })
 
+// Add this helper function before the component
+interface PainPointFeaturePair {
+  painPoint: string
+  keyFeature: string
+}
+
+const createPainPointFeaturePairs = (painPoints: string[], keyFeatures: string[]): PainPointFeaturePair[] => {
+  return painPoints.map((painPoint, index) => ({
+    painPoint,
+    keyFeature: keyFeatures[index] || 'N/A'
+  }))
+}
+
+// Add this helper function near the top of the file with other helper functions
+const convertTo12Hour = (time24: string) => {
+  const [hours, minutes] = time24.split(':')
+  const hour = parseInt(hours, 10)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const hour12 = hour % 12 || 12
+  return `${hour12}:${minutes} ${ampm}`
+}
+
+// Add this mapping before the CampaignDetails component
+const dayNumberToName: { [key: number]: string } = {
+  0: 'Sunday',
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday'
+}
+
 const CampaignDetails: React.FC = () => {
   const theme = useTheme()
   const [value, setValue] = useState(0)
@@ -143,6 +177,7 @@ const CampaignDetails: React.FC = () => {
       if (id) {
         try {
           const campaign = await getCampaignById(Number(id))
+          console.log('campaign', campaign)
           setCampaign(campaign)
         } catch (error) {
           console.error('Error fetching campaign:', error)
@@ -210,90 +245,140 @@ const CampaignDetails: React.FC = () => {
     </AnimatedCard>
   )
 
-  const renderSetOffer = () => (
+  const renderICPOverview = () => (
     <AnimatedCard
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
       sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
     >
-      <CardContent sx={{ boxShadow: 'none' }}>
-        {/* Product/Service Name */}
-        <Typography variant='h6' gutterBottom>
-          {campaign.productServiceName}
+      <CardContent>
+        <Typography variant='h6' color='primary.black' gutterBottom>
+          ICP Overview
         </Typography>
-
-        {/* Product/Service Description */}
-        <Typography variant='body1' paragraph sx={{ mb: 4 }}>
-          {campaign.productServiceDescription || 'No description available'}
-        </Typography>
-
-        {/* Purpose */}
-
-        {/* Proof Points */}
-        {campaign.proofPoints && campaign.proofPoints.length > 0 && (
-          <>
-            <Typography variant='h6' gutterBottom sx={{ mt: 3 }}>
-              Proof Points
-            </Typography>
-            <List>
-              {campaign.proofPoints.map((proof, index) => (
-                <ListItem key={index}>
-                  <ListItemIcon>
-                    <Rocket color={theme.palette.info.main} size={20} />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={proof}
-                    sx={{
-                      '& .MuiListItemText-primary': {
-                        fontSize: 14,
-                        color: theme.palette.text.primary
-                      }
-                    }}
-                  />
-                </ListItem>
-              ))}
-            </List>
-          </>
-        )}
-
-        {/* Additional Campaign Details */}
-        <Box sx={{ mt: 3 }}>
-          <Typography variant='h6' gutterBottom>
-            Additional Details
+        <Box sx={{ display: 'flex', gap: 5 }}>
+          <Typography variant='body2' color='primary.black'>
+            Company Product Type:
           </Typography>
-          <Grid container spacing={2}>
-            <Grid item xs={6}>
-              <Typography variant='body2' color='text.secondary'>
-                Product/Service Type
-              </Typography>
-              <Typography variant='body1'>{campaign.productService || 'Not specified'}</Typography>
-            </Grid>
-
-            <Grid item xs={6}>
-              <Typography variant='body2' color='text.secondary'>
-                Leads Per Day
-              </Typography>
-              <Typography variant='body1'>{campaign.leadsPerDay || '0'}</Typography>
-            </Grid>
-          </Grid>
+          <Chip
+            label={campaign.productService.toUpperCase()}
+            sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
+          />
+        </Box>
+        <Box sx={{ display: 'flex', gap: 5, mt: 2 }}>
+          <Typography variant='body2' color='primary.black'>
+            Company Size:
+          </Typography>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <Chip
+              label={campaign.numEmployeesRange.minimum}
+              sx={{
+                bgcolor: theme.palette.primary.lightPink,
+                color: theme.palette.primary.main,
+                fontWeight: 600
+              }}
+            />
+            <span>-</span>
+            <Chip
+              label={campaign.numEmployeesRange.maximum}
+              sx={{
+                bgcolor: theme.palette.primary.lightPink,
+                color: theme.palette.primary.main,
+                fontWeight: 600
+              }}
+            />
+          </div>
+        </Box>
+        <Divider sx={{ my: 2 }} />
+        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+          <Typography variant='body2' color='primary.black'>
+            Keywords and Industries:
+          </Typography>
+          {campaign.keywords.map((keyword: string, index: number) => (
+            <Chip
+              key={index}
+              label={keyword}
+              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
+            />
+          ))}
+        </Box>
+        <Divider sx={{ my: 2 }} />
+        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+          <Typography variant='body2' color='primary.black'>
+            Locations:
+          </Typography>
+          {campaign.locations.map((location: string, index: number) => (
+            <Chip
+              key={index}
+              label={location}
+              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
+            />
+          ))}
+        </Box>
+        <Divider sx={{ my: 2 }} />
+        <Box>
+          <Typography variant='h6' color='primary.black' fontWeight={600}>
+            Personas
+          </Typography>
+          {campaign.personas?.map((persona: any, index: number) => (
+            <Box key={index} my={2}>
+              <div style={{ color: theme.palette.primary.black }}>
+                Name:{' '}
+                <Chip
+                  key={index}
+                  label={persona.name}
+                  sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
+                />
+              </div>
+              <div style={{ color: theme.palette.primary.black, marginTop: 5 }}>
+                Title:{' '}
+                {persona.jobTitles.map((title: string, index: number) => (
+                  <Chip
+                    key={index}
+                    label={title}
+                    sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, mr: 1 }}
+                  />
+                ))}
+              </div>
+              <div style={{ color: theme.palette.primary.black, marginTop: 5 }}>
+                Seniority:{' '}
+                {persona.seniority.map((seniority: string, index: number) => (
+                  <Chip
+                    key={index}
+                    label={seniority}
+                    sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, mr: 1 }}
+                  />
+                ))}
+              </div>
+              <Divider sx={{ my: 2 }} />
+            </Box>
+          ))}
+        </Box>
+        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+          <Typography variant='body2' color='primary.black'>
+            Days of the Week:
+          </Typography>
+          {campaign.dayOfWeek.map((day: number, index: number) => (
+            <Chip
+              key={index}
+              label={dayNumberToName[day]}
+              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
+            />
+          ))}
+        </Box>
+        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+          <Typography variant='body2' color='primary.black'>
+            Time of Day:
+          </Typography>
+          <Typography variant='body2' color='primary.black'>
+            {convertTo12Hour(campaign.allowSendingFrom)} - {convertTo12Hour(campaign.allowSendingTo)}
+          </Typography>
         </Box>
       </CardContent>
     </AnimatedCard>
   )
 
-  const renderSettings = () => {
-    // Add this mapping for day numbers to names
-    const dayNumberToName: { [key: number]: string } = {
-      0: 'Sunday',
-      1: 'Monday',
-      2: 'Tuesday',
-      3: 'Wednesday',
-      4: 'Thursday',
-      5: 'Friday',
-      6: 'Saturday'
-    }
-
+  const renderOfferAndSettings = () => {
     return (
       <AnimatedCard
         initial={{ opacity: 0, y: 20 }}
@@ -302,52 +387,75 @@ const CampaignDetails: React.FC = () => {
         sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
       >
         <CardContent>
-          {/* Time Settings */}
-          <Typography variant='h6' gutterBottom>
-            Time Settings
+          <Typography variant='h6' color='primary.black' gutterBottom>
+            Offer and Settings
           </Typography>
-          <Box sx={{ mb: 3 }}>
-            <Typography variant='body2' color='text.secondary'>
-              Sending Window
+          <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+            <Typography variant='body2' color='primary.black'>
+              Name of your Product/Service:
             </Typography>
-            <Typography>
-              {campaign.allowSendingFrom} - {campaign.allowSendingTo}
-            </Typography>
+            <Chip
+              label={campaign.productServiceName.toUpperCase()}
+              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
+            />
           </Box>
-
-          {/* Working Days */}
-          <Box sx={{ mb: 3 }}>
-            <Typography variant='h6' gutterBottom>
-              Working Days
+          <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+            <Typography variant='body2' color='primary.black'>
+              Offer Description:
             </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              {campaign.dayOfWeek?.map((dayNumber: number, index: number) => (
-                <Chip
-                  key={index}
-                  label={dayNumberToName[dayNumber]}
-                  sx={{
-                    bgcolor: theme.palette.primary.lightPink,
-                    color: theme.palette.primary.main
-                  }}
-                />
-              ))}
-            </Box>
+            <Chip
+              label={campaign.productServiceDescription}
+              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
+            />
           </Box>
-
-          {/* Follow-ups */}
-          <Box>
-            <Typography variant='h6' gutterBottom>
-              Follow-ups
+          <Divider sx={{ my: 2 }} />
+          <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+            <Typography variant='body2' color='primary.black'>
+              Proof Points:
             </Typography>
-            {campaign.followups?.map((followup: { order: number; daysAfter: number }, index: number) => (
-              <Box key={index} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                <EmailIcon sx={{ mr: 2, color: theme.palette.primary.main }} />
-                <Typography>
-                  Follow-up {followup.order}: After {followup.daysAfter} days
-                </Typography>
-              </Box>
+            {campaign.proofPoints.map((proofPoint: string, index: number) => (
+              <Chip
+                key={index}
+                label={proofPoint}
+                sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
+              />
             ))}
           </Box>
+
+          <Divider sx={{ my: 2 }} />
+          <Typography variant='h6' color='primary.black' gutterBottom>
+            Pain Points & Solutions by Persona
+          </Typography>
+          {campaign.personas?.map((persona: any, index: number) => (
+            <Box key={index} sx={{ mb: 3 }}>
+              <Typography variant='subtitle1' color='primary.black' sx={{ mb: 1 }}>
+                Persona: {persona.name}
+              </Typography>
+              {createPainPointFeaturePairs(persona.painPoints, persona.keyFeatures || []).map((pair, pairIndex) => (
+                <Box key={pairIndex} sx={{ mt: 1, ml: 2 }}>
+                  <Chip
+                    label={`Q: ${pair.painPoint}`}
+                    sx={{
+                      bgcolor: theme.palette.primary.lightPink,
+                      color: theme.palette.primary.main,
+                      mb: 0.5,
+                      maxWidth: '100%'
+                    }}
+                  />
+                  <Chip
+                    label={`A: ${pair.keyFeature}`}
+                    sx={{
+                      bgcolor: '#E8F5E9',
+                      color: '#2E7D32',
+                      ml: 2,
+                      maxWidth: '100%'
+                    }}
+                  />
+                </Box>
+              ))}
+              {index < (campaign.personas?.length || 0) - 1 && <Divider sx={{ my: 2 }} />}
+            </Box>
+          ))}
         </CardContent>
       </AnimatedCard>
     )
@@ -528,23 +636,42 @@ const CampaignDetails: React.FC = () => {
         <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
           Campaign Details - {campaign.name}
         </Typography>
-        <Button
-          variant='contained'
-          onClick={() => router.push(`/campaignV2`)}
-          sx={{
-            background: 'none',
-            backgroundColor: theme.palette.primary.white,
-            border: `1px solid ${theme.palette.primary.main}`,
-            color: theme.palette.primary.black,
-            borderRadius: 50,
-            '&:hover': {
-              color: theme.palette.primary.white,
-              border: 'none'
-            }
-          }}
-        >
-          Back to Campaigns
-        </Button>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <Button
+            variant='contained'
+            sx={{
+              background: 'none',
+              backgroundColor: theme.palette.primary.white,
+              border: `1px solid ${theme.palette.primary.main}`,
+              color: theme.palette.primary.black,
+              borderRadius: 50,
+              '&:hover': {
+                color: theme.palette.primary.white,
+                border: 'none'
+              }
+            }}
+            onClick={() => router.push(`/campaignV2/campaignDetails/${campaign.id}/editCampaign`)}
+          >
+            Edit Campaign
+          </Button>
+          <Button
+            variant='contained'
+            onClick={() => router.push(`/campaignV2`)}
+            sx={{
+              background: 'none',
+              backgroundColor: theme.palette.primary.white,
+              border: `1px solid ${theme.palette.primary.main}`,
+              color: theme.palette.primary.black,
+              borderRadius: 50,
+              '&:hover': {
+                color: theme.palette.primary.white,
+                border: 'none'
+              }
+            }}
+          >
+            Back to Campaigns
+          </Button>
+        </div>
       </div>
       {/* <div
         style={{
@@ -617,27 +744,6 @@ const CampaignDetails: React.FC = () => {
         </Card>
       </Box> */}
 
-      <div
-        style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 15, marginBottom: 15, paddingRight: '10px' }}
-      >
-        <Button
-          variant='contained'
-          sx={{
-            background: 'none',
-            backgroundColor: theme.palette.primary.white,
-            border: `1px solid ${theme.palette.primary.main}`,
-            color: theme.palette.primary.black,
-            borderRadius: 50,
-            '&:hover': {
-              color: theme.palette.primary.white,
-              border: 'none'
-            }
-          }}
-          onClick={() => router.push(`/campaignV2/campaignDetails/${campaign.id}/editCampaign`)}
-        >
-          Edit Campaign
-        </Button>
-      </div>
       <Box sx={{ boxShadow: 'none !important', width: '100%' }}>
         <div>
           <Tabs
@@ -685,90 +791,96 @@ const CampaignDetails: React.FC = () => {
         {renderIdealCustomerProfile()}
       </TabPanel>
       <TabPanel value={value} index={1}>
-        <ComingSoonTab />
+        {renderICPOverview()}
       </TabPanel>
       <TabPanel value={value} index={2}>
-        <ComingSoonTab />
+        {renderOfferAndSettings()}
       </TabPanel>
       <TabPanel value={value} index={3}>
-        <Card
-          sx={{
-            boxShadow: 'none',
-            border: 'none',
-            overflow: 'hidden'
-          }}
+        <AnimatedCard
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
         >
-          <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
-            <Box sx={{ height: '400px', p: 2 }}>
-              <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
-            </Box>
-          </CardContent>
-        </Card>
-        <BentoGrid>
-          {[
-            {
-              icon: Megaphone,
-              label: 'Emails Sent',
-              value: campaignStats?.totals.totalEmailsSent,
-              color: 'red',
-              bgColor: '#fde8ec',
-              gridArea: '1 / 1 / 3 / 2'
-            },
-            {
-              icon: Users,
-              label: 'Unique Leads Contacted',
-              value: campaignStats?.totals.uniqueLeadsContacted,
-              color: '#d2b478',
-              bgColor: '#fef9da',
-              gridArea: '1 / 2 / 2 / 3'
-            },
-            {
-              icon: UserCheck,
-              label: 'Unique Replies',
-              value: campaignStats?.totals.uniqueReplies,
-              color: '#4388c3',
-              bgColor: '#dbecfc',
-              gridArea: '2 / 2 / 3 / 3'
-            },
-            {
-              icon: MessageCircle,
-              label: 'Unique Positive Replies',
-              value: campaignStats?.totals.uniquePositiveReplies,
-              color: '#51a24f',
-              bgColor: '#e4f5e3',
-              gridArea: '1 / 3 / 2 / 4'
-            },
-            {
-              icon: AlertCircle,
-              label: 'Unique Bounced',
-              value: campaignStats?.totals.uniqueBounced,
-              color: '#ff6b6b',
-              bgColor: '#fde8ec',
-              gridArea: '2 / 3 / 3 / 4'
-            },
-            {
-              icon: Clock,
-              label: 'Out of Office',
-              value: campaignStats?.totals.totalOOOMessages,
-              color: '#845EC2',
-              bgColor: '#fef9da',
-              gridArea: '1 / 4 / 3 / 5'
-            }
-          ].map((stat, index) => (
-            <StatBox key={index} sx={{ gridArea: stat.gridArea, mt: 2 }}>
-              <IconWrapper sx={{ backgroundColor: stat.bgColor }}>
-                <stat.icon size={24} color={stat.color} />
-              </IconWrapper>
-              <Typography color='#475467' variant='body2' sx={{ mb: 1 }}>
-                {stat.label}
-              </Typography>
-              <Typography variant='h4' color='primary.black' fontWeight='600'>
-                {stat.value || 0}
-              </Typography>
-            </StatBox>
-          ))}
-        </BentoGrid>
-        {/* <Card
+          <Card
+            sx={{
+              boxShadow: 'none',
+              border: 'none',
+              overflow: 'hidden'
+            }}
+          >
+            <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
+              <Box sx={{ height: '400px', p: 2 }}>
+                <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
+              </Box>
+            </CardContent>
+          </Card>
+          <BentoGrid>
+            {[
+              {
+                icon: Megaphone,
+                label: 'Emails Sent',
+                value: campaignStats?.totals.totalEmailsSent,
+                color: 'red',
+                bgColor: '#fde8ec',
+                gridArea: '1 / 1 / 3 / 2'
+              },
+              {
+                icon: Users,
+                label: 'Unique Leads Contacted',
+                value: campaignStats?.totals.uniqueLeadsContacted,
+                color: '#d2b478',
+                bgColor: '#fef9da',
+                gridArea: '1 / 2 / 2 / 3'
+              },
+              {
+                icon: UserCheck,
+                label: 'Unique Replies',
+                value: campaignStats?.totals.uniqueReplies,
+                color: '#4388c3',
+                bgColor: '#dbecfc',
+                gridArea: '2 / 2 / 3 / 3'
+              },
+              {
+                icon: MessageCircle,
+                label: 'Unique Positive Replies',
+                value: campaignStats?.totals.uniquePositiveReplies,
+                color: '#51a24f',
+                bgColor: '#e4f5e3',
+                gridArea: '1 / 3 / 2 / 4'
+              },
+              {
+                icon: AlertCircle,
+                label: 'Unique Bounced',
+                value: campaignStats?.totals.uniqueBounced,
+                color: '#ff6b6b',
+                bgColor: '#fde8ec',
+                gridArea: '2 / 3 / 3 / 4'
+              },
+              {
+                icon: Clock,
+                label: 'Out of Office',
+                value: campaignStats?.totals.totalOOOMessages,
+                color: '#845EC2',
+                bgColor: '#fef9da',
+                gridArea: '1 / 4 / 3 / 5'
+              }
+            ].map((stat, index) => (
+              <StatBox key={index} sx={{ gridArea: stat.gridArea, mt: 2 }}>
+                <IconWrapper sx={{ backgroundColor: stat.bgColor }}>
+                  <stat.icon size={24} color={stat.color} />
+                </IconWrapper>
+                <Typography color='#475467' variant='body2' sx={{ mb: 1 }}>
+                  {stat.label}
+                </Typography>
+                <Typography variant='h4' color='primary.black' fontWeight='600'>
+                  {stat.value || 0}
+                </Typography>
+              </StatBox>
+            ))}
+          </BentoGrid>
+          {/* <Card
           sx={{
             boxShadow: 'none',
             border: 'none',
@@ -781,7 +893,8 @@ const CampaignDetails: React.FC = () => {
             </Box>
           </CardContent>
         </Card> */}
-        {/* <ComingSoonTab /> */}
+          {/* <ComingSoonTab /> */}
+        </AnimatedCard>
       </TabPanel>
     </Box>
   )

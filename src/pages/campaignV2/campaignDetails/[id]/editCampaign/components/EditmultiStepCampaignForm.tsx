@@ -75,7 +75,7 @@ interface CampaignState {
   campaignSettings: {
     allowSendingFrom: string
     allowSendingTo: string
-    followups: { order: number; daysAfter: number; days: number }[]
+    followups: { order: number; daysAfter: number; }[]
     dayOfWeek: string[]
   }
   searchParameters: {
@@ -167,6 +167,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
   const [currentBot, setCurrentBot] = useState('')
   const [currentPrompt, setCurrentPrompt] = useState('')
   const [currentInstructions, setCurrentInstructions] = useState<GenerateEmailInstruction[]>([])
+  const [followupsCount, setFollowupsCount] = useState(1)
   const [campaignData, setCampaignData] = useState<CampaignState>({
     campaign: campaign?.name,
     campaignDetails: {
@@ -214,6 +215,38 @@ const EditMultiStepCampaignForm: React.FC = () => {
 
   // 4. All useEffect hooks grouped together
   useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [activeTab])
+
+  useEffect(() => {
+    if (campaignData?.campaignSettings?.followups) {
+      const currentFollowupsCount = campaignData.campaignSettings.followups.length - 1
+      
+      // Don't clean up instructions here, just update the count
+      setFollowupsCount(currentFollowupsCount)
+      
+      // Ensure instructions are properly synchronized with followups
+      if (campaignData.campaignDetails?.instructions) {
+        const validInstructions = campaignData.campaignDetails.instructions.filter(instruction => 
+          instruction.instruction.trim() !== '' && 
+          (instruction.type !== 'followup' || instruction.order <= currentFollowupsCount)
+        )
+        
+        setCampaignData(prev => ({
+          ...prev,
+          campaignDetails: {
+            ...prev.campaignDetails,
+            instructions: validInstructions
+          }
+        }))
+        
+        // Also update currentInstructions to maintain consistency
+        setCurrentInstructions(validInstructions)
+      }
+    }
+  }, [campaignData?.campaignSettings?.followups])
+
+  useEffect(() => {
     const fetchCampaign = async () => {
       if (id) {
         try {
@@ -254,7 +287,30 @@ const EditMultiStepCampaignForm: React.FC = () => {
             }
           })
 
-          const transformedData: CampaignState = {
+          // Update how instructions are initialized
+          const initialInstructions = (campaign.approachInstructions || [])
+            .filter(instruction => {
+              if (instruction.type === 'followup') {
+                const followupsLength = campaign.followups?.length || 0
+                return instruction.instruction.trim() !== '' && instruction.order <= followupsLength
+              }
+              return instruction.instruction.trim() !== ''
+            })
+            .map((instruction: ApproachInstruction) => ({
+              type: instruction.type,
+              order: instruction.order,
+              instruction: instruction.instruction
+            }))
+
+          // Set the followups count before setting instructions
+          const currentFollowupsCount = campaign.followups?.length || 0
+          setFollowupsCount(currentFollowupsCount)
+
+          // Update both current instructions and campaign data
+          setCurrentInstructions(initialInstructions)
+          
+          // Update campaignData with the filtered instructions
+          const transformedData = {
             campaign: {
               name: campaign.name
             },
@@ -281,18 +337,17 @@ const EditMultiStepCampaignForm: React.FC = () => {
               toneId: campaign.toneId || 1,
               personalityId: campaign.personalityId || 1,
               languageId: campaign.languageId || 1,
-              instructions: campaign.approachInstructions || [],
+              instructions: initialInstructions,
               leadsPerDay: campaign.leadsPerDay || 20
             },
             campaignSettings: {
               allowSendingFrom: campaign.allowSendingFrom || '',
               allowSendingTo: campaign.allowSendingTo || '',
               followups: [
-                { order: 0, daysAfter: 0, days: 0 },
+                { order: 0, daysAfter: 0 },
                 ...(campaign.followups || []).map((followup: Followup) => ({
                   order: followup.order,
                   daysAfter: followup.daysAfter,
-                  days: followup.daysAfter
                 }))
               ],
               dayOfWeek: (campaign.dayOfWeek || []).map((day: number) => {
@@ -324,15 +379,6 @@ const EditMultiStepCampaignForm: React.FC = () => {
           setCampaignData(transformedData)
           setCampaign(campaign)
 
-          // Set the instructions in the state for EditStep4
-          setCurrentInstructions(
-            (campaign.approachInstructions || []).map((instruction: ApproachInstruction) => ({
-              type: instruction.type,
-              order: instruction.order,
-              instruction: instruction.instruction
-            }))
-          )
-
           // Store the parentId from the API response
           setParentId(campaign.parentId || null)
         } catch (error) {
@@ -344,11 +390,6 @@ const EditMultiStepCampaignForm: React.FC = () => {
     }
     fetchCampaign()
   }, [id])
-
-  // Move this useEffect up here with other hooks
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [activeTab])
 
   // 5. Loading state
   if (isLoading) {
@@ -481,6 +522,12 @@ const EditMultiStepCampaignForm: React.FC = () => {
     languageId: number
     instructions: GenerateEmailInstruction[]
   }) => {
+    // Filter out empty instructions and ensure followup order is respected
+    const validInstructions = settings.instructions.filter(instruction => 
+      instruction.instruction.trim() !== '' && 
+      (instruction.type !== 'followup' || instruction.order <= followupsCount)
+    )
+
     setCampaignData(prev => ({
       ...prev,
       campaignDetails: {
@@ -488,10 +535,11 @@ const EditMultiStepCampaignForm: React.FC = () => {
         toneId: settings.toneId,
         personalityId: settings.personalityId,
         languageId: settings.languageId,
-        instructions: settings.instructions
+        instructions: validInstructions
       }
     }))
-    setCurrentInstructions(settings.instructions)
+    
+    setCurrentInstructions(validInstructions)
   }
 
   const handleNext = () => {
@@ -572,7 +620,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
             allowSendingFrom: campaignData.campaignSettings.allowSendingFrom || '',
             allowSendingTo: campaignData.campaignSettings.allowSendingTo || '',
             followups: campaignData.campaignSettings.followups
-              .slice(1) // Remove the initial email
+              .slice(1, followupsCount + 1) // Only include the actual number of followups
               .map((followup: any, index: number) => ({
                 order: index + 1,
                 daysAfter: followup.daysAfter || followup.days,
@@ -617,6 +665,14 @@ const EditMultiStepCampaignForm: React.FC = () => {
   const handleStepUpdate = (data: Partial<any>) => {
     setCampaignData(prevData => ({
       ...prevData,
+      ...data
+    }))
+  }
+
+  // Update handler for Step 3
+  const handleStep3Update = (data: Partial<CampaignState>) => {
+    setCampaignData(prev => ({
+      ...prev,
       ...data
     }))
   }
@@ -687,7 +743,7 @@ const EditMultiStepCampaignForm: React.FC = () => {
                 setCurrentBot={setCurrentBot}
                 setCurrentPrompt={setCurrentPrompt}
                 setCurrentInstructions={setCurrentInstructions}
-                numberOfFollowUps={campaignData.campaignSettings?.followups?.length || 1}
+                followupsCount={followupsCount}
                 onAISettingsUpdate={handleAISettingsUpdate}
               />
             )}

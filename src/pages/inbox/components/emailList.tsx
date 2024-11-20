@@ -241,7 +241,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
                 gap: '8px'
               }}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
                 <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
                   {formatDistanceToNow(new Date(thread.lastInteractedAt || thread.createdAt), {
                     addSuffix: true
@@ -256,6 +256,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
                     borderRadius: '4px',
                     color: thread.isRead ? 'text.secondary' : 'white',
                     height: '24px',
+                    maxWidth: '70px',
                     fontSize: '0.75rem',
                     flexShrink: 0
                   }}

@@ -122,7 +122,7 @@ export interface CampaignV2 {
   leadPerCompany: number
   toneId: number
   personalityId: number
-  parentId:number
+  parentId: number
   languageId: number
   instructions: GenerateEmailInstruction[]
   leadsPerDay: number
@@ -202,7 +202,7 @@ export interface GenerateEmailResponse {
 export const generateEmail = async (payload: GenerateEmailPayload): Promise<GenerateEmailResponse> => {
   try {
     const route = '/ai/generate-email'
-    const response = await postRequest(route, payload)
+    const response = await postRequest(route, payload,{ timeout: 180000 })
     return {
       success: true,
       data: response.content // Assuming the API returns the content directly
@@ -317,21 +317,21 @@ export const getCampaignParentStats = async (campaignId: number): Promise<Campai
 
 // Add this interface for the update campaign payload
 export interface UpdateCampaignPayload {
-  parentId: number;
+  parentId: number
   campaign: {
     campaign: {
-      name: string;
-    };
-    campaignDetails: CampaignDetails;
-    campaignSettings: CampaignSettings;
-    searchParameters: SearchParameters;
-  };
+      name: string
+    }
+    campaignDetails: CampaignDetails
+    campaignSettings: CampaignSettings
+    searchParameters: SearchParameters
+  }
 }
 
 // Add this interface for the update campaign response
 export interface UpdateCampaignResponse {
-  success: boolean;
-  data: CampaignV2;
+  success: boolean
+  data: CampaignV2
 }
 
 // Add the update campaign function
@@ -357,32 +357,30 @@ export const getCampaignLeads = async (
   page: number = 1,
   limit: number = 10,
   filterParams: string = '',
-  search: string = '',
+  search: string = ''
 ): Promise<LeadsListApiResponse> => {
   try {
     const queryParams = new URLSearchParams({
       page: page.toString(),
       limit: limit.toString(),
       'filter.campaign.parentId': `$eq:${parentId}`
-    });
+    })
 
     if (search) {
-      queryParams.append('search', search);
+      queryParams.append('search', search)
     }
 
-    let url = `/leads?${queryParams.toString()}`;
-    
+    let url = `/leads?${queryParams.toString()}`
+
     if (filterParams) {
-      url += `&${filterParams}`;
+      url += `&${filterParams}`
     }
 
-    console.log('Campaign Leads API call URL:', url);
-    const response = await getRequest(url);
-    return response as LeadsListApiResponse;
+    console.log('Campaign Leads API call URL:', url)
+    const response = await getRequest(url)
+    return response as LeadsListApiResponse
   } catch (error) {
-    console.error('Error getting campaign leads:', error);
-    throw error;
+    console.error('Error getting campaign leads:', error)
+    throw error
   }
 }
-
-
