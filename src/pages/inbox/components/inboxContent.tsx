@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   Box,
   Typography,
@@ -42,6 +42,7 @@ const InboxContent: React.FC = () => {
     { label: 'Out of Office', value: ClassificationType.OUT_OF_OFFICE, selected: false }
   ])
   const [showContactedOnly, setShowContactedOnly] = useState(false)
+  const [remountKey, setRemountKey] = useState(0)
   const {
     emailData,
     fetchEmailsForThread,
@@ -51,6 +52,19 @@ const InboxContent: React.FC = () => {
     fetchEmailThreads
   } = useInbox()
   const theme = useTheme()
+
+  useEffect(() => {
+    const handleLeadReplied = () => {
+      setRemountKey(prev => prev + 1)
+      fetchEmailThreads()
+      if (selectedThreadId) {
+        fetchEmailsForThread(selectedThreadId)
+      }
+    }
+
+    window.addEventListener('leadReplied', handleLeadReplied)
+    return () => window.removeEventListener('leadReplied', handleLeadReplied)
+  }, [fetchEmailThreads, fetchEmailsForThread, selectedThreadId])
 
   const handleSelectThread = (threadId: string) => {
     setSelectedThreadId(threadId)
@@ -286,6 +300,7 @@ const InboxContent: React.FC = () => {
 
         <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 0 }}>
           <EmailList
+            key={`list-${remountKey}`}
             selectedThreadId={selectedThreadId || undefined}
             threads={viewType === 'conversations' ? emailThreads : scheduledMessages}
             onSelect={handleSelectThread}
@@ -304,6 +319,7 @@ const InboxContent: React.FC = () => {
       >
         {selectedThreadId ? (
           <EmailDetails
+            key={`details-${remountKey}`}
             thread={viewType === 'conversations' ? emailThreads.find(t => t.threadId === selectedThreadId) : undefined}
             threadId={selectedThreadId}
             subject={
