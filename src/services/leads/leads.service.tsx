@@ -123,6 +123,7 @@ export interface LeadListItem {
   companyName: string
   campaignName: string | null
   lastCommunication: string | null
+  leadStatus: string
 }
 
 export interface LeadsListApiResponse {

@@ -646,65 +646,49 @@ const Step1 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
                 <Typography fontSize={15} fontWeight={'400'} color={'primary.black'} sx={{ mb: 4 }}>
                   Specify the target company size
                 </Typography>
-                <Box sx={{ width: '100%', display: 'flex', alignItems: 'center' }}>
+                <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', gap: 2 }}>
                   <TextField
                     value={minInputValue}
                     onChange={handleMinInputChange}
                     onBlur={handleInputBlur}
+                    placeholder='Min'
                     sx={{
-                      width: 80,
+                      flex: 1,
                       '& .MuiOutlinedInput-root': {
+                        px: 2,
                         height: 40,
                         '& input': {
                           textAlign: 'center',
                           p: 0,
                           color: theme.palette.primary.black,
-                          fontSize: 14,
-                          fontWeight: 400
+                          fontSize: 18,
+                          fontWeight: 500
                         }
                       }
                     }}
                     inputProps={{
-                      min: 0,
+                      min: 1,
                       max: 5000,
                       type: 'number'
                     }}
                   />
-                  <Slider
-                    value={employeeRangeValues}
-                    onChange={handleEmployeeRangeChange}
-                    valueLabelDisplay='auto'
-                    step={10}
-                    min={0}
-                    max={5000}
-                    sx={{
-                      flex: 1,
-                      mx: 2,
-                      '& .MuiSlider-rail': { backgroundColor: theme.palette.primary.main, opacity: 0.3 },
-                      '& .MuiSlider-track': { backgroundColor: theme.palette.primary.main },
-                      '& .MuiSlider-thumb': {
-                        backgroundColor: theme.palette.primary.main,
-                        border: '2px solid white',
-                        '&:hover, &.Mui-focusVisible': {
-                          boxShadow: `0px 0px 0px 8px ${theme.palette.primary.main}33`
-                        }
-                      }
-                    }}
-                  />
+                  <Typography sx={{ color: theme.palette.primary.black, fontSize: 16, fontWeight: 500 }}>to</Typography>
                   <TextField
                     value={maxInputValue}
                     onChange={handleMaxInputChange}
                     onBlur={handleInputBlur}
+                    placeholder='Max'
                     sx={{
-                      width: 80,
+                      flex: 1,
                       '& .MuiOutlinedInput-root': {
+                        px: 2,
                         height: 40,
                         '& input': {
                           textAlign: 'center',
                           p: 0,
                           color: theme.palette.primary.black,
-                          fontSize: 14,
-                          fontWeight: 400
+                          fontSize: 18,
+                          fontWeight: 500
                         }
                       }
                     }}
@@ -767,6 +751,9 @@ const Step1 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
                           color: theme.palette.primary.main,
                           border: `1px solid ${theme.palette.primary.main}`,
                           '& .MuiAutocomplete-option': {
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
                             '&:hover, &.Mui-focused': {
                               backgroundColor: theme.palette.primary.main,
                               color: theme.palette.primary.white
@@ -776,6 +763,18 @@ const Step1 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
                       }
                     }
                   }}
+                  renderOption={(props, option) => (
+                    <li {...props}>
+                      <img
+                        // src={`/assets/roundedFlags/${option.toLowerCase()}.svg`}
+                        src={`/assets/flagsRectangle/${option.toLowerCase()}.svg`}
+                        alt={`${option.toLowerCase()} flag`}
+                        // style={{ width: '40px', height: '20px', marginRight: '8px' }}
+                        style={{ width: '3%', height: '3%', marginRight: '8px' }}
+                      />
+                      {option}
+                    </li>
+                  )}
                   renderTags={(value: string[], getTagProps) =>
                     value.map((option: string, index: number) => {
                       const { key, ...tagProps } = getTagProps({ index })
@@ -784,10 +783,25 @@ const Step1 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
                           key={key}
                           {...tagProps}
                           variant='outlined'
-                          label={option}
+                          label={
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <img
+                                src={`/assets/flagsRectangle/${option.toLowerCase()}.svg`}
+                                alt={`${option.toLowerCase()} flag`}
+                                style={{ width: '16px', height: '16px' }}
+                              />
+                              {/* <img
+                                // src={`/assets/roundedFlags/${option.toLowerCase()}.svg`}
+                                src={`/assets/flagsRectangle/${option.toLowerCase()}.svg`}
+                                alt={`${option.toLowerCase()} flag`}
+                                // style={{ width: '40px', height: '20px', marginRight: '8px' }}
+                                style={{ width: '2%', height: '2%' }}
+                              /> */}
+                              {option}
+                            </Box>
+                          }
                           sx={{
                             border: `1px solid ${theme.palette.primary.main}`,
-
                             color: theme.palette.primary.main,
                             '& .MuiChip-deleteIcon': {
                               color: theme.palette.primary.main

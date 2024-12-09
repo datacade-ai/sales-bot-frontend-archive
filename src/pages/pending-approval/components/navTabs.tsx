@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Tabs, Tab, Box } from '@mui/material'
+import React, { useState, useEffect } from 'react'
+import { Tabs, Tab, Box, Tooltip } from '@mui/material'
 import SingleTab from './singleTab'
 import { EditorState } from 'draft-js'
 import { PendingEmail } from 'src/services/pending-approval/pendingApproval.service'
@@ -35,6 +35,19 @@ const NavTabs: React.FC<NavTabsProps> = ({ email, emailData, handleInputChange, 
   const theme = useTheme()
   const [activeTab, setActiveTab] = useState<number>(0)
 
+  useEffect(() => {
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        setActiveTab(prev => Math.max(0, prev - 1))
+      } else if (event.key === 'ArrowRight') {
+        setActiveTab(prev => Math.min(email.followups.length, prev + 1))
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyPress)
+    return () => window.removeEventListener('keydown', handleKeyPress)
+  }, [email.followups.length])
+
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue)
   }
@@ -69,28 +82,15 @@ const NavTabs: React.FC<NavTabsProps> = ({ email, emailData, handleInputChange, 
 
   return (
     <Box px={0}>
-      <Tabs
-        value={activeTab}
-        TabIndicatorProps={{ sx: { display: 'none' } }}
-        onChange={handleTabChange}
-        aria-label='email tabs'
-        sx={{ ml: 4 }}
-      >
-        <Tab
-          sx={{
-            '&.Mui-selected': {
-              color: theme.palette.primary.textPurple,
-              backgroundColor: theme.palette.primary.lightPink,
-              borderRadius: '6px',
-              my: 3
-            }
-          }}
-          label='Initial Message'
-        />
-        {email.followups.map((_, index) => (
+      <Tooltip title='Use ← → arrow keys to navigate between tabs' placement='bottom-end' arrow>
+        <Tabs
+          value={activeTab}
+          TabIndicatorProps={{ sx: { display: 'none' } }}
+          onChange={handleTabChange}
+          aria-label='email tabs'
+          sx={{ ml: 4 }}
+        >
           <Tab
-            key={index}
-            label={`Follow-up ${index + 1}`}
             sx={{
               '&.Mui-selected': {
                 color: theme.palette.primary.textPurple,
@@ -99,9 +99,24 @@ const NavTabs: React.FC<NavTabsProps> = ({ email, emailData, handleInputChange, 
                 my: 3
               }
             }}
+            label='Initial Message'
           />
-        ))}
-      </Tabs>
+          {email.followups.map((_, index) => (
+            <Tab
+              key={index}
+              label={`Follow-up ${index + 1}`}
+              sx={{
+                '&.Mui-selected': {
+                  color: theme.palette.primary.textPurple,
+                  backgroundColor: theme.palette.primary.lightPink,
+                  borderRadius: '6px',
+                  my: 3
+                }
+              }}
+            />
+          ))}
+        </Tabs>
+      </Tooltip>
       <SingleTab
         subject={getSubject(activeTab)}
         editorState={getEditorContent(activeTab)}

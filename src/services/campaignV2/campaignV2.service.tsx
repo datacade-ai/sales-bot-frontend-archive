@@ -202,7 +202,7 @@ export interface GenerateEmailResponse {
 export const generateEmail = async (payload: GenerateEmailPayload): Promise<GenerateEmailResponse> => {
   try {
     const route = '/ai/generate-email'
-    const response = await postRequest(route, payload,{ timeout: 180000 })
+    const response = await postRequest(route, payload, { timeout: 180000 })
     return {
       success: true,
       data: response.content // Assuming the API returns the content directly
@@ -383,4 +383,60 @@ export const getCampaignLeads = async (
     console.error('Error getting campaign leads:', error)
     throw error
   }
+}
+
+export interface ApproachInstruction {
+  type: 'subject' | 'email' | 'followup'
+  order: number
+  instruction: string
+}
+
+export interface Followup {
+  order: number
+  daysAfter: number
+}
+
+export interface PersonaEdit {
+  id: number
+  name: string
+  jobTitles: string[]
+  seniority: string[]
+  painPoints: string[]
+  keyFeatures: string[]
+  proofPoints?: string[]
+  baseColumn: {
+    userOrganizationId: number | null
+  }
+}
+export interface CampaignEdit {
+  id: number
+  parentId?: number
+  createdAt: string
+  updatedAt: string
+  name: string
+  status: string
+  isActive: boolean
+  approachInstructions: ApproachInstruction[]
+  productServiceDescription: string
+  purpose: string
+  productServiceName: string
+  productService: 'product' | 'service'
+  approach: string
+  targetCompanyProductService: 'product' | 'service'
+  pricePerYearUSD: number
+  jobTitles: string[]
+  proofPoints: string[]
+  allowSendingFrom: string
+  allowSendingTo: string
+  followups: Followup[]
+  dayOfWeek: number[]
+  keywords: string[]
+  locations: string[]
+  leadPerCompany: number
+  numEmployeesRange: NumEmployeesRange
+  leadsPerDay: number
+  toneId: number
+  personalityId: number
+  languageId: number
+  personas: PersonaEdit[]
 }

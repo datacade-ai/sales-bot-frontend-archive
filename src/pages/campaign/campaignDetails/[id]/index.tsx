@@ -5,7 +5,6 @@ import CampaignDetails from './components/campaignDetails'
 const CampaignDetailsPage: React.FC = () => {
   return (
     <CampaignProvider>
-      hammad
       <CampaignDetails />
     </CampaignProvider>
   )

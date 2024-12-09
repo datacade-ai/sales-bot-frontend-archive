@@ -22,7 +22,8 @@ import {
   FormControl,
   InputLabel,
   MenuItem,
-  Select
+  Select,
+  Chip
 } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
@@ -35,15 +36,54 @@ import { getCampaignLeads } from 'src/services/campaignV2/campaignV2.service'
 import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'
 import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useNotifications } from 'src/context/notifications/NotificationsContext'
 
-enum LeadStatus {
+enum LeadStatus { //just keeping them for the search
   CONTACTED = 'contacted',
   NOT_CONTACTED = 'not_contacted'
+}
+
+enum LeadResearchStatus {
+  RESEARCHING = 'researching',
+  ERROR_ON_RESEARCH = 'error_on_research',
+  WRITING_EMAIL = 'writing_email',
+  ERROR_ON_WRITING_EMAIL = 'error_on_writing_email',
+  EMAIL_GENERATED = 'email_generated',
+  CONTACTED = 'contacted',
+  NOT_CONTACTED = 'not_contacted',
+  LEAD_REPLIED = 'replied'
 }
 
 interface CampaignLeadGridProps {
   parentId: number
 }
+
+const LoaderKeyframes = `
+.status-loader {
+  height: 12px;
+  width: 30px;
+  --_g: no-repeat radial-gradient(farthest-side,currentColor 90%,transparent);
+  background: var(--_g), var(--_g), var(--_g), var(--_g);
+  background-size: 20% 50%;
+  animation: statusLoader 1s infinite linear alternate;
+  display: inline-block;
+  margin-left: 4px;
+}
+
+@keyframes statusLoader {
+  0%,
+  5%    {background-position: calc(0*100%/3) 50% ,calc(1*100%/3) 50% ,calc(2*100%/3) 50% ,calc(3*100%/3) 50% }
+  12.5% {background-position: calc(0*100%/3) 0   ,calc(1*100%/3) 50% ,calc(2*100%/3) 50% ,calc(3*100%/3) 50% }
+  25%   {background-position: calc(0*100%/3) 0   ,calc(1*100%/3) 0   ,calc(2*100%/3) 50% ,calc(3*100%/3) 50% }
+  37.5% {background-position: calc(0*100%/3) 100%,calc(1*100%/3) 0   ,calc(2*100%/3) 0   ,calc(3*100%/3) 50% }
+  50%   {background-position: calc(0*100%/3) 100%,calc(1*100%/3) 100%,calc(2*100%/3) 0   ,calc(3*100%/3) 0   }
+  62.5% {background-position: calc(0*100%/3) 50% ,calc(1*100%/3) 100%,calc(2*100%/3) 100%,calc(3*100%/3) 0   }
+  75%   {background-position: calc(0*100%/3) 50% ,calc(1*100%/3) 50% ,calc(2*100%/3) 100%,calc(3*100%/3) 100%}
+  87.5% {background-position: calc(0*100%/3) 50% ,calc(1*100%/3) 50% ,calc(2*100%/3) 50% ,calc(3*100%/3) 100%}
+  95%,
+  100%  {background-position: calc(0*100%/3) 50% ,calc(1*100%/3) 50% ,calc(2*100%/3) 50% ,calc(3*100%/3) 50% }
+}`
 
 const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
   const router = useRouter()
@@ -69,6 +109,13 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
   const [showLastContactedRange, setShowLastContactedRange] = useState(false)
   const [selectedLeadId, setSelectedLeadId] = useState<number | undefined>()
   const [drawerOpen, setDrawerOpen] = useState(false)
+
+  const [previousLeads, setPreviousLeads] = useState<LeadListItem[]>([])
+  const [updatedLeadIds, setUpdatedLeadIds] = useState<number[]>([])
+  const [newLeadIds, setNewLeadIds] = useState<number[]>([])
+  const [lastNotificationId, setLastNotificationId] = useState<string | null>(null)
+
+  const { notifications } = useNotifications()
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget)
@@ -103,8 +150,32 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
         setLoading(true)
         const filterParams = buildFilterParams()
         const response = await getCampaignLeads(parentId, page, pageSize, filterParams, search)
+
+        const oldLeadIds = new Set(previousLeads.map(lead => lead.leadId))
+        const updatedIds: number[] = []
+        const newIds: number[] = []
+
+        response.data.forEach(lead => {
+          if (!oldLeadIds.has(lead.leadId)) {
+            newIds.push(lead.leadId)
+          } else {
+            const oldLead = previousLeads.find(l => l.leadId === lead.leadId)
+            if (oldLead && JSON.stringify(oldLead) !== JSON.stringify(lead)) {
+              updatedIds.push(lead.leadId)
+            }
+          }
+        })
+
+        setNewLeadIds(newIds)
+        setUpdatedLeadIds(updatedIds)
+        setPreviousLeads(response.data)
         setLeads(response.data)
         setTotalRecords(response.meta.totalItems)
+
+        setTimeout(() => {
+          setNewLeadIds([])
+          setUpdatedLeadIds([])
+        }, 2000)
       } catch (error) {
         console.error('Error fetching campaign leads:', error)
       } finally {
@@ -178,11 +249,87 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
       flex: 1
     },
     {
-      field: 'lastCommunication',
-      headerName: 'Last Communication',
+      field: 'leadStatus',
+      headerName: 'Status',
       flex: 1,
       renderCell: (params: GridRenderCellParams<LeadListItem>) => {
-        return params.value ? new Date(params.value).toLocaleString() : 'Not contacted'
+        const status = params.row.leadStatus
+
+        const getStatusConfig = (status: string) => {
+          switch (status) {
+            case LeadResearchStatus.RESEARCHING:
+              return {
+                color: theme.palette.primary.white,
+                backgroundColor: 'orange',
+                label: 'Researching'
+              }
+            case LeadResearchStatus.ERROR_ON_RESEARCH:
+              return {
+                color: theme.palette.primary.white,
+                backgroundColor: theme.palette.error.dark,
+                label: 'Research Error'
+              }
+            case LeadResearchStatus.WRITING_EMAIL:
+              return {
+                color: theme.palette.primary.white,
+                backgroundColor: 'orange',
+                label: 'Writing Email'
+              }
+            case LeadResearchStatus.ERROR_ON_WRITING_EMAIL:
+              return {
+                color: theme.palette.primary.white,
+                backgroundColor: theme.palette.error.dark,
+                label: 'Writing Error'
+              }
+            case LeadResearchStatus.EMAIL_GENERATED:
+              return {
+                color: theme.palette.primary.white,
+                backgroundColor: theme.palette.success.main,
+                label: 'Email Generated'
+              }
+            case LeadResearchStatus.CONTACTED:
+              return {
+                color: theme.palette.primary.white,
+                backgroundColor: theme.palette.secondary.main,
+                label: 'Contacted'
+              }
+            case LeadResearchStatus.LEAD_REPLIED:
+              return {
+                color: theme.palette.primary.white,
+                backgroundColor: theme.palette.primary.dark,
+                label: 'Lead Replied'
+              }
+            default:
+              return {
+                color: theme.palette.grey[600],
+                backgroundColor: theme.palette.grey[100],
+                label: 'Unknown'
+              }
+          }
+        }
+
+        const statusConfig = getStatusConfig(status)
+
+        return (
+          <>
+            <style>{LoaderKeyframes}</style>
+            <Chip
+              label={
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  {statusConfig.label}
+                  {status === LeadResearchStatus.RESEARCHING && <span className='status-loader' />}
+                </Box>
+              }
+              sx={{
+                backgroundColor: statusConfig.backgroundColor,
+                color: statusConfig.color,
+                '& .MuiChip-label': {
+                  fontWeight: 500
+                }
+              }}
+            />
+          </>
+        )
       }
     },
     {
@@ -198,9 +345,65 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
     }
   ]
 
+  const magicalMessages = [
+    '✨ Refining your search results',
+    '🔍 Exploring potential matches',
+    '📊 Processing lead data',
+    '🎯 Finding your ideal prospects'
+  ]
+  const [currentMessageIndex, setCurrentMessageIndex] = useState(0)
+
   useEffect(() => {
-    fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
-  }, [fetchLeads, paginationModel.page, paginationModel.pageSize, searchValue])
+    if (leads.length === 0 && !loading) {
+      const interval = setInterval(() => {
+        setCurrentMessageIndex(prev => (prev + 1) % magicalMessages.length)
+      }, 3000)
+      return () => clearInterval(interval)
+    }
+  }, [leads.length, loading])
+
+  useEffect(() => {
+    if (parentId) {
+      fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
+    }
+  }, [paginationModel.page, paginationModel.pageSize, searchValue, parentId, fetchLeads])
+
+  useEffect(() => {
+    const lastNotification = notifications[0]
+    console.log('Current notification:', lastNotification, 'parentId:', parentId)
+
+    const shouldRefresh =
+      (lastNotification?.type === 'Lead Replied' && lastNotification?.id !== lastNotificationId) ||
+      (lastNotification?.data?.campaignId === parentId && lastNotification?.id !== lastNotificationId && !loading)
+
+    if (shouldRefresh) {
+      console.log('Notification triggered refresh:', lastNotification)
+      setLastNotificationId(lastNotification.id)
+      fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
+    } else {
+      console.log('Notification did not trigger refresh. Conditions:', {
+        isLeadReplied: lastNotification?.type === 'Lead Replied',
+        campaignIdMatch: lastNotification?.data?.campaignId === parentId,
+        notificationIdDifferent: lastNotification?.id !== lastNotificationId,
+        notLoading: !loading
+      })
+    }
+  }, [notifications, parentId, lastNotificationId, paginationModel, searchValue, loading, fetchLeads])
+
+  useEffect(() => {
+    const handleLeadReplied = (event: CustomEvent) => {
+      const { leadId, campaignId } = event.detail
+      if (campaignId === parentId || !campaignId) {
+        fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
+      }
+    }
+
+    window.addEventListener('leadReplied', handleLeadReplied as EventListener)
+
+    return () => {
+      window.removeEventListener('leadReplied', handleLeadReplied as EventListener)
+    }
+  }, [parentId, paginationModel, searchValue, fetchLeads])
 
   return (
     <Box sx={{ py: 3, backgroundColor: theme.palette.primary.white, borderRadius: '12px', mt: 1 }}>
@@ -309,15 +512,34 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
               alignItems: 'center',
               justifyContent: 'center',
               height: '100%',
-              textAlign: 'center'
+              textAlign: 'center',
+              gap: 2
             }}
           >
-            <Typography variant='h6' color='textSecondary'>
-              No leads available
-            </Typography>
-            <Typography variant='body2' color='textSecondary'>
-              Try adjusting your search or filters to find what you&rsquo;re looking for
-            </Typography>
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+              <AnimatePresence mode='wait'>
+                <motion.div
+                  key={currentMessageIndex}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{
+                    duration: 0.5,
+                    ease: 'easeInOut'
+                  }}
+                >
+                  <Typography variant='h6' sx={{ color: theme.palette.primary.main }}>
+                    {magicalMessages[currentMessageIndex]}
+                  </Typography>
+                </motion.div>
+              </AnimatePresence>
+
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.5 }}>
+                <Typography variant='body1' color='textSecondary' sx={{ maxWidth: '100%', mt: 2 }}>
+                  Lead sorcery takes time, please be patient
+                </Typography>
+              </motion.div>
+            </motion.div>
           </Box>
         ) : (
           <DataGrid
@@ -368,7 +590,31 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
                 },
                 scrollbarWidth: 'thin',
                 scrollbarColor: '#1d283df0 transparent'
+              },
+              '& .MuiDataGrid-row': {
+                transition: 'background-color 0.3s ease',
+                '&.highlight-new': {
+                  backgroundColor: 'rgba(0, 230, 118, 0.1)',
+                  animation: 'fadeHighlight 2s ease-out'
+                },
+                '&.highlight-update': {
+                  backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                  animation: 'fadeHighlight 2s ease-out'
+                }
+              },
+              '@keyframes fadeHighlight': {
+                '0%': {
+                  backgroundColor: 'rgba(33, 150, 243, 0.2)'
+                },
+                '100%': {
+                  backgroundColor: 'transparent'
+                }
               }
+            }}
+            getRowClassName={params => {
+              if (newLeadIds.includes(params.row.leadId)) return 'highlight-new'
+              if (updatedLeadIds.includes(params.row.leadId)) return 'highlight-update'
+              return ''
             }}
           />
         )}

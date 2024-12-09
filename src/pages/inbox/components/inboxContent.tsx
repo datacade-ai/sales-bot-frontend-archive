@@ -11,7 +11,9 @@ import {
   Menu,
   MenuItem,
   Divider,
-  Checkbox
+  Checkbox,
+  Chip,
+  Button
 } from '@mui/material'
 import EmailList from './emailList'
 import EmailDetails from './emailDetails'
@@ -39,6 +41,7 @@ const InboxContent: React.FC = () => {
     { label: 'No Response', value: ClassificationType.NO_RESPONSE, selected: false },
     { label: 'Out of Office', value: ClassificationType.OUT_OF_OFFICE, selected: false }
   ])
+  const [showContactedOnly, setShowContactedOnly] = useState(false)
   const {
     emailData,
     fetchEmailsForThread,
@@ -67,6 +70,7 @@ const InboxContent: React.FC = () => {
   }
 
   const handleViewChange = (type: 'conversations' | 'scheduled') => {
+    console.log('type', type)
     setViewType(type)
     if (type === 'scheduled') {
       fetchScheduledMessages()
@@ -86,6 +90,27 @@ const InboxContent: React.FC = () => {
       .map(f => f.value)
 
     // Use fetchEmailThreads from useInbox
+    fetchEmailThreads(selectedFilters)
+  }
+
+  const handleContactedFilter = () => {
+    setShowContactedOnly(prev => !prev)
+    const selectedFilters = showContactedOnly
+      ? [] // If turning off, clear filters
+      : [
+          ClassificationType.VERY_POSITIVE,
+          ClassificationType.POSITIVE,
+          ClassificationType.NEUTRAL,
+          ClassificationType.NEGATIVE
+        ]
+
+    setClassificationFilters(prev =>
+      prev.map(filter => ({
+        ...filter,
+        selected: selectedFilters.includes(filter.value)
+      }))
+    )
+
     fetchEmailThreads(selectedFilters)
   }
 
@@ -115,33 +140,35 @@ const InboxContent: React.FC = () => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     border: '1px solid',
-                    borderColor: viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0 
-                      ? theme.palette.primary.main  // Purple border when filters selected
-                      : '#e0e0e0',                 // Default gray border
+                    borderColor:
+                      viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0
+                        ? theme.palette.primary.main // Purple border when filters selected
+                        : '#e0e0e0', // Default gray border
                     borderRadius: '50px',
                     padding: '4px 8px',
                     cursor: 'pointer',
                     gap: '4px'
                   }}
                 >
-                  <FilterListIcon 
-                    sx={{ 
-                      color: viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0 
-                        ? 'primary.main'  // Purple icon when filters selected
-                        : 'inherit'       // Default color
-                    }} 
+                  <FilterListIcon
+                    sx={{
+                      color:
+                        viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0
+                          ? 'primary.main' // Purple icon when filters selected
+                          : 'inherit' // Default color
+                    }}
                   />
                   {viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0 && (
-                    <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
+                    <Typography variant='caption' sx={{ fontWeight: 'bold', color: 'primary.main' }}>
                       {classificationFilters.filter(f => f.selected).length}
                     </Typography>
                   )}
                 </div>
               </div>
               <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleFilterClose}>
-                <MenuItem 
+                {/* <MenuItem
                   onClick={() => handleViewChange('conversations')}
-                  sx={{ 
+                  sx={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
@@ -151,9 +178,9 @@ const InboxContent: React.FC = () => {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Box>Conversations</Box>
-                    <Typography 
-                      variant="caption" 
-                      sx={{ 
+                    <Typography
+                      variant='caption'
+                      sx={{
                         color: 'text.secondary',
                         border: '1px solid',
                         borderColor: 'divider',
@@ -166,30 +193,33 @@ const InboxContent: React.FC = () => {
                     </Typography>
                   </Box>
                   {classificationFilters.filter(f => f.selected).length > 0 && (
-                    <Typography variant="caption" sx={{ 
-                      bgcolor: 'primary.main',
-                      color: 'white',
-                      borderRadius: '50%',
-                      width: 20,
-                      height: 20,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
+                    <Typography
+                      variant='caption'
+                      sx={{
+                        bgcolor: 'primary.main',
+                        color: 'white',
+                        borderRadius: '50%',
+                        width: 20,
+                        height: 20,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                    >
                       {classificationFilters.filter(f => f.selected).length}
                     </Typography>
                   )}
-                </MenuItem>
-               
-                <MenuItem 
+                </MenuItem> */}
+
+                {/* <MenuItem
                   onClick={() => handleViewChange('scheduled')}
-                  sx={{ 
+                  sx={{
                     bgcolor: viewType === 'scheduled' ? 'action.selected' : 'transparent'
                   }}
                 >
                   Scheduled
-                </MenuItem>
-                <Divider />
+                </MenuItem> */}
+                {/* <Divider /> */}
                 {viewType === 'conversations' && (
                   <>
                     <MenuItem sx={{ backgroundColor: 'transparent', cursor: 'default' }}>
@@ -205,7 +235,7 @@ const InboxContent: React.FC = () => {
                           display: 'flex',
                           justifyContent: 'space-between',
                           gap: 2,
-                          pl: 4  // Indent the filter options
+                          pl: 4 // Indent the filter options
                         }}
                       >
                         {filter.label}
@@ -215,6 +245,41 @@ const InboxContent: React.FC = () => {
                   </>
                 )}
               </Menu>
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 2
+                }}
+              >
+                <div>
+                  <Chip
+                    label={viewType === 'conversations' ? 'Switch to Scheduled' : 'Switch to Conversations'}
+                    color='primary'
+                    variant='outlined'
+                    clickable
+                    sx={{ mr: 2 }}
+                    onClick={() => handleViewChange(viewType === 'conversations' ? 'scheduled' : 'conversations')}
+                  />
+                  {/* <Chip
+                    label='Contacted'
+                    color='primary'
+                    variant={showContactedOnly ? 'filled' : 'outlined'} 
+                    clickable
+                    onClick={handleContactedFilter}
+                  /> */}
+                  {viewType === 'conversations' && (
+                    <Chip
+                      label='Contacted'
+                      color='primary'
+                      variant={showContactedOnly ? 'filled' : 'outlined'}
+                      clickable
+                      onClick={handleContactedFilter}
+                    />
+                  )}
+                </div>
+              </Box>
             </div>
           }
         />
@@ -234,7 +299,7 @@ const InboxContent: React.FC = () => {
           p: { xs: 2, md: 3 },
           overflowY: 'auto',
           bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.darkPaperBg : theme.palette.primary.white,
-            maxWidth: 'calc(100% - 470px)'
+          maxWidth: 'calc(100% - 470px)'
         }}
       >
         {selectedThreadId ? (

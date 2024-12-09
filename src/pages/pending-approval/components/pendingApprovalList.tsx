@@ -623,7 +623,6 @@ const PendingApprovalList: React.FC = () => {
                       handleInputChange={handleInputChange}
                       handleEditorChange={handleEditorChange}
                     />
-
                     {/* Buttons */}
                     <Box
                       sx={{

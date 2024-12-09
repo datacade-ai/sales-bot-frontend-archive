@@ -34,8 +34,8 @@ const daysOfWeek = [
 ]
 
 interface FollowUp {
-  days: number
   daysAfter: number
+  order: number
 }
 
 interface Step3Props {
@@ -89,16 +89,30 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
       campaignData.campaignSettings?.allowSendingTo || ''
     )
     const [followUps, setFollowUps] = useState<FollowUp[]>(() => {
-      const savedFollowUps = campaignData.campaignSettings?.followups
-      if (Array.isArray(savedFollowUps) && savedFollowUps.length >= 2) {
-        return savedFollowUps
-      }
-      // Default initialization with initial email and one follow-up
-      return [
-        { days: 0, daysAfter: 0 }, // Initial email
-        { days: 2, daysAfter: 2 } // Default follow-up after 2 days
-      ]
-    })
+      const savedFollowUps = campaignData.campaignSettings?.followups;
+      const defaultFollowUps = [
+        { daysAfter: 0, order: 0 }, // Initial email
+        { daysAfter: 2, order: 1 }, // First follow-up
+        { daysAfter: 4, order: 2 }  // Second follow-up
+      ];
+
+      // Use saved followUps if they exist, otherwise use defaults
+      const initialFollowUps = Array.isArray(savedFollowUps) && savedFollowUps.length >= 2 
+        ? savedFollowUps 
+        : defaultFollowUps;
+
+      // Immediately update campaign data with initial values
+      setTimeout(() => {
+        onUpdate({
+          campaignSettings: {
+            ...campaignData.campaignSettings,
+            followups: initialFollowUps
+          }
+        });
+      }, 0);
+
+      return initialFollowUps;
+    });
 
     console.log('Initialized followUps:', followUps)
 
@@ -235,7 +249,10 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
     )
 
     const handleAddFollowUp = () => {
-      const newFollowUps = [...followUps, { days: 0, daysAfter: 0 }]
+      const newFollowUps = [
+        ...followUps,
+        { daysAfter: 2, order: followUps.length }
+      ]
       setFollowUps(newFollowUps)
       onUpdate({
         campaignSettings: {
@@ -243,6 +260,15 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
           followups: newFollowUps
         }
       })
+      if (typeof campaignData.campaignSettings.followupsCount === 'number') {
+        onUpdate({
+          campaignSettings: {
+            ...campaignData.campaignSettings,
+            followups: newFollowUps,
+            followupsCount: newFollowUps.length
+          }
+        })
+      }
     }
 
     const handleRemoveLastFollowUp = () => {
@@ -252,7 +278,8 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
         onUpdate({
           campaignSettings: {
             ...campaignData.campaignSettings,
-            followups: newFollowUps
+            followups: newFollowUps,
+            followupsCount: newFollowUps.length
           }
         })
       }
@@ -267,7 +294,7 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
       })
     }
 
-    const handleFollowupChange = (index: number, field: 'days' | 'daysAfter', value: number) => {
+    const handleFollowupChange = (index: number, field: 'daysAfter', value: number) => {
       const newFollowUps = [...followUps]
       newFollowUps[index] = {
         ...newFollowUps[index],
@@ -282,6 +309,18 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
         }
       })
     }
+
+    // Add this useEffect to ensure campaign data is updated when component mounts
+    useEffect(() => {
+      if (followUps.length > 0) {
+        onUpdate({
+          campaignSettings: {
+            ...campaignData.campaignSettings,
+            followups: followUps
+          }
+        });
+      }
+    }, []); // Empty dependency array to run only once on mount
 
     return (
       <>
@@ -300,7 +339,7 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
           )}
         </div>
 
-        <Typography
+        {/* <Typography
           fontSize={18}
           sx={{ pb: 2, borderTop: '1px solid #EEEEEE', pt: 4 }}
           fontWeight={'500'}
@@ -325,9 +364,9 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
               fontWeight: 500
             }
           }}
-        />
+        /> */}
 
-        <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={5}>
+        <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mt={10} mb={5}>
           Select the days of the week for your campaign schedule
         </Typography>
 
@@ -496,13 +535,13 @@ const Step3 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
                       <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                         <DaySelect
                           key={index}
-                          value={followUp.days}
-                          onChange={e => handleFollowupChange(index, 'days', e.target.value as number)}
+                          value={followUp.daysAfter}
+                          onChange={e => handleFollowupChange(index, 'daysAfter', e.target.value as number)}
                           displayEmpty
                           sx={{ border: 'none' }}
-                          error={showErrors && !!getErrorMessage(`followups[${index}].days`)}
+                          error={showErrors && !!getErrorMessage(`followups[${index}].daysAfter`)}
                         >
-                          {[0, 1, 2, 3, 4, 5, 6, 7].map(day => (
+                          {[1, 2, 3, 4, 5, 6, 7].map(day => (
                             <MenuItem
                               key={day}
                               value={day}

@@ -650,7 +650,13 @@ const CampaignDetails: React.FC = () => {
                 border: 'none'
               }
             }}
-            onClick={() => router.push(`/campaignV2/campaignDetails/${campaign.id}/editCampaign`)}
+            // onClick={() => router.push(`/campaignV2/campaignDetails/${campaign.id}/editCampaign`)}
+            onClick={() =>
+              router.push({
+                pathname: '/campaignV2/edit',
+                query: { id: campaign.id }
+              })
+            }
           >
             Edit Campaign
           </Button>
