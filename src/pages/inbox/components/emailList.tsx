@@ -248,13 +248,13 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
                   })}
                 </Typography>
                 <Chip
-                  label={thread.isRead ? 'Read' : 'Unread'}
+                  label={thread.isRead || selectedThreadId === thread.threadId ? 'Read' : 'Unread'}
                   size='small'
                   sx={{
-                    bgcolor: thread.isRead ? 'primary.white' : 'primary.main',
+                    bgcolor: thread.isRead || selectedThreadId === thread.threadId ? 'primary.white' : 'primary.main',
                     border: `1px solid ${theme.palette.divider}`,
                     borderRadius: '4px',
-                    color: thread.isRead ? 'text.secondary' : 'white',
+                    color: thread.isRead || selectedThreadId === thread.threadId ? 'text.secondary' : 'white',
                     height: '24px',
                     maxWidth: '70px',
                     fontSize: '0.75rem',
