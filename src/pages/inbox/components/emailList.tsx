@@ -45,13 +45,13 @@ export enum ClassificationType {
 const getClassificationColor = (type: ClassificationType): string => {
   switch (type) {
     case ClassificationType.VERY_POSITIVE:
-      return '#03BD6E' // dark green
+      return '#4CAF50' // dark green
     case ClassificationType.POSITIVE:
-      return '#03BD6E' // green
+      return '#8BC34A' // green
     case ClassificationType.NEUTRAL:
-      return '#FAC302' // amber
+      return '#FFC107' // amber
     case ClassificationType.NEGATIVE:
-      return 'red' // red
+      return '#F44336' // red
     case ClassificationType.NO_RESPONSE:
       return '#9E9E9E' // grey
     case ClassificationType.OUT_OF_OFFICE:

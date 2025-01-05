@@ -134,17 +134,52 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
       return <div dangerouslySetInnerHTML={{ __html: sanitizedHtml }} />
     }
 
-    const decodedHtml = decodeEmailBody(body)
+    try {
+      const decodedHtml = decodeEmailBody(body)
 
-    // Extract only the current message content by:
-    // 1. Looking for gmail_quote div which contains quoted text
-    // 2. Taking only the content before that div
-    const currentMessageHtml = decodedHtml.split('<div class="gmail_quote"')[0]
+      // Look for common quote indicators
+      const quotePatterns = [
+        '<div class="gmail_quote"',
+        '<blockquote class="gmail_quote"',
+        'On .* wrote:',
+        '________________________________',
+        '------ Original Message ------',
+        '-----Original Message-----'
+      ]
 
-    // If there was no quoted content, use the entire message
-    const finalHtml = currentMessageHtml || decodedHtml
+      let cleanedHtml = decodedHtml
+      for (const pattern of quotePatterns) {
+        const regex = new RegExp(`(${pattern}).*$`, 's') // 's' flag for multiline
+        cleanedHtml = cleanedHtml.replace(regex, '')
+      }
 
-    return <div dangerouslySetInnerHTML={{ __html: finalHtml }} />
+      // Sanitize the final HTML
+      const sanitizedHtml = DOMPurify.sanitize(cleanedHtml.trim(), {
+        ALLOWED_TAGS: [
+          'div',
+          'p',
+          'br',
+          'strong',
+          'em',
+          'i',
+          'b',
+          'u',
+          'a',
+          'ul',
+          'ol',
+          'li',
+          'img',
+          'span'
+        ],
+        ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
+      })
+
+      return <div dangerouslySetInnerHTML={{ __html: sanitizedHtml || body }} />
+    } catch (error) {
+      console.error('Error parsing email body:', error)
+      // Fallback to displaying the raw body if parsing fails
+      return <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(body) }} />
+    }
   }
 
   const handleEditorChange = (state: EditorState) => {

@@ -184,21 +184,30 @@ export { InboxProvider, useInbox }
 // Export the decodeEmailBody function
 export const decodeEmailBody = (body: string): string => {
   try {
-    // Replace URL-safe Base64 characters and add padding
-    const base64 = body.replace(/-/g, '+').replace(/_/g, '/')
-    const padding = '='.repeat((4 - (base64.length % 4)) % 4)
-    const decodedBody = atob(base64 + padding)
-
-    // Convert the raw binary data to a UTF-8 string
-    const utf8Decoder = new TextDecoder('utf-8');
-    const utf8Text = utf8Decoder.decode(new Uint8Array([...decodedBody].map(char => char.charCodeAt(0))));
-
-    // Decode HTML entities
-    const decodedHtml = he.decode(utf8Text)
-
-    return decodedHtml
+    // First try to decode as base64
+    try {
+      // Replace URL-safe Base64 characters and add padding
+      const base64 = body.replace(/-/g, '+').replace(/_/g, '/')
+      const padding = '='.repeat((4 - (base64.length % 4)) % 4)
+      
+      // Use btoa to check if it's valid base64
+      const decoded = atob(base64 + padding)
+      
+      // Convert the raw binary data to a UTF-8 string
+      const bytes = new Uint8Array(decoded.length)
+      for (let i = 0; i < decoded.length; i++) {
+        bytes[i] = decoded.charCodeAt(i)
+      }
+      const decodedText = new TextDecoder('utf-8').decode(bytes)
+      
+      // Decode HTML entities
+      return he.decode(decodedText)
+    } catch (e) {
+      // If base64 decoding fails, assume it's already decoded HTML
+      return he.decode(body)
+    }
   } catch (error) {
     console.error('Error decoding email body:', error)
-    return body // Return original body if decoding fails
+    return body // Return original body if all decoding fails
   }
 }

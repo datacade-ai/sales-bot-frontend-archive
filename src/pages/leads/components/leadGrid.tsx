@@ -250,7 +250,9 @@ const LeadGrid: React.FC = () => {
   useEffect(() => {
     fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
   }, [leadStatus, lastContactedDateRange, campaignCreatedDateRange, searchValue, paginationModel])
+
   console.log('leads', leads)
+
   return (
     <Box
       sx={{

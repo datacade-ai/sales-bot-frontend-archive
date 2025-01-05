@@ -17,7 +17,7 @@ import {
   Alert
 } from '@mui/material'
 import { ChevronLeft, ChevronRight, ArrowRight, ArrowLeft, SendHorizonal } from 'lucide-react'
-import Step1 from './step1'
+import OceanStep1 from './OceanStep1'
 import Step2 from './step2'
 import Step3 from './step3'
 import Step4 from './step4'
@@ -26,6 +26,8 @@ import {
   generateEmail,
   GenerateEmailPayload,
   GenerateEmailResponse,
+  peopleFilters,
+  companiesFilters,
   updateCampaign,
   UpdateCampaignPayload
 } from 'src/services/campaignV2/campaignV2.service'
@@ -38,9 +40,11 @@ import { borderBottom } from '@mui/system'
 import Step5 from './step5'
 import { campaignStorage } from 'src/utils/localStorage'
 import { CampaignEdit, Followup, ApproachInstruction, PersonaEdit } from 'src/services/campaignV2/campaignV2.service'
-
+import Step1V2 from './step1v2'
+import { useCsvContext } from 'src/context/csvContext/CsvContext'
+import { postRequest, getRequest } from 'src/services/axiosWrapper'
+import { TabProps } from '@mui/material'
 const steps = ['ICP', 'Set Offer', 'Campaign Settings', 'Approach Definition', 'Launch']
-
 interface Feature {
   feature: string
   painPoint: string
@@ -52,7 +56,7 @@ interface MultiStepCampaignFormProps {
   id?: number
 }
 
-const StyledTab = styled(Tab)(({ theme }) => ({
+const StyledTab = styled(Tab)<TabProps>(({ theme }) => ({
   '&.Mui-selected': {
     backgroundColor: '#F4EFF9',
     color: theme.palette.primary.main,
@@ -65,7 +69,7 @@ interface CampaignState {
     name: string
   }
   campaignDetails: {
-    personas: any[]
+    // personas: any[]
     productServiceDescription: string
     purpose: string
     productServiceName: string
@@ -89,16 +93,11 @@ interface CampaignState {
     dayOfWeek: string[]
     followupsCount: number
   }
-  searchParameters: {
-    keywords: string[]
-    locations: string[]
-    leadPerCompany: number
-    industries: string[]
-    numEmployeesRange: {
-      minimum: number
-      maximum: number
-    }
-  }
+  searchParameters: {}
+  peopleFilters: peopleFilters
+  companiesFilters: companiesFilters
+  leadSource: 'CSV' | 'Lead Database'
+  campaignMailboxes: any[]
 }
 
 interface StepRef {
@@ -157,6 +156,10 @@ const isDraftEmpty = (draft: any): boolean => {
 const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = false, id }) => {
   const theme = useTheme()
   const router = useRouter()
+  const { csvData } = useCsvContext()
+  console.log('router.query', router.query)
+  const isCsvMode = router.query.csv === 'true'
+
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
 
   const [campaign, setCampaign] = useState<any>(null)
@@ -168,12 +171,13 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
   const [currentPrompt, setCurrentPrompt] = useState('')
   const [currentInstructions, setCurrentInstructions] = useState<GenerateEmailInstruction[]>([])
   const [parentId, setParentId] = useState<number | null>(null)
+  const [previousMailboxes, setPreviousMailboxes] = useState<any[]>([])
   const [campaignData, setCampaignData] = useState<CampaignState>({
     campaign: {
       name: ''
     },
     campaignDetails: {
-      personas: [],
+      // personas: isCsvMode ? [] : [],
       productServiceDescription: '',
       purpose: '',
       productServiceName: '',
@@ -187,6 +191,7 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
       toneId: 1,
       personalityId: 1,
       languageId: 1,
+      // instructions: [],
       instructions: [],
       leadsPerDay: 20
     },
@@ -197,17 +202,91 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
       dayOfWeek: [],
       followupsCount: 1
     },
-    searchParameters: {
-      keywords: [],
-      locations: [],
-      leadPerCompany: 0,
-      industries: [],
-      numEmployeesRange: {
-        minimum: 0,
-        maximum: 1000
-      }
-    }
+    searchParameters: {},
+    // peopleFilters: {
+    //   seniorities: [],
+    //   jobTitles: [],
+    //   excludeJobTitles: [],
+    //   departments: [],
+    //   countries: [],
+    //   keywords: []
+    // },
+    peopleFilters: {},
+    companiesFilters: { yearFounded: { to: null, from: null } },
+    // companiesFilters: {
+    //   lookalikeDomains: [''], // maxItems: 10
+    //   includeDomains: [''],
+    //   excludeDomains: [''],
+    //   companySizes: ['1-10'],
+    //   ecommerce: false,
+
+    //   yearFounded: {
+    //     to: 0,
+    //     from: 0
+    //   },
+    //   // countriesCount: {
+    //   //   to: 0,
+    //   //   from: 0
+    //   // },
+    //   revenues: ['0-1M'],
+    //   employeeCountOcean: {
+    //     to: 0,
+    //     from: 0
+    //   },
+    //   webTrafficVisits: {
+    //     to: 0,
+    //     from: 0
+    //   },
+    //   // mobileApps: {
+    //   //   to: 0,
+    //   //   from: 0
+    //   // },
+    //   // headquarterGeolocation: headquarterGeolocation | null
+    //   //   geolocation: geolocation | null
+    //   // locationsCount: {
+    //   //   to: 0,
+    //   //   from: 0
+    //   // },
+    //   departmentSizes: [
+    //     {
+    //       to: 0,
+    //       from: 0,
+    //       department: ''
+    //     }
+    //   ],
+    //   keywords: {
+    //     mode: 'all',
+    //     keywords: ['']
+    //   },
+    //   // states: states[] | null
+    //   employeeCountLinkedin: {
+    //     to: 0,
+    //     from: 0
+    //   },
+    //   countries: [''],
+    //   primaryCountries: [''],
+    //   industries: {
+    //     mode: 'all',
+    //     industries: ['']
+    //   },
+    //   excludeIndustries: [''],
+    //   industryCategories: {
+    //     mode: 'all',
+    //     industryCategories: ['']
+    //   },
+    //   excludeIndustryCategories: [''],
+    //   technologies: {
+    //     mode: 'all',
+    //     technologies: ['']
+    //   },
+    //   fieldsExist: [],
+    //   fieldsNotExist: []
+    // },
+    leadSource: isCsvMode ? 'CSV' : 'Lead Database',
+    campaignMailboxes: []
   })
+
+  console.log('campaignData', campaignData)
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     if (unlockedTabs.includes(newValue)) {
@@ -301,21 +380,91 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
       })
     }
 
-    const searchParameters = {
-      keywords: [...(data.searchParameters.industries || []), ...(data.searchParameters.keywords || [])],
-      locations: data.searchParameters.locations,
-      leadPerCompany: data.searchParameters.leadPerCompany,
-      numEmployeesRange: data.searchParameters.numEmployeesRange || {
-        minimum: 1,
-        maximum: 5000
-      }
+    const searchParameters = {}
+
+    const peopleFilters = {
+      seniorities: data.peopleFilters.seniorities,
+      jobTitles: data.peopleFilters.jobTitles,
+      excludeJobTitles: data.peopleFilters.excludeJobTitles,
+      departments: data.peopleFilters.departments,
+      countries: data.peopleFilters.countries,
+      keywords: data.peopleFilters.keywords
+    }
+
+    const companiesFilters = {
+      lookalikeDomains: data.companiesFilters.lookalikeDomains, // maxItems: 10
+      includeDomains: data.companiesFilters.includeDomains,
+      excludeDomains: data.companiesFilters.excludeDomains,
+      companySizes: data.companiesFilters.companySizes,
+      ecommerce: data.companiesFilters.ecommerce,
+      // socialMedias: {
+      //   mode: data.companiesFilters.socialMedias.mode,
+      //   medias: data.companiesFilters.socialMedias.medias
+      // },
+      yearFounded: {
+        to: data.companiesFilters.yearFounded.to,
+        from: data.companiesFilters.yearFounded.from
+      },
+      // countriesCount: {
+      //   to: data.companiesFilters.countriesCount.to,
+      //   from: data.companiesFilters.countriesCount.from
+      // },
+      revenues: data.companiesFilters.revenues,
+      employeeCountOcean: {
+        to: data.companiesFilters.employeeCountOcean.to,
+        from: data.companiesFilters.employeeCountOcean.from
+      },
+      webTrafficVisits: {
+        to: data.companiesFilters.webTrafficVisits.to,
+        from: data.companiesFilters.webTrafficVisits.from
+      },
+      // mobileApps: {
+      //   to: data.companiesFilters.mobileApps.to,
+      //   from: data.companiesFilters.mobileApps.from
+      // },
+      // locationsCount: {
+      //   to: data.companiesFilters.locationsCount.to,
+      //   from: data.companiesFilters.locationsCount.from
+      // },
+      departmentSizes: data.companiesFilters.departmentSizes,
+      keywords: {
+        mode: data.companiesFilters.keywords.mode,
+        keywords: data.companiesFilters.keywords.keywords
+      },
+      // states: states[] | null
+      employeeCountLinkedin: {
+        to: data.companiesFilters.employeeCountLinkedin.to,
+        from: data.companiesFilters.employeeCountLinkedin.from
+      },
+      countries: data.companiesFilters.countries || [],
+      primaryCountries: data.companiesFilters.primaryCountries,
+      industries: {
+        mode: data.companiesFilters.industries.mode,
+        industries: data.companiesFilters.industries.industries
+      },
+      excludeIndustries: data.companiesFilters.excludeIndustries,
+      industryCategories: {
+        mode: data.companiesFilters.industryCategories.mode,
+        industryCategories: data.companiesFilters.industryCategories.industryCategories
+      },
+      excludeIndustryCategories: data.companiesFilters.excludeIndustryCategories,
+      technologies: {
+        mode: data.companiesFilters.technologies.mode,
+        technologies: data.companiesFilters.technologies.technologies
+      },
+      fieldsExist: data.companiesFilters.fieldsExist,
+      fieldsNotExist: data.companiesFilters.fieldsNotExist
     }
 
     return {
       campaign: data.campaign,
       campaignDetails: campaignDetails,
       campaignSettings: campaignSettings,
-      searchParameters: searchParameters
+      searchParameters: searchParameters,
+      peopleFilters: peopleFilters,
+      companiesFilters: companiesFilters,
+      campaignMailboxes: data.searchParameters.campaignMailboxes || [],
+      leadSource: data.leadSource
     }
   }
 
@@ -324,14 +473,16 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
   }, [activeTab])
 
   useEffect(() => {
-    const savedData = campaignStorage.load()
-    if (savedData && !isDraftEmpty(savedData)) {
-      setSavedDraft(savedData)
-      setShowDraftDialog(true)
-    } else {
-      campaignStorage.clear()
+    if (!isEdit) {
+      const savedData = campaignStorage.load()
+      if (savedData && !isDraftEmpty(savedData)) {
+        setSavedDraft(savedData)
+        setShowDraftDialog(true)
+      } else {
+        campaignStorage.clear()
+      }
     }
-  }, [])
+  }, [isEdit])
 
   const handleUpdate = (data: Partial<any>) => {
     const updatedData = {
@@ -361,6 +512,7 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
   }
 
   const handleSubmit = async () => {
+    console.log('campaignData before createCampaign', campaignData.leadSource)
     const step5Ref = stepRefs.current[4]
 
     if (!step5Ref?.current) {
@@ -382,32 +534,12 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
             name: campaignData.campaign.name.trim()
           },
           campaignDetails: {
-            personas: campaignData.campaignDetails.personas.map((persona: any) => {
-              const relevantFeatures = campaignData.campaignDetails.keyFeatures.filter((feature: any) =>
-                feature.personas.includes(persona.title)
-              )
-
-              const relevantProofPoints = campaignData.campaignDetails.proofPoints.filter((proof: any) =>
-                proof.personas.includes(persona.title)
-              )
-
-              return {
-                name: persona.title,
-                jobTitles: persona.jobFunction,
-                seniority: persona.seniority,
-                painPoints: relevantFeatures.map(feature => feature.painPoint),
-                keyFeatures: relevantFeatures.map(feature => feature.feature),
-                proofPoints: relevantProofPoints.map(proof => proof.proof)
-              }
-            }),
             productServiceDescription: campaignData.campaignDetails.productServiceDescription,
             purpose: campaignData.campaignDetails.purpose,
             productServiceName: campaignData.campaignDetails.productServiceName,
             productService: campaignData.campaignDetails.productService,
-            approach: campaignData.campaignDetails.approach,
             targetCompanyProductService: campaignData.campaignDetails.targetCompanyProductService,
             pricePerYearUSD: campaignData.campaignDetails.pricePerYearUSD,
-            jobTitles: campaignData.campaignDetails.jobTitles,
             painPoints: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.painPoint),
             keyFeatures: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.feature),
             proofPoints: campaignData.campaignDetails.proofPoints.map((pp: any) => pp.proof),
@@ -439,25 +571,62 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
               return dayMap[day.toLowerCase()]
             })
           },
-          searchParameters: {
-            keywords: [...campaignData.searchParameters.industries, ...campaignData.searchParameters.keywords],
-            locations: campaignData.searchParameters.locations,
-            leadPerCompany: campaignData.searchParameters.leadPerCompany || 0,
-            numEmployeesRange: campaignData.searchParameters.numEmployeesRange || {
-              minimum: 1,
-              maximum: 5000
-            }
-          }
+          searchParameters: {},
+          peopleFilters: campaignData.peopleFilters,
+          companiesFilters: {
+            includeDomains: campaignData.companiesFilters.includeDomains || [],
+            excludeDomains: campaignData.companiesFilters.excludeDomains || [],
+            companySizes: campaignData.companiesFilters.companySizes || [],
+            ecommerce: campaignData.companiesFilters.ecommerce || false,
+            yearFounded: campaignData.companiesFilters.yearFounded || { to: 0, from: 0 },
+            revenues: campaignData.companiesFilters.revenues || [],
+            employeeCountOcean: campaignData.companiesFilters.employeeCountOcean || { to: 0, from: 0 },
+            webTrafficVisits: campaignData.companiesFilters.webTrafficVisits || { to: 0, from: 0 },
+            departmentSizes: campaignData.companiesFilters.departmentSizes || [],
+            excludeIndustryCategories: campaignData.companiesFilters.excludeIndustryCategories || [],
+            keywords: {
+              mode: campaignData.companiesFilters.keywords?.mode || 'all',
+              keywords: campaignData.companiesFilters.keywords?.keywords || []
+            },
+            employeeCountLinkedin: campaignData.companiesFilters.employeeCountLinkedin || { to: 0, from: 0 },
+            countries: campaignData.companiesFilters.countries || [],
+            primaryCountries: campaignData.companiesFilters.primaryCountries || [],
+            industries: {
+              mode: campaignData.companiesFilters.industries?.mode || 'all',
+              industries: campaignData.companiesFilters.industries?.industries || []
+            },
+            excludeIndustries: campaignData.companiesFilters.excludeIndustries || [],
+            technologies: {
+              mode: campaignData.companiesFilters.technologies?.mode || 'all',
+              technologies: campaignData.companiesFilters.technologies?.technologies || []
+            },
+            fieldsExist: campaignData.companiesFilters.fieldsExist || [],
+            fieldsNotExist: campaignData.companiesFilters.fieldsNotExist || []
+          },
+          campaignMailboxes: campaignData.campaignMailboxes || [],
+          leadSource: isCsvMode ? 'CSV' : 'Lead Database'
         }
+        console.log('router.query', router.query)
+        console.log('isCsvMode', isCsvMode)
+        console.log('campaignData', campaignData.leadSource)
+        console.log('payload', payload.leadSource)
 
         console.log('Submitting campaign with payload:', payload)
         const response = await createCampaign(payload)
         console.log('Campaign created:', response)
+        if (isCsvMode) {
+          const payload = { campaignId: response.data.campaignId, leads: csvData }
+          const csvResponse = await postRequest('/campaigns/upload-lead-list', payload)
+          console.log('csvResponse', csvResponse)
+          console.log('Campaign created from CSV:', csvResponse)
+        }
+
         if (response.data.campaignId) {
           router.push(`/campaignV2/campaignDetails/${response.data.campaignId}/?parentId=${response.data.campaignId}`)
         }
 
         campaignStorage.clear()
+        console.log('campaignData', campaignData)
       } catch (error) {
         console.error('Error creating campaign:', error)
       } finally {
@@ -477,36 +646,12 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
             name: campaign?.name || ''
           },
           campaignDetails: {
-            personas: campaignData.campaignDetails.personas.map((persona: any) => {
-              const personaFeatures = campaignData.campaignDetails.keyFeatures
-                .filter((feature: any) => feature.personas.includes(persona.title))
-                .map((feature: any) => feature.feature)
-
-              const personaPainPoints = campaignData.campaignDetails.keyFeatures
-                .filter((feature: any) => feature.personas.includes(persona.title))
-                .map((feature: any) => feature.painPoint)
-
-              const personaProofPoints = campaignData.campaignDetails.proofPoints
-                .filter((proof: any) => proof.personas.includes(persona.title))
-                .map((proof: any) => proof.proof)
-
-              return {
-                name: persona.title,
-                jobTitles: persona.jobFunction,
-                seniority: persona.seniority,
-                painPoints: personaPainPoints,
-                keyFeatures: personaFeatures,
-                proofPoints: personaProofPoints
-              }
-            }),
             productServiceDescription: campaignData.campaignDetails.productServiceDescription,
             purpose: campaignData.campaignDetails.purpose,
             productServiceName: campaignData.campaignDetails.productServiceName,
             productService: campaignData.campaignDetails.productService,
-            approach: campaignData.campaignDetails.approach,
             targetCompanyProductService: campaignData.campaignDetails.targetCompanyProductService,
             pricePerYearUSD: campaignData.campaignDetails.pricePerYearUSD,
-            jobTitles: campaignData.campaignDetails.jobTitles,
             painPoints: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.painPoint),
             keyFeatures: campaignData.campaignDetails.keyFeatures.map((feature: any) => feature.feature),
             proofPoints: campaignData.campaignDetails.proofPoints.map((pp: any) => pp.proof),
@@ -540,18 +685,14 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
               return dayMap[day.toLowerCase()]
             })
           },
-          searchParameters: {
-            keywords: [...campaignData.searchParameters.industries, ...campaignData.searchParameters.keywords],
-            locations: campaignData.searchParameters.locations,
-            leadPerCompany: campaignData.searchParameters.leadPerCompany || 0,
-            numEmployeesRange: campaignData.searchParameters.numEmployeesRange || {
-              minimum: 1,
-              maximum: 5000
-            }
-          }
+          searchParameters: {},
+          peopleFilters: campaignData.peopleFilters,
+          companiesFilters: campaignData.companiesFilters,
+          campaignMailboxes: campaignData.campaignMailboxes || [],
+          leadSource: campaignData.leadSource
         }
       }
-
+      console.log('updatePayload', updatePayload)
       // Call the update API
       const response = await updateCampaign(Number(id), updatePayload)
       if (response.success) {
@@ -589,23 +730,31 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
     React.createRef<StepRef>()
   ])
 
-  const handleNext = () => {
-    const currentStepRef = stepRefs.current[activeTab]
+  const [canProceedToNext, setCanProceedToNext] = useState(false)
 
+  const handleOceanStepNext = (value: boolean) => {
+    setCanProceedToNext(value)
+  }
+
+  const handleNext = () => {
+    if (activeTab === 0 && !canProceedToNext) {
+      alert('Please apply filters before proceeding')
+      return
+    }
+
+    const currentStepRef = stepRefs.current[activeTab]
     console.log('Validating step:', activeTab)
 
-    if (!currentStepRef?.current?.validateForm()) {
-      campaignStorage.save(campaignData)
+    campaignStorage.save(campaignData)
 
-      const nextTab = activeTab + 1
-      setActiveTab(nextTab)
+    const nextTab = activeTab + 1
+    setActiveTab(nextTab)
 
-      if (nextTab <= 3 && !unlockedTabs.includes(nextTab)) {
-        setUnlockedTabs(prev => [...prev, nextTab])
-      }
-      if (nextTab === 3) {
-        setUnlockedTabs([0, 1, 2, 3, 4])
-      }
+    if (nextTab <= 3 && !unlockedTabs.includes(nextTab)) {
+      setUnlockedTabs(prev => [...prev, nextTab])
+    }
+    if (nextTab === 3) {
+      setUnlockedTabs([0, 1, 2, 3, 4])
     }
   }
 
@@ -682,16 +831,16 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
             .filter(instruction => {
               if (instruction.type === 'followup') {
                 const followupsLength = campaign.followups?.length || 0
-                return instruction.instruction.trim() !== '' && instruction.order <= followupsLength
+                return instruction.order <= followupsLength
               }
-              return instruction.instruction.trim() !== ''
+              return true
             })
             .map(instruction => ({
               type: instruction.type,
               order: instruction.order,
-              instruction: instruction.instruction
+              instruction: instruction.instruction || ''
             }))
-
+          console.log('initialInstructions', initialInstructions)
           setFollowupsCount(campaign.followups?.length || 1)
           setCurrentInstructions(initialInstructions)
 
@@ -748,18 +897,57 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
               }),
               followupsCount: (campaign.followups?.length || 0) + 1
             },
-            searchParameters: {
-              keywords: campaign.keywords?.slice(0, Math.ceil(campaign.keywords.length / 2)) || [],
-              locations: campaign.locations || [],
-              leadPerCompany: campaign.leadPerCompany || 0,
-              industries: campaign.keywords?.slice(Math.ceil(campaign.keywords.length / 2)) || [],
-              numEmployeesRange: {
-                minimum: campaign.numEmployeesRange?.minimum || 0,
-                maximum: campaign.numEmployeesRange?.maximum || 0
-              }
-            }
-          }
+            searchParameters: {},
+            peopleFilters: {
+              seniorities: campaign.seniorities || [],
+              jobTitles: campaign.jobTitles || [],
+              excludeJobTitles: campaign.excludeJobTitles || [],
+              departments: campaign.departments || [],
+              countries: campaign.countries || [],
+              //   states: states[] | null
+              keywords: campaign.keywordsPeople || []
+            },
+            companiesFilters: {
+              lookalikeDomains: campaign.lookalikeDomains || [],
+              //   minScore: number
+              includeDomains: campaign.includeDomains || [],
+              excludeDomains: campaign.excludeDomains || [],
+              companySizes: campaign.companySizes || [],
+              ecommerce: campaign.ecommerce || false,
+              socialMedias: campaign.socialMedias || undefined,
+              yearFounded: campaign.yearFounded || { to: null, from: null },
+              // countriesCount: campaign.countriesCount || null,
+              revenues: campaign.revenues || [],
+              employeeCountOcean: campaign.employeeCountOcean || { to: null, from: null },
+              webTrafficVisits: campaign.webTrafficVisits || { to: null, from: null },
+              // mobileApps: campaign.mobileApps || null,
+              // headquarterGeolocation: headquarterGeolocation | null
+              //   geolocation: geolocation | null
+              // locationsCount: campaign.locationsCount || null,
+              departmentSizes: campaign.departmentSizes || [],
+              keywords: {
+                mode: campaign.keywordsCompanies?.mode || 'anyOf',
+                keywords: campaign.keywordsCompanies?.keywords || []
+              },
+              // states: states[] | null
+              employeeCountLinkedin: campaign.employeeCountLinkedin || { to: null, from: null },
+              countries: campaign.countries || [],
+              primaryCountries: campaign.primaryCountries || [],
+              industries: campaign.industries || { mode: 'all', keywords: [] },
+              excludeIndustries: campaign.excludeIndustries || [],
+              industryCategories: campaign.industryCategories || { mode: 'all', keywords: [] },
+              excludeIndustryCategories: campaign.excludeIndustryCategories || [],
+              technologies: campaign.technologies || { mode: 'all', keywords: [] },
+              fieldsExist: campaign.fieldsExist || [],
+              fieldsNotExist: campaign.fieldsNotExist || []
+            },
 
+            leadSource: campaign.leadSource,
+            campaignMailboxes: campaign.campaignMailboxes || []
+          }
+          console.log('transformedData', transformedData)
+
+          setPreviousMailboxes(transformedData.campaignMailboxes)
           setCampaignData(transformedData)
           setCampaign(campaign)
           setParentId(campaign.parentId || null)
@@ -792,6 +980,7 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
     )
   }
 
+  console.log('previousMailboxes', previousMailboxes)
   return (
     <Box
       sx={{
@@ -841,9 +1030,17 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
                 ))}
               </Tabs>
             </div>
-            {activeTab === 0 && (
-              <Step1 ref={stepRefs.current[0]} campaignData={campaignData} onUpdate={handleDataUpdate} />
-            )}
+            {activeTab === 0 &&
+              (isCsvMode || campaignData.leadSource === 'CSV' ? (
+                <Step1V2 ref={stepRefs.current[0]} campaignData={campaignData} onUpdate={handleDataUpdate} />
+              ) : (
+                <OceanStep1
+                  ref={stepRefs.current[0]}
+                  moveToNext={handleOceanStepNext}
+                  campaignData={campaignData}
+                  onUpdate={handleDataUpdate}
+                />
+              ))}
             {activeTab === 1 && (
               <Step2 ref={stepRefs.current[1]} campaignData={campaignData} onUpdate={handleDataUpdate} />
             )}
@@ -864,11 +1061,8 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
             {activeTab === 4 && (
               <Step5
                 ref={stepRefs.current[4]}
-                onSubmit={handleSubmit}
                 campaignData={campaignData}
-                setCurrentBot={setCurrentBot}
-                setCurrentPrompt={setCurrentPrompt}
-                setCurrentInstructions={setCurrentInstructions}
+                campaignMailboxes={previousMailboxes || []}
                 onUpdate={handleDataUpdate}
               />
             )}
@@ -919,6 +1113,9 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
             <Button
               variant='contained'
               onClick={isEdit ? handleUpdateCampaign : handleSubmit}
+              // onClick={() => {
+              //   console.log('csvData from context', csvData)
+              // }}
               disabled={isLoading}
               sx={{
                 py: 1,

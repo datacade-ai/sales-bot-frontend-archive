@@ -13,22 +13,22 @@ interface Persona {
 }
 
 interface CampaignDetails {
-  personas: {
-    name: string
-    jobTitles: string[]
-    seniority: string[]
-    painPoints: string[]
-    keyFeatures: string[]
-    proofPoints: string[]
-  }[]
+  // personas: {
+  //   name: string
+  //   jobTitles: string[]
+  //   seniority: string[]
+  //   painPoints: string[]
+  //   keyFeatures: string[]
+  //   proofPoints: string[]
+  // }[]
   productServiceDescription: string
   purpose: string
   productServiceName: string
   productService: 'product' | 'service'
-  approach: string
+  // approach: string
   targetCompanyProductService: 'product' | 'service'
   pricePerYearUSD: number
-  jobTitles: string[]
+  // jobTitles: string[]
   painPoints: string[]
   keyFeatures: string[]
   proofPoints: string[]
@@ -65,13 +65,151 @@ interface SearchParameters {
   numEmployeesRange: NumEmployeesRange
 }
 
+export interface peopleFilters {
+  seniorities?: string[]
+  jobTitles?: string[]
+  excludeJobTitles?: string[]
+  departments?: string[]
+  countries?: string[]
+  //   states: states[] | null
+  keywords?: string[]
+}
+
+export interface yearFounded {
+  to: number | null
+  from: number | null
+}
+
+export interface webTrafficVisits {
+  to: number | null
+  from: number | null
+}
+
+export interface departmentSizes {
+  to: number | null
+  from: number | null
+  department?: string
+}
+
+export interface companiesFilters {
+  lookalikeDomains?: string[] // maxItems: 10
+  //   minScore: number
+  includeDomains?: string[] // maxItems: 10
+  excludeDomains?: string[] // maxItems: 10
+  companySizes?: string[] // maxItems: 10
+  ecommerce?: boolean // maxItems: 10
+  yearFounded: yearFounded | null
+  // countriesCount?: {
+  //   to: number
+  //   from: number
+  // } | null
+  revenues?: ('0-1M' | '1-10M' | '10-50M' | '50-100M' | '100-500M' | '500-1000M' | '>1000M')[]
+  employeeCountOcean?: {
+    to: number | null
+    from: number | null
+  }
+  webTrafficVisits?: webTrafficVisits
+  // mobileApps?: {
+  //   to: number
+  //   from: number
+  // } | null
+  // headquarterGeolocation: headquarterGeolocation | null
+  //   geolocation: geolocation | null
+  // locationsCount?: {
+  //   to: number
+  //   from: number
+  // } | null
+  departmentSizes?: departmentSizes[]
+  keywords?: {
+    mode: string
+    keywords?: string[]
+  }
+  // states: states[] | null
+  employeeCountLinkedin?: {
+    to: number | null
+    from: number | null
+  }
+  countries?: string[]
+  primaryCountries?: string[]
+  industries?: {
+    mode: string
+    industries: string[]
+  }
+  excludeIndustries?: string[]
+  industryCategories?: {
+    mode?: string
+    industryCategories?: string[]
+  }
+  excludeIndustryCategories?: string[]
+  technologies?: {
+    mode?: string
+    technologies?: string[]
+  }
+  fieldsExist?: Array<
+    | 'companySize'
+    | 'countries'
+    | 'departmentSizes'
+    | 'description'
+    | 'emails'
+    | 'faxes'
+    | 'impressum'
+    | 'industries'
+    | 'industryCategories'
+    | 'keywords'
+    | 'legalName'
+    | 'locations'
+    | 'logo'
+    | 'medias'
+    | 'mobileApps'
+    | 'name'
+    | 'phones'
+    | 'primaryCountry'
+    | 'revenue'
+    | 'rootUrl'
+    | 'technologies'
+    | 'technologyCategories'
+    | 'webTraffic'
+    | 'yearFounded'
+  >
+  fieldsNotExist?: Array<
+    | 'companySize'
+    | 'countries'
+    | 'departmentSizes'
+    | 'description'
+    | 'emails'
+    | 'faxes'
+    | 'impressum'
+    | 'industries'
+    | 'industryCategories'
+    | 'keywords'
+    | 'legalName'
+    | 'locations'
+    | 'logo'
+    | 'medias'
+    | 'mobileApps'
+    | 'name'
+    | 'phones'
+    | 'primaryCountry'
+    | 'revenue'
+    | 'rootUrl'
+    | 'technologies'
+    | 'technologyCategories'
+    | 'webTraffic'
+    | 'yearFounded'
+  >
+}
+
 export interface CreateCampaignPayload {
   campaign: {
     name: string
   }
   campaignDetails: CampaignDetails
   campaignSettings: CampaignSettings
-  searchParameters: SearchParameters
+  searchParameters: {}
+  peopleFilters: peopleFilters
+  companiesFilters: companiesFilters
+  campaignMailboxes: any[]
+  leadSource: 'CSV' | 'Lead Database'
 }
 
 // Function to create a campaign
@@ -127,6 +265,8 @@ export interface CampaignV2 {
   instructions: GenerateEmailInstruction[]
   leadsPerDay: number
   numEmployeesRange: NumEmployeesRange
+  campaignMailboxes: any[]
+  leadSource: 'CSV' | 'Lead Database'
 }
 
 interface GetCampaignsV2Response {
@@ -324,7 +464,11 @@ export interface UpdateCampaignPayload {
     }
     campaignDetails: CampaignDetails
     campaignSettings: CampaignSettings
-    searchParameters: SearchParameters
+    searchParameters: {}
+    peopleFilters: peopleFilters
+    companiesFilters: companiesFilters
+    campaignMailboxes: any[]
+    leadSource: 'CSV' | 'Lead Database'
   }
 }
 
@@ -424,19 +568,125 @@ export interface CampaignEdit {
   approach: string
   targetCompanyProductService: 'product' | 'service'
   pricePerYearUSD: number
-  jobTitles: string[]
   proofPoints: string[]
   allowSendingFrom: string
   allowSendingTo: string
   followups: Followup[]
   dayOfWeek: number[]
-  keywords: string[]
-  locations: string[]
-  leadPerCompany: number
-  numEmployeesRange: NumEmployeesRange
   leadsPerDay: number
   toneId: number
   personalityId: number
   languageId: number
   personas: PersonaEdit[]
+  // peopleFilters
+  seniorities: string[] | null
+  jobTitles: string[] | null
+  excludeJobTitles: string[] | null
+  departments: string[] | null
+  countries: string[] | null
+  //   states: states[] | null
+  keywordsPeople: string[] | null
+  // companiesFilters
+  lookalikeDomains?: string[] | null // maxItems: 10
+  //   minScore: number
+  includeDomains: string[] | null
+  excludeDomains: string[] | null
+  companySizes: ('1-10' | '11-50' | '51-200' | '201-500' | '501-1000' | '1001-5000' | '5001-10000' | '10001+')[] | null
+  ecommerce: boolean | null
+  socialMedias?: {
+    mode: string
+    medias: ('facebook' | 'twitter' | 'linkedin' | 'youtube' | 'instagram' | 'pinterest' | 'tiktok')[]
+  } | null
+  yearFounded: yearFounded | null
+
+  revenues: ('0-1M' | '1-10M' | '10-50M' | '50-100M' | '100-500M' | '500-1000M' | '>1000M')[] | null
+  employeeCountOcean: {
+    to: number | null
+    from: number | null
+  }
+  webTrafficVisits: webTrafficVisits | null
+
+  // headquarterGeolocation: headquarterGeolocation | null
+  //   geolocation: geolocation | null
+
+  departmentSizes: departmentSizes[] | null
+  keywordsCompanies?: {
+    mode: string
+    keywords: string[]
+  } | null
+  // states: states[] | null
+  employeeCountLinkedin?: {
+    to: number | null
+    from: number | null
+  }
+  companyCountries: string[] | null
+  primaryCountries: string[] | null
+  industries: {
+    mode: string
+    industries: string[]
+  }
+  excludeIndustries: string[] | null
+  industryCategories?: {
+    mode: string
+    industryCategories: string[]
+  } | null
+  excludeIndustryCategories: string[] | null
+  technologies: {
+    mode: string
+    technologies: string[]
+  } | null
+  fieldsExist?: Array<
+    | 'companySize'
+    | 'countries'
+    | 'departmentSizes'
+    | 'description'
+    | 'emails'
+    | 'faxes'
+    | 'impressum'
+    | 'industries'
+    | 'industryCategories'
+    | 'keywords'
+    | 'legalName'
+    | 'locations'
+    | 'logo'
+    | 'medias'
+    | 'mobileApps'
+    | 'name'
+    | 'phones'
+    | 'primaryCountry'
+    | 'revenue'
+    | 'rootUrl'
+    | 'technologies'
+    | 'technologyCategories'
+    | 'webTraffic'
+    | 'yearFounded'
+  > | null
+  fieldsNotExist?: Array<
+    | 'companySize'
+    | 'countries'
+    | 'departmentSizes'
+    | 'description'
+    | 'emails'
+    | 'faxes'
+    | 'impressum'
+    | 'industries'
+    | 'industryCategories'
+    | 'keywords'
+    | 'legalName'
+    | 'locations'
+    | 'logo'
+    | 'medias'
+    | 'mobileApps'
+    | 'name'
+    | 'phones'
+    | 'primaryCountry'
+    | 'revenue'
+    | 'rootUrl'
+    | 'technologies'
+    | 'technologyCategories'
+    | 'webTraffic'
+    | 'yearFounded'
+  > | null
+  campaignMailboxes: any[]
+  leadSource: 'CSV' | 'Lead Database'
 }

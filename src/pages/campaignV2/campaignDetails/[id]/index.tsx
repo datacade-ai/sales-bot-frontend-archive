@@ -211,7 +211,9 @@ const CampaignDetails: React.FC = () => {
 
   const tabConfig = [
     { label: 'Campaign Output', icon: <Users size={20} /> },
-    { label: 'ICP Overview', icon: <Briefcase size={20} /> },
+    ...(campaign && campaign.leadSource === 'Lead Database'
+      ? [{ label: 'ICP Overview', icon: <Briefcase size={20} /> }]
+      : []),
     { label: 'Offer and Settings', icon: <Settings size={20} /> },
     { label: 'Advanced Analytics', icon: <TrendingUp size={20} /> }
   ]
@@ -269,7 +271,7 @@ const CampaignDetails: React.FC = () => {
           <Typography variant='body2' color='primary.black'>
             Company Size:
           </Typography>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          {/* <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <Chip
               label={campaign.numEmployeesRange.minimum}
               sx={{
@@ -287,23 +289,23 @@ const CampaignDetails: React.FC = () => {
                 fontWeight: 600
               }}
             />
-          </div>
+          </div> */}
         </Box>
         <Divider sx={{ my: 2 }} />
         <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
           <Typography variant='body2' color='primary.black'>
             Keywords and Industries:
           </Typography>
-          {campaign.keywords.map((keyword: string, index: number) => (
+          {/* {campaign. .keywords.map((keyword: string, index: number) => (
             <Chip
               key={index}
               label={keyword}
               sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
             />
-          ))}
+          ))} */}
         </Box>
         <Divider sx={{ my: 2 }} />
-        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+        {/* <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
           <Typography variant='body2' color='primary.black'>
             Locations:
           </Typography>
@@ -314,7 +316,7 @@ const CampaignDetails: React.FC = () => {
               sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
             />
           ))}
-        </Box>
+        </Box> */}
         <Divider sx={{ my: 2 }} />
         <Box>
           <Typography variant='h6' color='primary.black' fontWeight={600}>
@@ -390,7 +392,19 @@ const CampaignDetails: React.FC = () => {
           <Typography variant='h6' color='primary.black' gutterBottom>
             Offer and Settings
           </Typography>
+
           <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+            {campaign.leadSource === 'CSV' ? (
+              <>
+                <Typography variant='body2' color='primary.black'>
+                  Company Product Type:
+                </Typography>
+                <Chip
+                  label={campaign.productService.toUpperCase()}
+                  sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
+                />
+              </>
+            ) : null}
             <Typography variant='body2' color='primary.black'>
               Name of your Product/Service:
             </Typography>
@@ -424,13 +438,16 @@ const CampaignDetails: React.FC = () => {
 
           <Divider sx={{ my: 2 }} />
           <Typography variant='h6' color='primary.black' gutterBottom>
-            Pain Points & Solutions by Persona
+            {campaign.leadSource === 'Lead Database' ? 'Pain Points & Solutions by Persona' : 'Pain Points & Solutions'}
           </Typography>
+
           {campaign.personas?.map((persona: any, index: number) => (
             <Box key={index} sx={{ mb: 3 }}>
-              <Typography variant='subtitle1' color='primary.black' sx={{ mb: 1 }}>
-                Persona: {persona.name}
-              </Typography>
+              {campaign.leadSource === 'Lead Database' && (
+                <Typography variant='subtitle1' color='primary.black' sx={{ mb: 1 }}>
+                  Persona: {persona.name}
+                </Typography>
+              )}
               {createPainPointFeaturePairs(persona.painPoints, persona.keyFeatures || []).map((pair, pairIndex) => (
                 <Box key={pairIndex} sx={{ mt: 1, ml: 2 }}>
                   <Chip
@@ -679,76 +696,6 @@ const CampaignDetails: React.FC = () => {
           </Button>
         </div>
       </div>
-      {/* <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-evenly',
-          gap: '24px',
-          // padding: '24px',
-          paddingBottom: '24px',
-          borderBottom: '1px solid #EEEEEE'
-        }}
-      >
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Leads Contacted
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {campaignStats?.totals.uniqueLeadsContacted || 0}
-            </Typography>
-          </Box>
-        </div>
-
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Total Replies
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {campaignStats?.totals.uniqueReplies || 0}
-            </Typography>
-          </Box>
-        </div>
-
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Positive Replies
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {campaignStats?.totals.uniquePositiveReplies || 0}
-            </Typography>
-          </Box>
-        </div>
-
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Bounce Rate
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {campaignStats?.totals.uniqueBounced || 0}
-            </Typography>
-          </Box>
-        </div>
-      </div> */}
-
-      {/* <Box sx={{ p: 3, mb: 3, backgroundColor: 'white' }}>
-        <Card
-          sx={{
-            boxShadow: 'none',
-            border: 'none',
-            overflow: 'hidden'
-          }}
-        >
-          <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
-            <Box sx={{ height: '400px', p: 2 }}>
-              <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
-            </Box>
-          </CardContent>
-        </Card>
-      </Box> */}
 
       <Box sx={{ boxShadow: 'none !important', width: '100%' }}>
         <div>
@@ -796,13 +743,15 @@ const CampaignDetails: React.FC = () => {
       <TabPanel value={value} index={0}>
         {renderIdealCustomerProfile()}
       </TabPanel>
-      <TabPanel value={value} index={1}>
-        {renderICPOverview()}
-      </TabPanel>
-      <TabPanel value={value} index={2}>
+      {campaign.leadSource === 'Lead Database' && (
+        <TabPanel value={value} index={1}>
+          {renderICPOverview()}
+        </TabPanel>
+      )}
+      <TabPanel value={value} index={campaign.leadSource === 'Lead Database' ? 2 : 1}>
         {renderOfferAndSettings()}
       </TabPanel>
-      <TabPanel value={value} index={3}>
+      <TabPanel value={value} index={campaign.leadSource === 'Lead Database' ? 3 : 2}>
         <AnimatedCard
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
