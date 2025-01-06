@@ -68,7 +68,7 @@ const companySizeOptions = [
 const revenuesOptions = ['0-1M', '1-10M', '10-50M', '50-100M', '100-500M', '500-1000M', '>1000M']
 
 export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext }: OceanStep1Props) {
-  const { setLeads } = useOceanLeads()
+  const { setLeads, setTotalAvailable } = useOceanLeads()
   const theme = useTheme()
   const [peopleFilter, setPeopleFilter] = useState<peopleFilters>({
     seniorities: [],
@@ -205,6 +205,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
   const [newExcludeIndustry, setNewExcludeIndustry] = useState('')
   const [newExcludeIndustryCategory, setNewExcludeIndustryCategory] = useState('')
   const [ecommerce, setEcommerce] = useState(false)
+  // const [yearFounded, setYearFounded] = useState<ranges>({ to: null, from: null })
   const [yearFounded, setYearFounded] = useState<ranges>({ to: null, from: null })
   const [revenues, setRevenues] = useState<string[]>([])
   const [primaryCountries, setPrimaryCountries] = useState<string[]>([])
@@ -484,6 +485,17 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
         ...(excludeIndustries.length > 0 && { excludeIndustries: excludeIndustries }),
         // excludeIndustryCategories: excludeIndustryCategories
         ...(excludeIndustryCategories.length > 0 && { excludeIndustryCategories: excludeIndustryCategories })
+
+        // Default values for optional fields
+        // countriesCount: { to: 0, from: 0 },
+        // mobileApps: { to: 0, from: 0 },
+        // headquarterGeolocation: { radius: 0, latitude: 0, longitude: 0 },
+        // locationsCount: { to: 0, from: 0 },
+        // keywords: { mode: '', keywords: [] },
+        // states: [],
+        // employeeCountLinkedin: { to: 0, from: 0 },
+        // fieldsExist: [],
+        // fieldsNotExist: []
       },
       target: 0
     }
@@ -503,6 +515,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
     const response = await axios.post(`${process.env.NEXT_PUBLIC_API_BASE_URL}/ai/search-leads`, finalFilter)
     console.log('response', response)
     setLeads(response.data)
+    setTotalAvailable(response.data.totalAvailable)
     moveToNext && moveToNext(true)
   }
 
@@ -2226,6 +2239,185 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                         </Box>
                       </FormControl>
                     </ListItem>
+                  </AccordionDetails>
+                  <AccordionDetails>
+                    <ListItem>
+                      <FormControl fullWidth>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Typography>Match:</Typography>
+                            <Button
+                              variant={industriesCategories.mode === 'anyOf' ? 'contained' : 'outlined'}
+                              onClick={() => setIndustriesCategories({ ...industriesCategories, mode: 'anyOf' })}
+                              size='small'
+                            >
+                              Any
+                            </Button>
+                            <Button
+                              variant={industriesCategories.mode === 'allOf' ? 'contained' : 'outlined'}
+                              onClick={() => setIndustriesCategories({ ...industriesCategories, mode: 'allOf' })}
+                              size='small'
+                            >
+                              All
+                            </Button>
+                          </Box>
+                          <Autocomplete
+                            multiple
+                            options={industryCat}
+                            value={industriesCategories.industryCategories}
+                            onChange={(event, newValue) => {
+                              setIndustriesCategories({
+                                ...industriesCategories,
+                                industryCategories: newValue
+                              })
+                            }}
+                            componentsProps={{
+                              popper: {
+                                sx: {
+                                  '& .MuiAutocomplete-listbox': {
+                                    '&::-webkit-scrollbar': {
+                                      mt: 10,
+                                      width: '8px'
+                                    },
+                                    '&::-webkit-scrollbar-thumb': {
+                                      backgroundColor: theme.palette.primary.main,
+                                      borderRadius: '4px'
+                                    },
+                                    '&::-webkit-scrollbar-thumb:hover': {
+                                      backgroundColor: theme.palette.primary.dark
+                                    }
+                                  },
+                                  '& .MuiPaper-root': {
+                                    backgroundColor: theme.palette.primary.white,
+                                    color: theme.palette.primary.main,
+                                    border: `1px solid ${theme.palette.primary.main}`,
+                                    '& .MuiAutocomplete-option': {
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '8px',
+                                      '&:hover, &.Mui-focused': {
+                                        backgroundColor: theme.palette.primary.main,
+                                        color: theme.palette.primary.white
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }}
+                            renderInput={params => <TextField {...params} placeholder='Select industry categories' />}
+                          />
+                        </Box>
+                      </FormControl>
+                    </ListItem>
+                    <Accordion
+                      expanded={expandedIndustries === 'industries'}
+                      onChange={handleIndustriesAccordionChange('industries')}
+                      sx={{ bgcolor: 'primary.white' }}
+                    >
+                      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                        <Typography>Industries</Typography>
+                      </AccordionSummary>
+                      <AccordionDetails>
+                        <ListItem>
+                          <FormControl fullWidth>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <Typography>Match:</Typography>
+                                <Button
+                                  variant={industries.mode === 'anyOf' ? 'contained' : 'outlined'}
+                                  onClick={() => setIndustries({ ...industries, mode: 'anyOf' })}
+                                  size='small'
+                                >
+                                  Any
+                                </Button>
+                                <Button
+                                  variant={industries.mode === 'allOf' ? 'contained' : 'outlined'}
+                                  onClick={() => setIndustries({ ...industries, mode: 'allOf' })}
+                                  size='small'
+                                >
+                                  All
+                                </Button>
+                              </Box>
+                              <Autocomplete
+                                multiple
+                                options={[
+                                  'All',
+                                  ...Array.from(
+                                    new Set(
+                                      industriesCategories.industryCategories.flatMap(
+                                        category => industryMap[category] || []
+                                      )
+                                    )
+                                  )
+                                ]}
+                                componentsProps={{
+                                  popper: {
+                                    sx: {
+                                      '& .MuiAutocomplete-listbox': {
+                                        '&::-webkit-scrollbar': {
+                                          mt: 10,
+                                          width: '8px'
+                                        },
+                                        '&::-webkit-scrollbar-thumb': {
+                                          backgroundColor: theme.palette.primary.main,
+                                          borderRadius: '4px'
+                                        },
+                                        '&::-webkit-scrollbar-thumb:hover': {
+                                          backgroundColor: theme.palette.primary.dark
+                                        }
+                                      },
+                                      '& .MuiPaper-root': {
+                                        backgroundColor: theme.palette.primary.white,
+                                        color: theme.palette.primary.main,
+                                        border: `1px solid ${theme.palette.primary.main}`,
+                                        '& .MuiAutocomplete-option': {
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '8px',
+                                          '&:hover, &.Mui-focused': {
+                                            backgroundColor: theme.palette.primary.main,
+                                            color: theme.palette.primary.white
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }}
+                                value={industries.industries}
+                                onChange={(event, newValue) => {
+                                  if (newValue.includes('All')) {
+                                    // If 'All' is selected, add all industries from selected categories
+                                    const allIndustries = industriesCategories.industryCategories.flatMap(
+                                      category => industryMap[category] || []
+                                    )
+                                    setIndustries({
+                                      ...industries,
+                                      industries: Array.from(new Set(allIndustries))
+                                    })
+                                  } else {
+                                    setIndustries({
+                                      ...industries,
+                                      industries: newValue.filter(v => v !== 'All')
+                                    })
+                                  }
+                                }}
+                                renderInput={params => (
+                                  <TextField
+                                    {...params}
+                                    placeholder={
+                                      industriesCategories.industryCategories.length
+                                        ? 'Select industries'
+                                        : 'Select industry categories first'
+                                    }
+                                  />
+                                )}
+                                disabled={industriesCategories.industryCategories.length === 0}
+                              />
+                            </Box>
+                          </FormControl>
+                        </ListItem>
+                      </AccordionDetails>
+                    </Accordion>
                   </AccordionDetails>
                 </Accordion>
 

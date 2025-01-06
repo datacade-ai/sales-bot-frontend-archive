@@ -4,11 +4,13 @@ import { OceanLead, OceanLeadsResponse } from 'src/context/oceanLeads/OceanLeads
 import { DataGrid } from '@mui/x-data-grid'
 import { motion } from 'framer-motion'
 import { Facebook, Twitter, Email, LinkedIn, GitHub, Language } from '@mui/icons-material'
-import { IconButton, Tooltip } from '@mui/material'
+import { IconButton, Tooltip, Typography, Chip } from '@mui/material'
 import Image from 'next/image'
+import PeopleAltIcon from '@mui/icons-material/PeopleAlt'
 
 function LeadsDisplay() {
-  const { leads } = useOceanLeads()
+  const { leads, totalAvailable } = useOceanLeads()
+  console.log('totalAvailable in leads display', totalAvailable)
   const [countryNames, setCountryNames] = useState<Record<string, string>>({})
 
   // Add this function to fetch country names
@@ -54,8 +56,7 @@ function LeadsDisplay() {
 
   // Get the leads array using the type guard
   const leadsArray = isLeadsResponse(leads) ? leads.leads : leads
-
-  console.log('leadsArray in leads display', leadsArray)
+  console.log('leads in leads display', leads)
 
   const columns = [
     {
@@ -225,11 +226,34 @@ function LeadsDisplay() {
   }
 
   if (!Array.isArray(leadsArray) || leadsArray.length === 0) {
-    return <div>No leads found. Current value: {JSON.stringify(leadsArray)}</div>
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '200px',
+          gap: '16px',
+          paddingTop: '100px'
+        }}
+      >
+        <PeopleAltIcon sx={{ fontSize: 48, color: 'text.secondary' }} />
+        <Typography variant='h6' color='text.secondary'>
+          No leads available yet
+        </Typography>
+        <Typography variant='body2' color='text.secondary'>
+          Try adjusting your search criteria to find more leads
+        </Typography>
+      </div>
+    )
   }
 
   return (
     <div style={{ width: '100%' }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '16px 0' }}>
+        <Chip icon={<PeopleAltIcon />} label={`Total Leads: ${totalAvailable}`} color='primary' variant='outlined' />
+      </div>
       <DataGrid
         rows={leadsArray}
         columns={columns}
