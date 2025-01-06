@@ -19,9 +19,18 @@ interface OceanStep1Props {
 function FullForm({ campaignData, onUpdate, moveToNext }: OceanStep1Props) {
   return (
     <OceanLeadsProvider>
-      <Box sx={{ maxHeight: '500px', width: '100%', display: 'flex', zIndex: 0 }}>
+      <Box
+        sx={{
+          height: '500px',
+          width: '100%',
+          display: 'flex',
+          zIndex: 0,
+          scrollbarColor: 'primary.main'
+        }}
+      >
         <PermanentDrawerLeft campaignData={campaignData} onUpdate={onUpdate} moveToNext={moveToNext} />
-        <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%', p: 0, m: 0, overflow: 'hidden' }}>
+
+        <Box sx={{ display: 'flex', justifyContent: 'center', width: '80%', p: 0, m: 0, overflow: 'hidden' }}>
           <LeadsDisplay />
         </Box>
       </Box>

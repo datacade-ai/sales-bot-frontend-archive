@@ -4,7 +4,7 @@ import { OceanLead, OceanLeadsResponse } from 'src/context/oceanLeads/OceanLeads
 import { DataGrid } from '@mui/x-data-grid'
 import { motion } from 'framer-motion'
 import { Facebook, Twitter, Email, LinkedIn, GitHub, Language } from '@mui/icons-material'
-import { IconButton, Tooltip, Typography, Chip } from '@mui/material'
+import { IconButton, Tooltip, Typography, Chip, Box } from '@mui/material'
 import Image from 'next/image'
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt'
 
@@ -143,7 +143,7 @@ function LeadsDisplay() {
     {
       field: 'company',
       headerName: 'Company',
-      width: 300,
+      width: 200,
       renderCell: (params: any) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           {params.row.recipient_company?.logo_url ? (
@@ -212,7 +212,7 @@ function LeadsDisplay() {
     {
       field: 'headline',
       headerName: 'Headline',
-      width: 300,
+      width: 400,
       renderCell: (params: any) => (
         <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={params.value}>
           {params.value}
@@ -250,24 +250,46 @@ function LeadsDisplay() {
   }
 
   return (
-    <div style={{ width: '100%' }}>
+    <div style={{ width: '100%', overflow: 'visible' }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '16px 0' }}>
-        <Chip icon={<PeopleAltIcon />} label={`Total Leads: ${totalAvailable}`} color='primary' variant='outlined' />
+        <Chip
+          icon={<PeopleAltIcon />}
+          label={`Total Leads: ${totalAvailable}`}
+          color='primary'
+          variant='filled'
+          size='medium'
+        />
       </div>
-      <DataGrid
-        rows={leadsArray}
-        columns={columns}
-        initialState={{
-          pagination: {
-            paginationModel: {
-              pageSize: 10
-            }
-          }
+      <Box
+        sx={{
+          // border: '3px outset dashed #E0E0E0',
+          boxShadow: '0px 6px 18px -8px rgba(50, 71, 92, 0.56)',
+          m: 2,
+          borderRadius: '10px !important',
+          overflow: 'visible',
+          height: '85%',
+          px: 2
         }}
-        pageSizeOptions={[10, 25, 50]}
-        // checkboxSelection
-        disableRowSelectionOnClick
-      />
+      >
+        <DataGrid
+          rows={leadsArray}
+          columns={columns}
+          initialState={{
+            pagination: {
+              paginationModel: {
+                pageSize: 5
+                // pageSize: 10
+              }
+            }
+          }}
+          rowHeight={60}
+          hideFooterPagination={true}
+          pageSizeOptions={[5, 10, 25, 50]}
+          // checkboxSelection
+          sx={{}}
+          disableRowSelectionOnClick
+        />
+      </Box>
     </div>
   )
 }
