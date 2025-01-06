@@ -98,7 +98,7 @@ export interface companiesFilters {
   excludeDomains?: string[] // maxItems: 10
   companySizes?: string[] // maxItems: 10
   ecommerce?: boolean // maxItems: 10
-  yearFounded: yearFounded | null
+  yearFounded?: yearFounded | null
   // countriesCount?: {
   //   to: number
   //   from: number

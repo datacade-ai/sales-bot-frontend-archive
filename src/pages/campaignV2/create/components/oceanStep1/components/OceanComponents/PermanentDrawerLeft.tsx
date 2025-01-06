@@ -402,7 +402,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
       // )[],
       // ecommerce: ecommerce,
       ...(ecommerce && { ecommerce: ecommerce }),
-      yearFounded: yearFounded,
+      ...(yearFounded.from !== null && yearFounded.to !== null && { yearFounded: yearFounded }),
       ...(revenues.length > 0 && {
         revenues: revenues as ('0-1M' | '1-10M' | '10-50M' | '50-100M' | '100-500M' | '500-1000M' | '>1000M')[]
       }),
