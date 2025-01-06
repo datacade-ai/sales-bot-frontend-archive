@@ -573,36 +573,8 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
           },
           searchParameters: {},
           peopleFilters: campaignData.peopleFilters,
-          companiesFilters: {
-            includeDomains: campaignData.companiesFilters.includeDomains || [],
-            excludeDomains: campaignData.companiesFilters.excludeDomains || [],
-            companySizes: campaignData.companiesFilters.companySizes || [],
-            ecommerce: campaignData.companiesFilters.ecommerce || false,
-            yearFounded: campaignData.companiesFilters.yearFounded || { to: 0, from: 0 },
-            revenues: campaignData.companiesFilters.revenues || [],
-            employeeCountOcean: campaignData.companiesFilters.employeeCountOcean || { to: 0, from: 0 },
-            webTrafficVisits: campaignData.companiesFilters.webTrafficVisits || { to: 0, from: 0 },
-            departmentSizes: campaignData.companiesFilters.departmentSizes || [],
-            excludeIndustryCategories: campaignData.companiesFilters.excludeIndustryCategories || [],
-            keywords: {
-              mode: campaignData.companiesFilters.keywords?.mode || 'all',
-              keywords: campaignData.companiesFilters.keywords?.keywords || []
-            },
-            employeeCountLinkedin: campaignData.companiesFilters.employeeCountLinkedin || { to: 0, from: 0 },
-            countries: campaignData.companiesFilters.countries || [],
-            primaryCountries: campaignData.companiesFilters.primaryCountries || [],
-            industries: {
-              mode: campaignData.companiesFilters.industries?.mode || 'all',
-              industries: campaignData.companiesFilters.industries?.industries || []
-            },
-            excludeIndustries: campaignData.companiesFilters.excludeIndustries || [],
-            technologies: {
-              mode: campaignData.companiesFilters.technologies?.mode || 'all',
-              technologies: campaignData.companiesFilters.technologies?.technologies || []
-            },
-            fieldsExist: campaignData.companiesFilters.fieldsExist || [],
-            fieldsNotExist: campaignData.companiesFilters.fieldsNotExist || []
-          },
+          // companiesFilters: {
+          companiesFilters: campaignData.companiesFilters,
           campaignMailboxes: campaignData.campaignMailboxes || [],
           leadSource: isCsvMode ? 'CSV' : 'Lead Database'
         }
