@@ -434,49 +434,56 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
     const finalFilter = {
       context: {},
       peopleFilters: {
-        seniorities: seniority,
-        jobTitles: jobTitle,
-        excludeJobTitles: excludeJobTitle,
-        departments: department,
-        countries: peopleCountryCodes,
-        keywords: keywords,
+        ...(seniority.length > 0 && { seniorities: seniority }),
+        ...(jobTitle.length > 0 && { jobTitles: jobTitle }),
+        ...(excludeJobTitle.length > 0 && { excludeJobTitles: excludeJobTitle }),
+        ...(department.length > 0 && { departments: department }),
+        ...(peopleCountryCodes.length > 0 && { countries: peopleCountryCodes }),
+        ...(keywords.length > 0 && { keywords: keywords })
         // Default values for optional fields
-        includeIds: [],
-        excludeIds: [],
-        names: [],
-        emailStatuses: [],
-        emails: [],
-        fieldsExist: [],
-        fieldsNotExist: [],
-        phoneStatuses: []
       },
       companiesFilters: {
-        includeDomains: includeDomains,
-        excludeDomains: excludeDomains,
-        companySizes: companySize,
-        ecommerce: ecommerce,
-        yearFounded: yearFounded,
-        revenues: revenues,
-        employeeCountOcean: employeeCountOcean,
-        webTrafficVisits: webTrafficVisits,
-        departmentSizes: departmentSizes,
-        countries: companyCountryCodes,
-        primaryCountries: primaryCountryCodes,
-        industries: industries,
-        excludeIndustries: excludeIndustries,
-        industryCategories: industriesCategories,
-        excludeIndustryCategories: excludeIndustryCategories,
-        technologies: technologies,
-        // Default values for optional fields
-        countriesCount: { to: 0, from: 0 },
-        mobileApps: { to: 0, from: 0 },
-        headquarterGeolocation: { radius: 0, latitude: 0, longitude: 0 },
-        locationsCount: { to: 0, from: 0 },
-        keywords: { mode: '', keywords: [] },
-        states: [],
-        employeeCountLinkedin: { to: 0, from: 0 },
-        fieldsExist: [],
-        fieldsNotExist: []
+        ...(excludeDomains.length > 0 && { excludeDomains: excludeDomains }),
+        ...(companySize.length > 0 && { companySizes: companySize }),
+        // companySizes: companySize as (
+        //   | '1-10'
+        //   | '11-50'
+        //   | '51-200'
+        //   | '201-500'
+        //   | '501-1000'
+        //   | '1001-5000'
+        //   | '5001-10000'
+        //   | '10001+'
+        // )[],
+        // ecommerce: ecommerce,
+        ...(ecommerce && { ecommerce: ecommerce }),
+        ...(yearFounded.from !== null && yearFounded.to !== null && { yearFounded: yearFounded }),
+        ...(revenues.length > 0 && {
+          revenues: revenues as ('0-1M' | '1-10M' | '10-50M' | '50-100M' | '100-500M' | '500-1000M' | '>1000M')[]
+        }),
+        // primaryCountries: primaryCountryCodes, // Use converted codes here
+        ...(primaryCountryCodes.length > 0 && { primaryCountries: primaryCountryCodes }),
+        // industries: industries,
+        ...(industries.industries.length > 0 && { industries: industries }),
+        // industryCategories: industriesCategories,
+        ...(industriesCategories.industryCategories.length > 0 && {
+          industryCategories: industriesCategories
+        }),
+        // departmentSizes: departmentSizes,
+        ...(departmentSizes.length > 0 && { departmentSizes: departmentSizes }),
+        // employeeCountOcean: employeeCountOcean,
+        ...(employeeCountOcean.from !== null &&
+          employeeCountOcean.to !== null && { employeeCountOcean: employeeCountOcean }),
+        // webTrafficVisits: webTrafficVisits,
+        ...(webTrafficVisits.from !== null && webTrafficVisits.to !== null && { webTrafficVisits: webTrafficVisits }),
+        // countries: companyCountryCodes, // Use converted codes here
+        ...(companyCountryCodes.length > 0 && { countries: companyCountryCodes }),
+        // technologies: technologies,
+        ...(technologies.technologies.length > 0 && { technologies: technologies }),
+        // excludeIndustries: excludeIndustries,
+        ...(excludeIndustries.length > 0 && { excludeIndustries: excludeIndustries }),
+        // excludeIndustryCategories: excludeIndustryCategories
+        ...(excludeIndustryCategories.length > 0 && { excludeIndustryCategories: excludeIndustryCategories })
       },
       target: 0
     }
