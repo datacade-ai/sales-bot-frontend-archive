@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useOceanLeads } from 'src/context/oceanLeads/OceanLeadsContext'
 import { OceanLead, OceanLeadsResponse } from 'src/context/oceanLeads/OceanLeadsContext'
 import { DataGrid } from '@mui/x-data-grid'
@@ -58,85 +58,122 @@ function LeadsDisplay() {
   const leadsArray = isLeadsResponse(leads) ? leads.leads : leads
   console.log('leads in leads display', leads)
 
+  // Add this function to check if an image URL is valid
+  const checkImageUrl = useCallback(async (url: string): Promise<boolean> => {
+    if (!url || url.includes('errors.edgesuite.net')) return false
+
+    try {
+      // Use GET instead of HEAD to better handle redirects
+      const response = await fetch(url, {
+        method: 'GET',
+        // Add mode: 'no-cors' to handle CORS restrictions
+        mode: 'no-cors',
+        // Add credentials: 'omit' to avoid sending cookies
+        credentials: 'omit'
+      })
+
+      // With no-cors, we can't check response.ok
+      // Instead, check if we got any response at all
+      return response !== undefined
+    } catch (error) {
+      console.error('Error checking image URL:', error)
+      return false
+    }
+  }, [])
+
   const columns = [
     {
       field: 'fullName',
       headerName: 'Name',
       width: 250,
-      renderCell: (params: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {params.row.photo_url ? (
-            <img
-              src={params.row.photo_url}
-              alt={`${params.row.first_name} ${params.row.last_name}`}
-              style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
-            />
-          ) : (
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '50%',
-                backgroundColor: '#e0e0e0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '16px',
-                color: '#666'
-              }}
-            >
-              {params.row.first_name?.[0]?.toUpperCase() || '?'}
-            </div>
-          )}
-          <div>
-            <span>{`${params.row.first_name} ${params.row.last_name}`}</span>
-            <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-              {params.row.facebook_url && (
-                <Tooltip title='Facebook'>
-                  <IconButton size='small' href={params.row.facebook_url} target='_blank'>
-                    <Facebook fontSize='small' />
-                  </IconButton>
-                </Tooltip>
-              )}
-              {params.row.twitter_url && (
-                <Tooltip title='Twitter'>
-                  <IconButton size='small' href={params.row.twitter_url} target='_blank'>
-                    <Twitter fontSize='small' />
-                  </IconButton>
-                </Tooltip>
-              )}
-              {params.row.email && (
-                <Tooltip title='Copy Email'>
-                  <IconButton
-                    size='small'
-                    onClick={() => {
-                      navigator.clipboard.writeText(params.row.email)
-                      // Optional: You could add a temporary tooltip to show it was copied
-                      // This would require additional state management
-                    }}
-                  >
-                    <Email fontSize='small' />
-                  </IconButton>
-                </Tooltip>
-              )}
-              {params.row.linkedin_url && (
-                <Tooltip title='LinkedIn'>
-                  <IconButton size='small' href={params.row.linkedin_url} target='_blank'>
-                    <LinkedIn fontSize='small' />
-                  </IconButton>
-                </Tooltip>
-              )}
-              {params.row.github_url && (
-                <Tooltip title='GitHub'>
-                  <IconButton size='small' href={params.row.github_url} target='_blank'>
-                    <GitHub fontSize='small' />
-                  </IconButton>
-                </Tooltip>
-              )}
+      renderCell: (params: any) => {
+        const [validPhotoUrl, setValidPhotoUrl] = useState<boolean | null>(null)
+
+        useEffect(() => {
+          if (params.row.photo_url) {
+            checkImageUrl(params.row.photo_url).then(setValidPhotoUrl)
+          }
+        }, [params.row.photo_url])
+
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {params.row.photo_url && validPhotoUrl ? (
+              <img
+                src={params.row.photo_url}
+                alt={`${params.row.first_name} ${params.row.last_name}`}
+                style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
+                onError={e => {
+                  e.currentTarget.style.display = 'none'
+                  setValidPhotoUrl(false)
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  backgroundColor: '#e0e0e0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '16px',
+                  color: '#666'
+                }}
+              >
+                {params.row.first_name?.[0]?.toUpperCase() || '?'}
+              </div>
+            )}
+            <div>
+              <span>{`${params.row.first_name} ${params.row.last_name}`}</span>
+              <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
+                {params.row.facebook_url && (
+                  <Tooltip title='Facebook'>
+                    <IconButton size='small' href={params.row.facebook_url} target='_blank'>
+                      <Facebook fontSize='small' />
+                    </IconButton>
+                  </Tooltip>
+                )}
+                {params.row.twitter_url && (
+                  <Tooltip title='Twitter'>
+                    <IconButton size='small' href={params.row.twitter_url} target='_blank'>
+                      <Twitter fontSize='small' />
+                    </IconButton>
+                  </Tooltip>
+                )}
+                {params.row.email && (
+                  <Tooltip title='Copy Email'>
+                    <IconButton
+                      size='small'
+                      onClick={() => {
+                        navigator.clipboard.writeText(params.row.email)
+                        // Optional: You could add a temporary tooltip to show it was copied
+                        // This would require additional state management
+                      }}
+                    >
+                      <Email fontSize='small' />
+                    </IconButton>
+                  </Tooltip>
+                )}
+                {params.row.linkedin_url && (
+                  <Tooltip title='LinkedIn'>
+                    <IconButton size='small' href={params.row.linkedin_url} target='_blank'>
+                      <LinkedIn fontSize='small' />
+                    </IconButton>
+                  </Tooltip>
+                )}
+                {params.row.github_url && (
+                  <Tooltip title='GitHub'>
+                    <IconButton size='small' href={params.row.github_url} target='_blank'>
+                      <GitHub fontSize='small' />
+                    </IconButton>
+                  </Tooltip>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )
+        )
+      }
     },
 
     { field: 'title', headerName: 'Title', width: 200 },

@@ -25,25 +25,25 @@ interface EmailThread {
 
 // Add ClassificationType enum
 export enum ClassificationType {
-  VERY_POSITIVE = "Very Positive",
-  POSITIVE = "Positive",
-  NEUTRAL = "Neutral",
-  NEGATIVE = "Negative",
-  NO_RESPONSE = "No Response",
-  OUT_OF_OFFICE = "Out of Office"
+  VERY_POSITIVE = 'Very Positive',
+  POSITIVE = 'Positive',
+  NEUTRAL = 'Neutral',
+  NEGATIVE = 'Negative',
+  NO_RESPONSE = 'No Response',
+  OUT_OF_OFFICE = 'Out of Office'
 }
 
 // Updated function to fetch email threads
 export const getEmailThreadsApi = async (classificationTypes?: ClassificationType[]): Promise<EmailThread[]> => {
   try {
     let route = '/mail/get-threads'
-    
+
     if (classificationTypes && classificationTypes.length > 0) {
       route += `?classificationType=${classificationTypes.join(',')}`
     }
-    
+
     const response = await getRequest(route)
-    
+
     // Transform the response to match InboxThreadType
     const transformedThreads: EmailThread[] = response.map((thread: any) => ({
       ...thread,
@@ -114,6 +114,9 @@ export interface EmailMessage {
     threadId: string
     sentTo: string
     lastInteractedAt: string
+    mailboxAccount: {
+      email: string
+    }
   }
 }
 
@@ -154,18 +157,18 @@ export const replyToEmailApi = async (payload: ReplyEmailPayload): Promise<void>
 }
 
 export interface FollowUpMessage {
-  body: string;
-  subject: string;
-  followupNumber: number;
+  body: string
+  subject: string
+  followupNumber: number
 }
 
 export const getFollowUpMessagesApi = async (messageId: number): Promise<FollowUpMessage[]> => {
   try {
-    const route = `/messages/followup?message_id=${messageId}`;
-    const response = await getRequest(route);
-    return response;
+    const route = `/messages/followup?message_id=${messageId}`
+    const response = await getRequest(route)
+    return response
   } catch (error) {
-    console.error('Error fetching follow-up messages:', error);
-    throw error;
+    console.error('Error fetching follow-up messages:', error)
+    throw error
   }
-};
+}

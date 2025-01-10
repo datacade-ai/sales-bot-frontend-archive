@@ -569,16 +569,18 @@ const PendingApprovalList: React.FC = () => {
           <MenuItem onClick={handleAllCampaignsSelect} selected={selectedCampaign === null} disabled={isFilterLoading}>
             All Campaigns
           </MenuItem>
-          {campaigns.map(campaign => (
-            <MenuItem
-              key={campaign.parentId}
-              onClick={() => handleCampaignSelect(campaign)}
-              selected={selectedCampaign?.parentId === campaign.parentId}
-              disabled={isFilterLoading}
-            >
-              {campaign.name || `Campaign ${campaign.parentId}`}
-            </MenuItem>
-          ))}
+          {campaigns
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(campaign => (
+              <MenuItem
+                key={campaign.parentId}
+                onClick={() => handleCampaignSelect(campaign)}
+                selected={selectedCampaign?.parentId === campaign.parentId}
+                disabled={isFilterLoading}
+              >
+                {campaign.name || `Campaign ${campaign.parentId}`}
+              </MenuItem>
+            ))}
         </Menu>
       </div>
       {pendingEmails.length > 0 ? (

@@ -72,7 +72,9 @@ const CreateNewCampaignCard = () => {
   }
 
   const handleClick = () => {
-    setOpen(true)
+    // just uncomment setOpen(true) to open the dialog and comment out goToCreateCampaign() to open the dialog
+    goToCreateCampaign()
+    // setOpen(true)
   }
 
   const handleClose = () => {
