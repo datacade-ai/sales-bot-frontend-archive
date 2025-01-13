@@ -21,16 +21,39 @@ function FullForm({ campaignData, onUpdate, moveToNext }: OceanStep1Props) {
     <OceanLeadsProvider>
       <Box
         sx={{
-          height: '500px',
+          height: {
+            xs: 'calc(100vh - 80px)',
+            md: 'calc(100vh - 100px)',
+            lg: 'calc(100vh - 130px)',
+            xl: 'calc(100vh - 150px)'
+          },
           width: '100%',
           display: 'flex',
-          zIndex: 0,
-          scrollbarColor: 'primary.main'
+          backgroundColor: '#F8FAFC',
+          gap: 4,
+          p: { xs: 2, md: 4 },
+          transition: 'all 0.3s ease',
+          position: 'relative',
+          overflow: 'hidden',
+          borderBottomLeftRadius: '20px',
+          borderBottomRightRadius: '20px'
         }}
       >
         <PermanentDrawerLeft campaignData={campaignData} onUpdate={onUpdate} moveToNext={moveToNext} />
 
-        <Box sx={{ display: 'flex', justifyContent: 'center', width: '80%', p: 0, m: 0, overflow: 'hidden' }}>
+        <Box
+          sx={{
+            flex: 1,
+            borderRadius: '20px',
+            backgroundColor: '#FFFFFF',
+            boxShadow: '0px 8px 32px rgba(0, 0, 0, 0.08)',
+            overflow: 'hidden',
+            transition: 'all 0.3s ease',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            display: 'flex',
+            flexDirection: 'column'
+          }}
+        >
           <LeadsDisplay />
         </Box>
       </Box>

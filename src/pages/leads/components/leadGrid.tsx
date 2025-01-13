@@ -544,16 +544,18 @@ const LeadGrid: React.FC = () => {
             disableDensitySelector
             disableColumnMenu
             sx={{
-              mx: 2,
-              px: 0,
+              // mx: 2,
+              px: 5,
               '& .MuiDataGrid-columnHeaders': {
-                backgroundColor: '#1d283df0',
-                color: theme.palette.primary.white
+                // backgroundColor: '#1d283df0',
+                backgroundColor: theme.palette.primary.white,
+                color: theme.palette.primary.black
               },
               '& .MuiDataGrid-columnHeader': {
                 '& .MuiDataGrid-columnHeaderTitleContainer': {
                   '& .MuiDataGrid-iconButtonContainer': {
                     '& .MuiButtonBase-root': {
+                      px: 4,
                       color: theme.palette.primary.white
                     }
                   }

@@ -962,11 +962,11 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
         borderRadius: '8px'
       }}
     >
-      <div style={{ width: '100%', paddingTop: '5px', paddingBottom: '25px', borderBottom: '1px solid #EEEEEE' }}>
+      {/* <div style={{ width: '100%', paddingTop: '5px', paddingBottom: '25px', borderBottom: '1px solid #EEEEEE' }}>
         <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{ pl: 10 }}>
           {isEdit ? 'Edit Your Campaign' : 'Create Your own Campaign'}
         </Typography>
-      </div>
+      </div> */}
       <Container maxWidth='xl'>
         <Card sx={{ boxShadow: 'none !important' }}>
           <CardContent

@@ -62,6 +62,8 @@ const SingleTab: React.FC<SingleTabProps> = ({ subject, editorState, onSubjectCh
               border: '1px solid #D0D5DD',
               boxShadow: 'none',
               '&:hover': {
+                backgroundImage: 'none !important',
+                bgcolor: `${theme.palette.primary.main} !important`,
                 color: theme.palette.primary.white
               }
             }}

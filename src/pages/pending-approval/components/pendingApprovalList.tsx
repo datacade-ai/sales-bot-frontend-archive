@@ -710,6 +710,8 @@ const PendingApprovalList: React.FC = () => {
                             border: '1px solid #D0D5DD',
                             boxShadow: 'none',
                             '&:hover': {
+                              backgroundImage: 'none !important',
+                              bgcolor: `${theme.palette.primary.main} !important`,
                               color: theme.palette.primary.white
                             },
                             '&:disabled': {
@@ -735,6 +737,8 @@ const PendingApprovalList: React.FC = () => {
                             border: '1px solid #D0D5DD !important',
                             boxShadow: 'none',
                             '&:hover': {
+                              backgroundImage: 'none !important',
+                              bgcolor: `${theme.palette.primary.main} !important`,
                               color: theme.palette.primary.white
                             }
                           }}
@@ -752,6 +756,8 @@ const PendingApprovalList: React.FC = () => {
                             border: '1px solid #D0D5DD',
                             boxShadow: 'none',
                             '&:hover': {
+                              backgroundImage: 'none !important',
+                              bgcolor: `${theme.palette.primary.main} !important`,
                               color: theme.palette.primary.white
                             }
                           }}

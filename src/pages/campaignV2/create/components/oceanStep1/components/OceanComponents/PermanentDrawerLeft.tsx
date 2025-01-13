@@ -56,7 +56,7 @@ interface OceanStep1Props {
   moveToNext?: (value: boolean) => void
 }
 
-const drawerWidth = 350
+const drawerWidth = 400
 const companySizeOptions = [
   '0-1',
   '2-10',
@@ -366,6 +366,9 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
   // Modify your handleApply function
   const handleApply = async () => {
     setIsApplying(true)
+    // Dispatch custom event to show loading state
+    window.dispatchEvent(new CustomEvent('leadsLoading', { detail: { isLoading: true } }))
+
     try {
       // Check if at least one field has data
       const hasData = Boolean(
@@ -557,6 +560,8 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
       moveToNext && moveToNext(true)
     } finally {
       setIsApplying(false)
+      // Dispatch custom event to hide loading state
+      window.dispatchEvent(new CustomEvent('leadsLoading', { detail: { isLoading: false } }))
     }
   }
 
@@ -583,9 +588,60 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
     setExpandedIndustries(isExpanded ? panel : false)
   }
 
+  // Add this useEffect to handle clearing filters
+  useEffect(() => {
+    const handleClearFilters = () => {
+      // Reset all people filters
+      setSeniority([])
+      setDepartment([])
+      setJobTitle([])
+      setkeywords([])
+      setExcludeJobTitle([])
+      setPeopleCountries([])
+
+      // Reset all company filters
+      setCompanySize([])
+      setIncludeDomains([])
+      setExcludeDomains([])
+      setCompanyCountries([])
+      setIndustriesCategories({ mode: 'anyOf', industryCategories: [] })
+      setIndustries({ mode: 'anyOf', industries: [] })
+      setExcludeIndustryCategories([])
+      setExcludeIndustries([])
+      setTechnologies({ mode: 'anyOf', technologies: [] })
+      setEcommerce(false)
+      setYearFounded({ to: null, from: null })
+      setRevenues([])
+      setPrimaryCountries([])
+      setDepartmentSizes([])
+      setEmployeeCountOcean({ to: null, from: null })
+      setWebTrafficVisits({ to: null, from: null })
+
+      // Reset accordion states if needed
+      setExpanded(false)
+      setExpandedNested(false)
+      setExpandedIndustries(false)
+
+      // Automatically trigger handleApply to update the results
+      // handleApply()
+      alert('all filters cleared')
+    }
+
+    window.addEventListener('clearFilters', handleClearFilters)
+    return () => {
+      window.removeEventListener('clearFilters', handleClearFilters)
+    }
+  }, []) // Empty dependency array since we're just setting up the listener
+
   return (
     <Box
-      sx={{ display: 'flex', position: 'relative', zIndex: 1000, scrollbarColor: 'primary.main', overflow: 'hidden' }}
+      sx={{
+        display: 'flex',
+        position: 'relative',
+        zIndex: 1000,
+        scrollbarColor: 'primary.main',
+        overflow: 'hidden'
+      }}
     >
       <CssBaseline />
       <Drawer
@@ -595,12 +651,14 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
           backgroundColor: 'primary.white !important',
           position: 'relative',
           '& .MuiDrawer-paper': {
-            border: '1px solid #E0E0E0',
+            // border: '1px solid #E0E0E0',
+
             backgroundColor: 'white !important',
             width: drawerWidth,
             boxSizing: 'border-box',
             position: 'relative',
-            height: '100%'
+            height: '100%',
+            borderRadius: '20px'
           },
           overflow: 'hidden'
         }}
@@ -875,9 +933,18 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               <Button
                                 variant='contained'
                                 onClick={handleAddJobTitle}
-                                sx={{ minWidth: '40px', height: '56px' }}
+                                sx={{
+                                  backgroundImage: 'none',
+                                  minWidth: '40px',
+                                  height: '56px',
+                                  backgroundColor: 'white !important',
+                                  '&:hover': {
+                                    backgroundImage: 'none !important',
+                                    backgroundColor: 'white !important'
+                                  }
+                                }}
                               >
-                                <AddIcon />
+                                <AddIcon style={{ color: theme.palette.primary.main }} />
                               </Button>
                             </Box>
 
@@ -945,9 +1012,18 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               <Button
                                 variant='contained'
                                 onClick={handleExcludeJobTitle}
-                                sx={{ minWidth: '40px', height: '56px' }}
+                                sx={{
+                                  backgroundImage: 'none !important',
+                                  backgroundColor: 'white !important',
+                                  minWidth: '40px',
+                                  height: '56px',
+                                  '&:hover': {
+                                    backgroundImage: 'none !important',
+                                    backgroundColor: 'white !important'
+                                  }
+                                }}
                               >
-                                <AddIcon />
+                                <AddIcon style={{ color: theme.palette.primary.main }} />
                               </Button>
                             </Box>
 
@@ -1202,9 +1278,18 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             <Button
                               variant='contained'
                               onClick={handleKeywords}
-                              sx={{ minWidth: '40px', height: '56px' }}
+                              sx={{
+                                backgroundImage: 'none',
+                                minWidth: '40px',
+                                height: '56px',
+                                backgroundColor: 'white !important',
+                                '&:hover': {
+                                  backgroundImage: 'none !important',
+                                  backgroundColor: 'white !important'
+                                }
+                              }}
                             >
-                              <AddIcon />
+                              <AddIcon style={{ color: theme.palette.primary.main }} />
                             </Button>
                           </Box>
 
@@ -1437,7 +1522,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                           <svg xmlns='https://example.invalid' width='1.2em' height='1.2em' viewBox='0 0 512 512'>
                             <path
                               fill='currentColor'
-                              d='m29 30l1 90h36V66h26V30zm99 0v36h72V30zm108 0v36h72V30zm108 0v36h72V30zm102 REDACTED 80v36h100.543l-118 REDACTED.REDACTED REDACTED REDACTED 96v72h36v-72zm0 REDACTED REDACTED 0v36h72v-36z'
+                              d='m29 30l1 90h36V66h26V30zm99 0v36h72V30zm108 0v36h72V30zm108 0v36h72V30zm102 REDACTED 80v36h100.543l-118 REDACTED.REDACTED REDACTED REDACTED REDACTED 0v36h72v-36z'
                             ></path>
                           </svg>
                         </span>
@@ -1709,9 +1794,18 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             <Button
                               variant='contained'
                               onClick={handleAddIncludeDomain}
-                              sx={{ minWidth: '40px', height: '56px' }}
+                              sx={{
+                                backgroundImage: 'none',
+                                minWidth: '40px',
+                                height: '56px',
+                                backgroundColor: 'white !important',
+                                '&:hover': {
+                                  backgroundImage: 'none !important',
+                                  backgroundColor: 'white !important'
+                                }
+                              }}
                             >
-                              <AddIcon />
+                              <AddIcon style={{ color: theme.palette.primary.main }} />
                             </Button>
                           </Box>
 
@@ -1818,15 +1912,19 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             <Button
                               variant='contained'
                               onClick={handleAddExcludeDomain}
-                              sx={{ minWidth: '40px', height: '56px' }}
+                              sx={{
+                                backgroundImage: 'none',
+                                minWidth: '40px',
+                                height: '56px',
+                                backgroundColor: 'white !important',
+                                '&:hover': {
+                                  backgroundImage: 'none !important',
+                                  backgroundColor: 'white !important'
+                                }
+                              }}
                             >
-                              <AddIcon />
+                              <AddIcon style={{ color: theme.palette.primary.main }} />
                             </Button>
-                          </Box>
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-                            {excludeDomains.map(title => (
-                              <Chip key={title} label={title} onDelete={() => handleDeleteExcludeDomain(title)} />
-                            ))}
                           </Box>
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
                             {excludeDomains.length <= 4 ? (
@@ -2377,9 +2475,18 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               <Button
                                 variant='contained'
                                 onClick={handleAddTechnology}
-                                sx={{ minWidth: '40px', height: '56px' }}
+                                sx={{
+                                  backgroundImage: 'none',
+                                  minWidth: '40px',
+                                  height: '56px',
+                                  backgroundColor: 'white !important',
+                                  '&:hover': {
+                                    backgroundImage: 'none !important',
+                                    backgroundColor: 'white !important'
+                                  }
+                                }}
                               >
-                                <AddIcon />
+                                <AddIcon style={{ color: theme.palette.primary.main }} />
                               </Button>
                             </Box>
                             {/* <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
@@ -2483,7 +2590,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               type='number'
                               label='Year Founded From'
                               value={yearFounded.from || ''}
-                              onChange={e => setYearFounded({ ...yearFounded, from: parseInt(e.target.value) || 0 })}
+                              onChange={e => setYearFounded({ ...yearFounded, from: parseInt(e.target.value) || null })}
                               fullWidth
                               InputProps={{
                                 inputProps: {
@@ -2496,7 +2603,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               type='number'
                               label='Year Founded To'
                               value={yearFounded.to || ''}
-                              onChange={e => setYearFounded({ ...yearFounded, to: parseInt(e.target.value) || 0 })}
+                              onChange={e => setYearFounded({ ...yearFounded, to: parseInt(e.target.value) || null })}
                               fullWidth
                               InputProps={{
                                 inputProps: {
@@ -2567,7 +2674,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               label='Web Traffic Visits From'
                               value={webTrafficVisits.from || ''}
                               onChange={e =>
-                                setWebTrafficVisits({ ...webTrafficVisits, from: parseInt(e.target.value) || 0 })
+                                setWebTrafficVisits({ ...webTrafficVisits, from: parseInt(e.target.value) || null })
                               }
                               fullWidth
                               InputProps={{
@@ -2582,7 +2689,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               label='Web Traffic Visits To'
                               value={webTrafficVisits.to || ''}
                               onChange={e =>
-                                setWebTrafficVisits({ ...webTrafficVisits, to: parseInt(e.target.value) || 0 })
+                                setWebTrafficVisits({ ...webTrafficVisits, to: parseInt(e.target.value) || null })
                               }
                               fullWidth
                               InputProps={{
@@ -2628,7 +2735,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <Badge
                           badgeContent={
-                            hasDepartmentSizeData(selectedDepartment) ? (
+                            departmentSizes.length > 0 ? (
                               <FiberManualRecordIcon sx={{ color: theme.palette.success.main, fontSize: '14px' }} />
                             ) : null
                           }
@@ -2741,9 +2848,18 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                     setDepartmentRange({ from: 0, to: 0 })
                                   }
                                 }}
-                                sx={{ height: '56px' }}
+                                sx={{
+                                  backgroundImage: 'none',
+                                  minWidth: '50px',
+                                  height: '56px',
+                                  backgroundColor: 'white !important',
+                                  '&:hover': {
+                                    backgroundImage: 'none !important',
+                                    backgroundColor: 'white !important'
+                                  }
+                                }}
                               >
-                                <AddIcon />
+                                <AddIcon style={{ color: theme.palette.primary.main }} />
                               </Button>
                             </Box>
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
@@ -2887,7 +3003,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                           </Box>
                         </FormControl>
                       </ListItem>
-                      <Accordion
+                      {/* <Accordion
                         expanded={expandedIndustries === 'industries'}
                         onChange={handleIndustriesAccordionChange('industries')}
                         sx={{ bgcolor: 'primary.white' }}
@@ -2895,107 +3011,107 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                           <Typography>Industries</Typography>
                         </AccordionSummary>
-                        <AccordionDetails>
-                          <ListItem>
-                            <FormControl fullWidth>
-                              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                  <Typography>Match:</Typography>
-                                  <Button
-                                    variant={industries.mode === 'anyOf' ? 'contained' : 'outlined'}
-                                    onClick={() => setIndustries({ ...industries, mode: 'anyOf' })}
-                                    size='small'
-                                  >
-                                    Any
-                                  </Button>
-                                  <Button
-                                    variant={industries.mode === 'allOf' ? 'contained' : 'outlined'}
-                                    onClick={() => setIndustries({ ...industries, mode: 'allOf' })}
-                                    size='small'
-                                  >
-                                    All
-                                  </Button>
-                                </Box>
-                                <Autocomplete
-                                  multiple
-                                  options={[
-                                    'All',
-                                    ...Array.from(
-                                      new Set(
-                                        industriesCategories.industryCategories.flatMap(
-                                          category => industryMap[category] || []
-                                        )
-                                      )
+                        <AccordionDetails>*/}
+                      <ListItem>
+                        <FormControl fullWidth>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Typography>Match:</Typography>
+                              <Button
+                                variant={industries.mode === 'anyOf' ? 'contained' : 'outlined'}
+                                onClick={() => setIndustries({ ...industries, mode: 'anyOf' })}
+                                size='small'
+                              >
+                                Any
+                              </Button>
+                              <Button
+                                variant={industries.mode === 'allOf' ? 'contained' : 'outlined'}
+                                onClick={() => setIndustries({ ...industries, mode: 'allOf' })}
+                                size='small'
+                              >
+                                All
+                              </Button>
+                            </Box>
+                            <Autocomplete
+                              multiple
+                              options={[
+                                'All',
+                                ...Array.from(
+                                  new Set(
+                                    industriesCategories.industryCategories.flatMap(
+                                      category => industryMap[category] || []
                                     )
-                                  ]}
-                                  componentsProps={{
-                                    popper: {
-                                      sx: {
-                                        '& .MuiAutocomplete-listbox': {
-                                          '&::-webkit-scrollbar': {
-                                            mt: 10,
-                                            width: '8px'
-                                          },
-                                          '&::-webkit-scrollbar-thumb': {
-                                            backgroundColor: theme.palette.primary.main,
-                                            borderRadius: '4px'
-                                          },
-                                          '&::-webkit-scrollbar-thumb:hover': {
-                                            backgroundColor: theme.palette.primary.dark
-                                          }
-                                        },
-                                        '& .MuiPaper-root': {
-                                          backgroundColor: theme.palette.primary.white,
-                                          color: theme.palette.primary.main,
-                                          border: `1px solid ${theme.palette.primary.main}`,
-                                          '& .MuiAutocomplete-option': {
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '8px',
-                                            '&:hover, &.Mui-focused': {
-                                              backgroundColor: theme.palette.primary.main,
-                                              color: theme.palette.primary.white
-                                            }
-                                          }
+                                  )
+                                )
+                              ]}
+                              componentsProps={{
+                                popper: {
+                                  sx: {
+                                    '& .MuiAutocomplete-listbox': {
+                                      '&::-webkit-scrollbar': {
+                                        mt: 10,
+                                        width: '8px'
+                                      },
+                                      '&::-webkit-scrollbar-thumb': {
+                                        backgroundColor: theme.palette.primary.main,
+                                        borderRadius: '4px'
+                                      },
+                                      '&::-webkit-scrollbar-thumb:hover': {
+                                        backgroundColor: theme.palette.primary.dark
+                                      }
+                                    },
+                                    '& .MuiPaper-root': {
+                                      backgroundColor: theme.palette.primary.white,
+                                      color: theme.palette.primary.main,
+                                      border: `1px solid ${theme.palette.primary.main}`,
+                                      '& .MuiAutocomplete-option': {
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        '&:hover, &.Mui-focused': {
+                                          backgroundColor: theme.palette.primary.main,
+                                          color: theme.palette.primary.white
                                         }
                                       }
                                     }
-                                  }}
-                                  value={industries.industries}
-                                  onChange={(event, newValue) => {
-                                    if (newValue.includes('All')) {
-                                      // If 'All' is selected, add all industries from selected categories
-                                      const allIndustries = industriesCategories.industryCategories.flatMap(
-                                        category => industryMap[category] || []
-                                      )
-                                      setIndustries({
-                                        ...industries,
-                                        industries: Array.from(new Set(allIndustries))
-                                      })
-                                    } else {
-                                      setIndustries({
-                                        ...industries,
-                                        industries: newValue.filter(v => v !== 'All')
-                                      })
-                                    }
-                                  }}
-                                  renderInput={params => (
-                                    <TextField
-                                      {...params}
-                                      placeholder={
-                                        industriesCategories.industryCategories.length
-                                          ? 'Select industries'
-                                          : 'Select industry categories first'
-                                      }
-                                    />
-                                  )}
-                                  disabled={industriesCategories.industryCategories.length === 0}
+                                  }
+                                }
+                              }}
+                              value={industries.industries}
+                              onChange={(event, newValue) => {
+                                if (newValue.includes('All')) {
+                                  // If 'All' is selected, add all industries from selected categories
+                                  const allIndustries = industriesCategories.industryCategories.flatMap(
+                                    category => industryMap[category] || []
+                                  )
+                                  setIndustries({
+                                    ...industries,
+                                    industries: Array.from(new Set(allIndustries))
+                                  })
+                                } else {
+                                  setIndustries({
+                                    ...industries,
+                                    industries: newValue.filter(v => v !== 'All')
+                                  })
+                                }
+                              }}
+                              renderInput={params => (
+                                <TextField
+                                  {...params}
+                                  placeholder={
+                                    industriesCategories.industryCategories.length
+                                      ? 'Select industries'
+                                      : 'Select industry categories first'
+                                  }
                                 />
-                              </Box>
-                            </FormControl>
-                          </ListItem>
-                        </AccordionDetails>
-                      </Accordion>
+                              )}
+                              disabled={industriesCategories.industryCategories.length === 0}
+                            />
+                          </Box>
+                        </FormControl>
+                      </ListItem>
+                      {/*</AccordionDetails>
+                      </Accordion>*/}
                     </AccordionDetails>
                   </Accordion>
 
@@ -3097,100 +3213,72 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                           />
                         </FormControl>
 
-                        {/* Nested section - Industries */}
-                        <Accordion
-                          expanded={expandedNested === 'excludeIndustries'}
-                          onChange={handleNestedAccordionChange('excludeIndustries')}
-                          sx={{
-                            bgcolor: 'primary.white',
-                            '&:before': {
-                              display: 'none'
-                            },
-                            boxShadow: 'none'
-                          }}
-                        >
-                          <AccordionSummary
-                            expandIcon={<ExpandMoreIcon />}
-                            sx={{
-                              borderRadius: 1,
-                              border: '1px solid rgba(0, 0, 0, 0.12)',
-                              '&:hover': {
-                                bgcolor: 'rgba(0, 0, 0, 0.04)'
-                              },
-                              mb: 2
+                        <FormControl fullWidth>
+                          <Autocomplete
+                            multiple
+                            options={[
+                              'All',
+                              ...Array.from(
+                                new Set(excludeIndustryCategories.flatMap(category => industryMap[category] || []))
+                              )
+                            ]}
+                            value={excludeIndustries}
+                            onChange={(event, newValue) => {
+                              if (newValue.includes('All')) {
+                                const allIndustries = excludeIndustryCategories.flatMap(
+                                  category => industryMap[category] || []
+                                )
+                                setExcludeIndustries(Array.from(new Set(allIndustries)))
+                              } else {
+                                setExcludeIndustries(newValue.filter(v => v !== 'All'))
+                              }
                             }}
-                          >
-                            <Typography>Exclude Industries</Typography>
-                          </AccordionSummary>
-                          <AccordionDetails>
-                            <FormControl fullWidth>
-                              <Autocomplete
-                                multiple
-                                options={[
-                                  'All',
-                                  ...Array.from(
-                                    new Set(excludeIndustryCategories.flatMap(category => industryMap[category] || []))
-                                  )
-                                ]}
-                                value={excludeIndustries}
-                                onChange={(event, newValue) => {
-                                  if (newValue.includes('All')) {
-                                    const allIndustries = excludeIndustryCategories.flatMap(
-                                      category => industryMap[category] || []
-                                    )
-                                    setExcludeIndustries(Array.from(new Set(allIndustries)))
-                                  } else {
-                                    setExcludeIndustries(newValue.filter(v => v !== 'All'))
-                                  }
-                                }}
-                                renderInput={params => (
-                                  <TextField
-                                    {...params}
-                                    placeholder={
-                                      excludeIndustryCategories.length
-                                        ? 'Select exclude industries'
-                                        : 'Select exclude industry categories first'
+                            renderInput={params => (
+                              <TextField
+                                {...params}
+                                placeholder={
+                                  excludeIndustryCategories.length
+                                    ? 'Select exclude industries'
+                                    : 'Select exclude industry categories first'
+                                }
+                              />
+                            )}
+                            disabled={excludeIndustryCategories.length === 0}
+                            componentsProps={{
+                              popper: {
+                                sx: {
+                                  '& .MuiAutocomplete-listbox': {
+                                    '&::-webkit-scrollbar': {
+                                      mt: 10,
+                                      width: '8px'
+                                    },
+                                    '&::-webkit-scrollbar-thumb': {
+                                      backgroundColor: theme.palette.primary.main,
+                                      borderRadius: '4px'
+                                    },
+                                    '&::-webkit-scrollbar-thumb:hover': {
+                                      backgroundColor: theme.palette.primary.dark
                                     }
-                                  />
-                                )}
-                                disabled={excludeIndustryCategories.length === 0}
-                                componentsProps={{
-                                  popper: {
-                                    sx: {
-                                      '& .MuiAutocomplete-listbox': {
-                                        '&::-webkit-scrollbar': {
-                                          mt: 10,
-                                          width: '8px'
-                                        },
-                                        '&::-webkit-scrollbar-thumb': {
-                                          backgroundColor: theme.palette.primary.main,
-                                          borderRadius: '4px'
-                                        },
-                                        '&::-webkit-scrollbar-thumb:hover': {
-                                          backgroundColor: theme.palette.primary.dark
-                                        }
-                                      },
-                                      '& .MuiPaper-root': {
-                                        backgroundColor: theme.palette.primary.white,
-                                        color: theme.palette.primary.main,
-                                        border: `1px solid ${theme.palette.primary.main}`,
-                                        '& .MuiAutocomplete-option': {
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: '8px',
-                                          '&:hover, &.Mui-focused': {
-                                            backgroundColor: theme.palette.primary.main,
-                                            color: theme.palette.primary.white
-                                          }
-                                        }
+                                  },
+                                  '& .MuiPaper-root': {
+                                    backgroundColor: theme.palette.primary.white,
+                                    color: theme.palette.primary.main,
+                                    border: `1px solid ${theme.palette.primary.main}`,
+                                    '& .MuiAutocomplete-option': {
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '8px',
+                                      '&:hover, &.Mui-focused': {
+                                        backgroundColor: theme.palette.primary.main,
+                                        color: theme.palette.primary.white
                                       }
                                     }
                                   }
-                                }}
-                              />
-                            </FormControl>
-                          </AccordionDetails>
-                        </Accordion>
+                                }
+                              }
+                            }}
+                          />
+                        </FormControl>
                       </Box>
                     </AccordionDetails>
                   </Accordion>
@@ -3200,7 +3288,18 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
           )}
         </Box>
         {/* <Box sx={{ position: 'absolute', bottom: 0, width: '100%', mb: 2 }}> */}
-        <Box sx={{ position: 'sticky', bottom: 0, width: '100%', py: 2, bgcolor: 'primary.white' }}>
+        <Box
+          sx={{
+            position: 'sticky',
+            bottom: 0,
+            width: '100%',
+            py: 2,
+            bgcolor: 'primary.white',
+            zIndex: 1200, // Add higher z-index
+            borderTop: '1px solid rgba(0, 0, 0, 0.12)', // Optional: adds visual separation
+            boxShadow: '0px -2px 4px rgba(0, 0, 0, 0.05)' // Optional: adds subtle shadow
+          }}
+        >
           <Button
             sx={{
               mb: 2,
