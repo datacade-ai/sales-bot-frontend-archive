@@ -39,6 +39,7 @@ import Tooltip from '@mui/material/Tooltip'
 import { motion } from 'framer-motion'
 import Badge from '@mui/material/Badge'
 import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord'
+import { postRequest } from 'src/services/axiosWrapper'
 
 interface range {
   from: number | null
@@ -553,10 +554,10 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
         // companyFilters: finalFilter.companiesFilters
       })
 
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_BASE_URL}/ai/search-leads`, finalFilter)
+      const response = await postRequest('/ai/search-leads', finalFilter)
       console.log('response', response)
-      setLeads(response.data)
-      setTotalAvailable(response.data.totalAvailable)
+      setLeads(response)
+      setTotalAvailable(response.totalAvailable)
       moveToNext && moveToNext(true)
     } finally {
       setIsApplying(false)
