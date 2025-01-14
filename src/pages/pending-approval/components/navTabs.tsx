@@ -82,7 +82,7 @@ const NavTabs: React.FC<NavTabsProps> = ({ email, emailData, handleInputChange, 
 
   return (
     <Box px={0}>
-      <Tooltip title='Use ← → arrow keys to navigate between tabs' placement='bottom-end' arrow>
+      <Tooltip title='Use ← → arrow keys to navigate between tabs' followCursor={true} arrow>
         <Tabs
           value={activeTab}
           TabIndicatorProps={{ sx: { display: 'none' } }}
