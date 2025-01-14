@@ -19,21 +19,25 @@ import {
   Popover,
   IconButton,
   Checkbox,
-  FormControlLabel
+  FormControlLabel,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Divider
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import { useLeads } from 'src/context/leads/LeadsContext'
-import { useTheme } from '@mui/material/styles'
 import { LeadListItem } from 'src/services/leads/leads.service'
 import { format, parseISO } from 'date-fns'
-import { MenuItem, Select, FormControl, InputLabel } from '@mui/material'
 import { DateRange, Range } from 'react-date-range'
 import { enUS } from 'date-fns/locale' // Import the English locale
 import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'
 import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
 import { Tooltip } from '@mui/material'
+import CheckIcon from '@mui/icons-material/Check'
 
 // Custom type for date range
 type CustomRangeValue = {
@@ -241,24 +245,24 @@ const LeadGrid: React.FC = () => {
       renderCell: (params: GridRenderCellParams<LeadListItem>) => {
         return params.value || 'No Campaign'
       }
-    },
-    {
-      field: 'campaignCreatedAt',
-      headerName: 'Campaign Created',
-      flex: 1,
-      renderCell: (params: GridRenderCellParams<LeadListItem>) => {
-        const date = new Date(params.value)
-        return (
-          <Typography variant='body2'>
-            {date.toLocaleDateString('en-US', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric'
-            })}
-          </Typography>
-        )
-      }
     }
+    // {
+    //   field: 'campaignCreatedAt',
+    //   headerName: 'Campaign Created',
+    //   flex: 1,
+    //   renderCell: (params: GridRenderCellParams<LeadListItem>) => {
+    //     const date = new Date(params.value)
+    //     return (
+    //       <Typography variant='body2'>
+    //         {date.toLocaleDateString('en-US', {
+    //           year: 'numeric',
+    //           month: 'short',
+    //           day: 'numeric'
+    //         })}
+    //       </Typography>
+    //     )
+    //   }
+    // }
   ]
 
   useEffect(() => {
@@ -332,96 +336,96 @@ const LeadGrid: React.FC = () => {
         // sx={{ backgroundColor: '' }}
       >
         <Box sx={{ p: 4, width: 400, backgroundColor: theme.palette.primary.white }}>
-          <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel>Lead Status</InputLabel>
-            <Select
-              value={leadStatus}
-              onChange={e => {
-                const newStatus = e.target.value as LeadStatus | ''
-                setLeadStatus(newStatus)
-              }}
+          <FormControl fullWidth sx={{ mb: 2, borderBottom: '1px solid #E0E0E0' }}>
+            <MenuItem
               sx={{
-                backgroundColor: theme.palette.primary.white,
-                color: theme.palette.primary.black,
-                '&:hover': {
-                  backgroundColor: theme.palette.primary.white,
-                  '& .MuiOutlinedInput-notchedOutline': {
-                    borderColor: theme.palette.primary.main
-                  }
-                },
-                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                  borderColor: theme.palette.primary.main
-                },
-                '& .MuiSelect-select': {
-                  '&:focus': {
-                    backgroundColor: theme.palette.primary.white
-                  }
-                }
+                backgroundColor: 'transparent',
+                cursor: 'default',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
               }}
-              label='Lead Status'
             >
-              <MenuItem
-                value=''
-                sx={{
-                  backgroundColor: theme.palette.primary.white,
-                  color: theme.palette.primary.black,
-                  '&:hover': {
-                    backgroundColor: theme.palette.primary.white,
-                    color: theme.palette.primary.main
-                  },
-                  '&.Mui-selected': {
-                    backgroundColor: theme.palette.primary.light,
-                    color: theme.palette.primary.white,
-                    '&:hover': {
-                      backgroundColor: theme.palette.primary.white
-                    }
-                  }
-                }}
-              >
+              <Typography variant='subtitle2' color='primary.black' fontSize={'16px'}>
+                Lead Status Filter
+              </Typography>
+            </MenuItem>
+            <Divider />
+            <MenuItem
+              value=''
+              onClick={() => setLeadStatus('')}
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 2,
+                pl: 4
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <div
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    backgroundColor: '#9E9E9E',
+                    marginRight: '8px',
+                    display: 'inline-block'
+                  }}
+                />
                 All
-              </MenuItem>
-              <MenuItem
-                value={LeadStatus.CONTACTED}
-                sx={{
-                  backgroundColor: theme.palette.primary.white,
-                  color: theme.palette.primary.black,
-                  '&:hover': {
-                    backgroundColor: theme.palette.primary.white,
-                    color: theme.palette.primary.main
-                  },
-                  '&.Mui-selected': {
-                    backgroundColor: theme.palette.primary.light,
-                    color: theme.palette.primary.white
-                    // '&:hover': {
-                    //   backgroundColor: theme.palette.primary.main,
-                    //   color: theme.palette.primary.white
-                    // }
-                  }
-                }}
-              >
+              </div>
+              {leadStatus === '' && <CheckIcon sx={{ color: '#4CAF50', mr: 1, fontSize: 16 }} />}
+            </MenuItem>
+            <MenuItem
+              value={LeadStatus.CONTACTED}
+              onClick={() => setLeadStatus(LeadStatus.CONTACTED)}
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 2,
+                pl: 4
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <div
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    backgroundColor: '#4CAF50',
+                    marginRight: '8px',
+                    display: 'inline-block'
+                  }}
+                />
                 Contacted
-              </MenuItem>
-              <MenuItem
-                value={LeadStatus.NOT_CONTACTED}
-                sx={{
-                  backgroundColor: theme.palette.primary.white,
-                  color: theme.palette.primary.black,
-                  '&:hover': {
-                    backgroundColor: theme.palette.primary.white,
-                    color: theme.palette.primary.main
-                  },
-                  '&.Mui-selected': {
-                    backgroundColor: theme.palette.primary.light,
-                    color: theme.palette.primary.white
-                    // '&:hover': {
-                    //   backgroundColor: theme.palette.primary.white
-                    // }
-                  }
-                }}
-              >
+              </div>
+              {leadStatus === LeadStatus.CONTACTED && <CheckIcon sx={{ color: '#4CAF50', mr: 1, fontSize: 16 }} />}
+            </MenuItem>
+            <MenuItem
+              value={LeadStatus.NOT_CONTACTED}
+              onClick={() => setLeadStatus(LeadStatus.NOT_CONTACTED)}
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 2,
+                pl: 4
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <div
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    backgroundColor: '#F44336',
+                    marginRight: '8px',
+                    display: 'inline-block'
+                  }}
+                />
                 Not Contacted
-              </MenuItem>
-            </Select>
+              </div>
+              {leadStatus === LeadStatus.NOT_CONTACTED && <CheckIcon sx={{ color: '#4CAF50', mr: 1, fontSize: 16 }} />}
+            </MenuItem>
           </FormControl>
 
           <FormControlLabel
