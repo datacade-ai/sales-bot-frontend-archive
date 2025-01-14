@@ -220,6 +220,15 @@ const COUNTRY_CODE_MAPPING: { [key: string]: string } = {
   zimbabwe: 'ZW'
 }
 
+const convertTo12Hour = (time24: string | undefined) => {
+  if (!time24) return ''
+  const [hours, minutes] = time24.split(':')
+  const hour = parseInt(hours)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const hour12 = hour % 12 || 12
+  return `${hour12}:${minutes} ${ampm}`
+}
+
 const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign }) => {
   const router = useRouter()
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
@@ -345,102 +354,90 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
       onClick={handleCardClick}
       sx={{
         width: '100%',
-        height: '180px',
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
+        height: 'auto',
         padding: '16px',
-        boxSizing: 'border-box',
         cursor: 'pointer',
         border: '1px solid #E0E0E0',
-        transition: 'transform 0.3s ease-in-out',
+        borderRadius: '12px',
 
+        transition: 'transform 0.3s ease-in-out',
+        boxShadow: '0px 0px 10px 0px rgba(0, 0, 0, 0.1)',
         '&:hover': {
           transform: 'scale(1.02)'
         },
         backgroundColor: 'primary.white'
       }}
     >
-      <CardContent
-        style={{
-          padding: '0px',
-          height: '100%'
-          // position: 'absolute',
-          // top: '-20px',
-          // // backgroundColor: 'red',
-          // display: 'flex',
-          // flexDirection: 'column',
-          // alignItems: 'flex-start',
-          // gap: '70px'
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography variant='h6' color='primary.black' fontWeight='600' fontSize='22px'>
-              {campaign.name || 'Unnamed Campaign'}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
+        <Box>
+          <Typography variant='h5' color='primary.black' fontWeight='700' fontSize='24px' mb={1}>
+            {campaign.name}
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant='body2' sx={{ display: 'flex', alignItems: 'center', color: 'primary.white' }}>
+              <Box component='span' sx={{ mr: 1 }}>
+                📅
+              </Box>
+              <Typography variant='body2' color='primary.black' fontWeight='600' sx={{ fontSize: '18px', ml: 2 }}>
+                Started on:
+              </Typography>
+              <Typography variant='body2' color='primary.black' fontWeight='600' sx={{ fontSize: '18px', ml: 2 }}>
+                {format(new Date(campaign.createdAt), 'MMM d, yyyy')}
+              </Typography>
             </Typography>
-            <div>
-              <Chip
-                label={isActive ? 'Active' : 'Inactive'}
-                size='small'
-                sx={{
-                  py: 3,
-                  borderRadius: 50,
-                  backgroundColor: 'primary.white',
-                  border: '2px solid',
-                  borderColor: isActive ? 'success.main' : 'error.main',
-                  fontWeight: 600,
-                  mr: 1,
-                  '& .MuiChip-label': {
-                    '&::before': {
-                      content: isActive ? '""' : '""',
-                      display: 'inline-block',
-                      width: '10px',
-                      height: '10px',
-                      borderRadius: '50%',
-                      backgroundColor: isActive ? 'success.main' : 'error.main',
-                      marginRight: '5px'
-                    }
-                  },
-                  color: isActive ? 'success.main' : 'error.main'
-                }}
-              />
-              <IconButton onClick={handleMenuOpen}>
-                <SlOptionsVertical fontSize='16px' />
-              </IconButton>
-            </div>
-          </div>
+          </Box>
+        </Box>
+        <Chip
+          label='ACTIVE'
+          size='small'
+          sx={{
+            backgroundColor: '#E8F5E9',
+            color: '#2E7D32',
+            fontWeight: 600,
+            borderRadius: '16px',
+            height: '24px'
+          }}
+        />
+      </Box>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
-              <div>{renderCountryChips()}</div>
-              <div>{renderKeywordChips()}</div>
-            </div>
-            <Typography variant='body2' color='primary.black' fontWeight='400' fontSize='18px'>
-              Started on: {format(new Date(campaign.createdAt), 'MMM d, yyyy')}
+      <Box sx={{ display: 'flex', gap: 4, borderBottom: '1px solid #E0E0E0' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Box component='span' sx={{ color: 'primary.main' }}>
+            🎯
+          </Box>
+          <Box>
+            <Typography variant='body2' color='gray.500' fontWeight='600'>
+              Leads per day
             </Typography>
-          </div>
-        </div>
-      </CardContent>
-      {/* <div style={{ position: 'absolute', bottom: '10%', right: '60%', textAlign: 'center', zIndex: 1000 }}>
-        {renderKeywordChips()}
-      </div>
-      <Box style={{ position: 'absolute', bottom: '30px', right: '50px', textAlign: 'center' }}></Box>
-      <Box
-        sx={{
-          position: 'absolute',
-          top: '10px',
-          right: '10px',
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: 'primary.white'
-        }}
-      >
-        <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose} onClick={e => e.stopPropagation()}>
-          <MenuItem onClick={handleToggleActive}>{isActive ? 'Deactivate' : 'Activate'} Campaign</MenuItem>
-        </Menu>
-      </Box> */}
+            <Typography variant='h6' color='primary.black' fontWeight='600'>
+              {campaign.leadsPerDay}
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+
+      <Box sx={{ mt: 3 }}>
+        <Typography variant='body2' color='gray.500' fontWeight='600' mb={1}>
+          Active hours
+        </Typography>
+        <Typography variant='body1' fontWeight='500' color='primary.black'>
+          {convertTo12Hour(campaign.allowSendingFrom)} - {convertTo12Hour(campaign.allowSendingTo)}
+        </Typography>
+      </Box>
+
+      <Box sx={{ mt: 2 }}>
+        <Typography variant='body2' color='gray.500' fontWeight='600' mb={1}>
+          Active days
+        </Typography>
+        <Typography variant='body1' fontWeight='500' color='primary.black'>
+          {campaign.dayOfWeek
+            ?.map(day => {
+              const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+              return days[day]
+            })
+            .join(', ')}
+        </Typography>
+      </Box>
     </Card>
   )
 }

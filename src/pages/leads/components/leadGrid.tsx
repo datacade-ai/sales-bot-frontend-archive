@@ -33,6 +33,7 @@ import { enUS } from 'date-fns/locale' // Import the English locale
 import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'
 import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
+import { Tooltip } from '@mui/material'
 
 // Custom type for date range
 type CustomRangeValue = {
@@ -186,6 +187,19 @@ const LeadGrid: React.FC = () => {
       )
     },
     {
+      field: 'Title',
+      headerName: 'Title',
+      flex: 1,
+      valueGetter: (params: GridValueGetterParams<LeadListItem>) => `${params.row.firstName} ${params.row.lastName}`,
+      renderCell: (params: GridRenderCellParams<LeadListItem>) => (
+        <Tooltip title={params.row.leadTitle} followCursor={true}>
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <Typography variant='body2'>{params.row.leadTitle}</Typography>
+          </Box>
+        </Tooltip>
+      )
+    },
+    {
       field: 'companyName',
       headerName: 'Company',
       flex: 1,
@@ -206,11 +220,11 @@ const LeadGrid: React.FC = () => {
         </Box>
       )
     },
-    {
-      field: 'email',
-      headerName: 'Email',
-      flex: 1
-    },
+    // {
+    //   field: 'email',
+    //   headerName: 'Email',
+    //   flex: 1
+    // },
     {
       field: 'lastCommunication',
       headerName: 'Last Communication',

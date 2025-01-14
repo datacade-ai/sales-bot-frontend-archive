@@ -257,6 +257,20 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
     return acc
   }, {} as Record<string, string[]>)
 
+  const categoryTechMap = options.technologies.reduce((acc, item) => {
+    // For each category in the technology item
+    item.categories.forEach(category => {
+      // If category doesn't exist in accumulator, create empty array
+      if (!acc[category]) {
+        acc[category] = []
+      }
+      // Add the technology name to the category's array
+      acc[category].push(item.name)
+    })
+    return acc
+  }, {} as Record<string, string[]>)
+  console.log('categoryTechMap', categoryTechMap)
+
   console.log('techCategories', techCategories)
   console.log('techMap', techMap)
   const industryCat = options.industries.map(item => item.industryCategory)
@@ -633,6 +647,9 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
       window.removeEventListener('clearFilters', handleClearFilters)
     }
   }, []) // Empty dependency array since we're just setting up the listener
+
+  // Add this with your other state declarations
+  const [selectedTechCategories, setSelectedTechCategories] = useState<string[]>([])
 
   return (
     <Box
@@ -2460,62 +2477,127 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               </Button>
                             </Box>
 
-                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                              <TextField
-                                fullWidth
-                                label='Technologies'
-                                value={newTechnology}
-                                onChange={e => setNewTechnology(e.target.value)}
-                                onKeyPress={e => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault()
-                                    handleAddTechnology()
+                            {/* Technology Categories Autocomplete */}
+                            <Autocomplete
+                              multiple
+                              options={Object.keys(categoryTechMap)}
+                              value={selectedTechCategories}
+                              onChange={(event: React.SyntheticEvent, newValue: string[]) =>
+                                setSelectedTechCategories(newValue)
+                              }
+                              renderInput={params => (
+                                <TextField {...params} placeholder='Select technology categories' />
+                              )}
+                              componentsProps={{
+                                popper: {
+                                  sx: {
+                                    '& .MuiAutocomplete-listbox': {
+                                      '&::-webkit-scrollbar': {
+                                        mt: 10,
+                                        width: '8px'
+                                      },
+                                      '&::-webkit-scrollbar-thumb': {
+                                        backgroundColor: theme.palette.primary.main,
+                                        borderRadius: '4px'
+                                      },
+                                      '&::-webkit-scrollbar-thumb:hover': {
+                                        backgroundColor: theme.palette.primary.dark
+                                      }
+                                    },
+                                    '& .MuiPaper-root': {
+                                      backgroundColor: theme.palette.primary.white,
+                                      color: theme.palette.primary.main,
+                                      border: `1px solid ${theme.palette.primary.main}`,
+                                      '& .MuiAutocomplete-option': {
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        '&:hover, &.Mui-focused': {
+                                          backgroundColor: theme.palette.primary.main,
+                                          color: theme.palette.primary.white
+                                        }
+                                      }
+                                    }
                                   }
-                                }}
-                              />
-                              <Button
-                                variant='contained'
-                                onClick={handleAddTechnology}
-                                sx={{
-                                  backgroundImage: 'none',
-                                  minWidth: '40px',
-                                  height: '56px',
-                                  backgroundColor: 'white !important',
-                                  '&:hover': {
-                                    backgroundImage: 'none !important',
-                                    backgroundColor: 'white !important'
+                                }
+                              }}
+                            />
+
+                            {/* Technologies Autocomplete */}
+                            <Autocomplete
+                              multiple
+                              options={[
+                                'All',
+                                ...Array.from(
+                                  new Set(
+                                    selectedTechCategories.flatMap(
+                                      (category: string) => categoryTechMap[category] || []
+                                    )
+                                  )
+                                )
+                              ]}
+                              value={technologies.technologies}
+                              onChange={(event: React.SyntheticEvent, newValue: string[]) => {
+                                if (newValue.includes('All')) {
+                                  const allTechnologies = selectedTechCategories.flatMap(
+                                    (category: string) => categoryTechMap[category] || []
+                                  )
+                                  setTechnologies({
+                                    ...technologies,
+                                    technologies: Array.from(new Set(allTechnologies))
+                                  })
+                                } else {
+                                  setTechnologies({
+                                    ...technologies,
+                                    technologies: newValue.filter(v => v !== 'All')
+                                  })
+                                }
+                              }}
+                              renderInput={params => (
+                                <TextField
+                                  {...params}
+                                  placeholder={
+                                    selectedTechCategories.length
+                                      ? 'Select technologies'
+                                      : 'Select technology categories first'
                                   }
-                                }}
-                              >
-                                <AddIcon style={{ color: theme.palette.primary.main }} />
-                              </Button>
-                            </Box>
-                            {/* <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                              <TextField
-                                fullWidth
-                                label='Technologies'
-                                value={newTechnology}
-                                onChange={e => setNewTechnology(e.target.value)}
-                                onKeyPress={e => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault()
-                                    handleAddTechnology()
+                                />
+                              )}
+                              disabled={selectedTechCategories.length === 0}
+                              componentsProps={{
+                                popper: {
+                                  sx: {
+                                    '& .MuiAutocomplete-listbox': {
+                                      '&::-webkit-scrollbar': {
+                                        mt: 10,
+                                        width: '8px'
+                                      },
+                                      '&::-webkit-scrollbar-thumb': {
+                                        backgroundColor: theme.palette.primary.main,
+                                        borderRadius: '4px'
+                                      },
+                                      '&::-webkit-scrollbar-thumb:hover': {
+                                        backgroundColor: theme.palette.primary.dark
+                                      }
+                                    },
+                                    '& .MuiPaper-root': {
+                                      backgroundColor: theme.palette.primary.white,
+                                      color: theme.palette.primary.main,
+                                      border: `1px solid ${theme.palette.primary.main}`,
+                                      '& .MuiAutocomplete-option': {
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        '&:hover, &.Mui-focused': {
+                                          backgroundColor: theme.palette.primary.main,
+                                          color: theme.palette.primary.white
+                                        }
+                                      }
+                                    }
                                   }
-                                }}
-                              />
-                              <Button
-                                variant='contained'
-                                onClick={handleAddTechnology}
-                                sx={{ minWidth: '40px', height: '56px' }}
-                              >
-                                <AddIcon />
-                              </Button>
-                            </Box> */}
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                              {technologies.technologies.map(title => (
-                                <Chip key={title} label={title} onDelete={() => handleDeleteTechnology(title)} />
-                              ))}
-                            </Box>
+                                }
+                              }}
+                            />
                           </Box>
                         </FormControl>
                       </ListItem>
