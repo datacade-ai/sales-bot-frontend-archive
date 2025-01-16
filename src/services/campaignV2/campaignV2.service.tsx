@@ -199,6 +199,12 @@ export interface companiesFilters {
   >
 }
 
+export const pausePlayCampaign = async (campaignId: number, isActive: boolean) => {
+  const route = `/campaigns/change-status/${campaignId}`
+  const response = await postRequest(route, { isActive })
+  return response
+}
+
 export interface CreateCampaignPayload {
   campaign: {
     name: string

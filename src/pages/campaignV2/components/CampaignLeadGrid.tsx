@@ -406,8 +406,16 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
   }, [parentId, paginationModel, searchValue, fetchLeads])
 
   return (
-    <Box sx={{ py: 3, backgroundColor: theme.palette.primary.white, borderRadius: '12px', mt: 1 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2, px: 2 }}>
+    <Box
+      sx={{
+        py: 3,
+        backgroundColor: theme.palette.primary.white,
+        borderRadius: '12px',
+        mt: 1,
+        boxShadow: '0px 0px 10px 1px rgba(0, 0, 0, 0.1)'
+      }}
+    >
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2, px: 6, py: 2 }}>
         <TextField
           variant='outlined'
           placeholder='Search leads...'
@@ -420,7 +428,7 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
               </InputAdornment>
             )
           }}
-          sx={{ width: '70%' }}
+          sx={{ width: '30%', borderRadius: '50px !important' }}
         />
         <IconButton
           onClick={handleClick}
@@ -561,8 +569,8 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
             sx={{
               mx: 2,
               '& .MuiDataGrid-columnHeaders': {
-                backgroundColor: '#1d283df0',
-                color: theme.palette.primary.white
+                backgroundColor: theme.palette.primary.white,
+                color: theme.palette.grey[600]
               },
               '& .MuiDataGrid-columnHeader': {
                 '& .MuiDataGrid-columnHeaderTitleContainer': {
