@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import {
   Card,
@@ -11,12 +11,19 @@ import {
   MenuItem,
   Avatar,
   AvatarGroup,
-  Tooltip
+  Tooltip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button
 } from '@mui/material'
 import { SlOptionsVertical } from 'react-icons/sl'
 
-import { CampaignV2 } from 'src/services/campaignV2/campaignV2.service'
+import { CampaignV2, pausePlayCampaign } from 'src/services/campaignV2/campaignV2.service'
 import { format } from 'date-fns'
+import { margin } from '@mui/system'
+import { useTheme } from '@mui/material/styles'
 
 interface ExistingCampaignCardProps {
   campaign: CampaignV2
@@ -220,10 +227,111 @@ const COUNTRY_CODE_MAPPING: { [key: string]: string } = {
   zimbabwe: 'ZW'
 }
 
+const convertTo12Hour = (time24: string | undefined) => {
+  if (!time24) return ''
+  const [hours, minutes] = time24.split(':')
+  const hour = parseInt(hours)
+  const ampm = hour >= 12 ? 'PM' : 'AM'
+  const hour12 = hour % 12 || 12
+  return `${hour12}:${minutes} ${ampm}`
+}
+
 const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign }) => {
+  const theme = useTheme()
   const router = useRouter()
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
   const [isActive, setIsActive] = useState(campaign.isActive)
+  const [isLoading, setIsLoading] = useState(false)
+  const [openConfirmModal, setOpenConfirmModal] = useState(false)
+
+  const switchStyles = `
+    .checkbox-apple {
+      position: relative;
+      width: 50px;
+      height: 25px;
+      margin: 20px;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+
+    .checkbox-apple label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 50px;
+      height: 25px;
+      border-radius: 50px;
+      background: linear-gradient(to bottom, #b3b3b3, #e6e6e6);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .checkbox-apple label:after {
+      content: '';
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background-color: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .checkbox-apple input[type="checkbox"]:checked + label {
+      background: ${theme.palette.primary.main};
+    }
+
+    .checkbox-apple input[type="checkbox"]:checked + label:after {
+      transform: translateX(25px);
+    }
+
+    .checkbox-apple label:hover {
+      background: linear-gradient(to bottom, #b3b3b3, #e6e6e6);
+    }
+
+    .checkbox-apple label:hover:after {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .yep {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 50px;
+      height: 25px;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    .checkbox-apple.loading label {
+      animation: pulse 1s infinite;
+      pointer-events: none;
+    }
+
+    .checkbox-apple.loading input {
+      pointer-events: none;
+    }
+  `
+
+  useEffect(() => {
+    const styleSheet = document.createElement('style')
+    styleSheet.innerText = switchStyles
+    document.head.appendChild(styleSheet)
+
+    return () => {
+      document.head.removeChild(styleSheet)
+    }
+  }, [])
 
   const handleCardClick = () => {
     router.push(`campaignV2/campaignDetails/${campaign.id}?parentId=${campaign.parentId}`)
@@ -238,10 +346,31 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
     setAnchorEl(null)
   }
 
-  const handleToggleActive = () => {
-    setIsActive(!isActive)
-    // Here you would typically call an API to update the campaign status
-    handleMenuClose()
+  const handleToggleActive = async (event: React.MouseEvent<HTMLElement>) => {
+    event.stopPropagation()
+
+    if (isActive) {
+      setOpenConfirmModal(true)
+      return
+    }
+
+    await toggleCampaignStatus()
+  }
+
+  const toggleCampaignStatus = async () => {
+    setIsLoading(true)
+    try {
+      const response = await pausePlayCampaign(campaign.id, !campaign.isActive)
+      console.log('response from toggle active', response)
+      setIsActive(!isActive)
+    } catch (error) {
+      console.error('Error toggling campaign status:', error)
+      // Optionally show an error message to the user
+    } finally {
+      setIsLoading(false)
+      handleMenuClose()
+      setOpenConfirmModal(false)
+    }
   }
 
   const leadProgress = (15000 / 20000) * 100 // Static value for example
@@ -340,108 +469,167 @@ const ExistingCampaignCard: React.FC<ExistingCampaignCardProps> = ({ campaign })
     )
   }
 
+  // useEffect(() => {
+  //   const pause = async () => {
+  //     const response = await pausePlayCampaign(campaign.id)
+  //     console.log('response from pause', response)
+  //   }
+  //   pause()
+  // }, [campaign])
   return (
-    <Card
-      onClick={handleCardClick}
-      sx={{
-        width: '100%',
-        height: '180px',
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        padding: '16px',
-        boxSizing: 'border-box',
-        cursor: 'pointer',
-        border: '1px solid #E0E0E0',
-        transition: 'transform 0.3s ease-in-out',
-
-        '&:hover': {
-          transform: 'scale(1.02)'
-        },
-        backgroundColor: 'primary.white'
-      }}
-    >
-      <CardContent
-        style={{
-          padding: '0px',
-          height: '100%'
-          // position: 'absolute',
-          // top: '-20px',
-          // // backgroundColor: 'red',
-          // display: 'flex',
-          // flexDirection: 'column',
-          // alignItems: 'flex-start',
-          // gap: '70px'
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography variant='h6' color='primary.black' fontWeight='600' fontSize='22px'>
-              {campaign.name || 'Unnamed Campaign'}
-            </Typography>
-            <div>
-              <Chip
-                label={isActive ? 'Active' : 'Inactive'}
-                size='small'
-                sx={{
-                  py: 3,
-                  borderRadius: 50,
-                  backgroundColor: 'primary.white',
-                  border: '2px solid',
-                  borderColor: isActive ? 'success.main' : 'error.main',
-                  fontWeight: 600,
-                  mr: 1,
-                  '& .MuiChip-label': {
-                    '&::before': {
-                      content: isActive ? '""' : '""',
-                      display: 'inline-block',
-                      width: '10px',
-                      height: '10px',
-                      borderRadius: '50%',
-                      backgroundColor: isActive ? 'success.main' : 'error.main',
-                      marginRight: '5px'
-                    }
-                  },
-                  color: isActive ? 'success.main' : 'error.main'
-                }}
-              />
-              <IconButton onClick={handleMenuOpen}>
-                <SlOptionsVertical fontSize='16px' />
-              </IconButton>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '30px' }}>
-              <div>{renderCountryChips()}</div>
-              <div>{renderKeywordChips()}</div>
-            </div>
-            <Typography variant='body2' color='primary.black' fontWeight='400' fontSize='18px'>
-              Started on: {format(new Date(campaign.createdAt), 'MMM d, yyyy')}
-            </Typography>
-          </div>
-        </div>
-      </CardContent>
-      {/* <div style={{ position: 'absolute', bottom: '10%', right: '60%', textAlign: 'center', zIndex: 1000 }}>
-        {renderKeywordChips()}
-      </div>
-      <Box style={{ position: 'absolute', bottom: '30px', right: '50px', textAlign: 'center' }}></Box>
-      <Box
+    <>
+      <Card
+        onClick={handleCardClick}
         sx={{
-          position: 'absolute',
-          top: '10px',
-          right: '10px',
-          display: 'flex',
-          alignItems: 'center',
+          width: '100%',
+          height: 'auto',
+          padding: '16px',
+          cursor: 'pointer',
+          border: '1px solid #E0E0E0',
+          borderRadius: '12px',
+
+          transition: 'transform 0.3s ease-in-out',
+          boxShadow: '0px 0px 10px 0px rgba(0, 0, 0, 0.1)',
+          '&:hover': {
+            transform: 'scale(1.02)'
+          },
           backgroundColor: 'primary.white'
         }}
       >
-        <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose} onClick={e => e.stopPropagation()}>
-          <MenuItem onClick={handleToggleActive}>{isActive ? 'Deactivate' : 'Activate'} Campaign</MenuItem>
-        </Menu>
-      </Box> */}
-    </Card>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
+          <Box>
+            <Typography variant='h5' color='primary.black' fontWeight='700' fontSize='24px' mb={1}>
+              {campaign.name}
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant='body2' sx={{ display: 'flex', alignItems: 'center', color: 'primary.white' }}>
+                <Box component='span' sx={{ mr: 1 }}>
+                  📅
+                </Box>
+                <Typography variant='body2' color='primary.black' fontWeight='600' sx={{ fontSize: '18px', ml: 2 }}>
+                  Started on:
+                </Typography>
+                <Typography variant='body2' color='primary.black' fontWeight='600' sx={{ fontSize: '18px', ml: 2 }}>
+                  {format(new Date(campaign.createdAt), 'MMM d, yyyy')}
+                </Typography>
+              </Typography>
+            </Box>
+          </Box>
+
+          <Tooltip
+            title={isLoading ? 'Processing...' : campaign.isActive ? 'Pause campaign' : 'Resume campaign'}
+            placement='left'
+            followCursor={true}
+          >
+            <div className={`checkbox-apple ${isLoading ? 'loading' : ''}`} onClick={e => e.stopPropagation()}>
+              <input
+                className='yep'
+                type='checkbox'
+                id={`check-apple-${campaign.id}`}
+                checked={isActive}
+                onChange={e => handleToggleActive(e as any)}
+                disabled={isLoading}
+              />
+              <label htmlFor={`check-apple-${campaign.id}`}></label>
+            </div>
+          </Tooltip>
+          {/* <Chip
+              label={campaign.isActive ? 'ACTIVE' : 'INACTIVE'}
+              size='small'
+              sx={{
+                backgroundColor: campaign.isActive ? '#E8F5E9' : '#FFEBE9',
+                color: campaign.isActive ? '#2E7D32' : '#F44336',
+                fontWeight: 600,
+                borderRadius: '16px',
+                height: '24px'
+              }}
+            /> */}
+        </Box>
+
+        <Box sx={{ display: 'flex', gap: 4, borderBottom: '1px solid #E0E0E0' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Box component='span' sx={{ color: 'primary.main' }}>
+              🎯
+            </Box>
+            <Box>
+              <Typography variant='body2' color='gray.500' fontWeight='600'>
+                Leads per day
+              </Typography>
+              <Typography variant='h6' color='primary.black' fontWeight='600'>
+                {campaign.leadsPerDay}
+              </Typography>
+            </Box>
+          </Box>
+        </Box>
+
+        <Box sx={{ mt: 3 }}>
+          <Typography variant='body2' color='gray.500' fontWeight='600' mb={1}>
+            Active hours
+          </Typography>
+          <Typography variant='body1' fontWeight='500' color='primary.black'>
+            {convertTo12Hour(campaign.allowSendingFrom)} - {convertTo12Hour(campaign.allowSendingTo)}
+          </Typography>
+        </Box>
+
+        <Box sx={{ mt: 2 }}>
+          <Typography variant='body2' color='gray.500' fontWeight='600' mb={1}>
+            Active days
+          </Typography>
+          <Typography variant='body1' fontWeight='500' color='primary.black'>
+            {campaign.dayOfWeek
+              ?.map(day => {
+                const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+                return days[day]
+              })
+              .join(', ')}
+          </Typography>
+        </Box>
+      </Card>
+
+      <Dialog
+        open={openConfirmModal}
+        onClose={() => setOpenConfirmModal(false)}
+        onClick={e => e.stopPropagation()}
+        maxWidth='xs'
+        fullWidth
+      >
+        <DialogTitle sx={{ pb: 1, backgroundColor: 'primary.white', color: 'primary.black' }}>
+          Confirm Campaign Deactivation
+        </DialogTitle>
+        <DialogContent sx={{ pb: 10, backgroundColor: 'primary.white' }}>
+          Are you sure you want to deactivate{' '}
+          <span style={{ color: 'primary.black !important', fontWeight: 600 }}>{campaign.name}</span>? This will pause
+          all campaign activities.
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, backgroundColor: 'primary.white' }}>
+          <Button
+            sx={{
+              backgroundImage: 'none',
+              backgroundColor: 'primary.white',
+              '&:hover': { backgroundColor: 'primary.white' }
+            }}
+            onClick={() => setOpenConfirmModal(false)}
+            variant='outlined'
+            color='primary'
+          >
+            Cancel
+          </Button>
+          <Button
+            sx={{
+              backgroundImage: 'none',
+              backgroundColor: 'primary.main',
+              '&:hover': { backgroundImage: 'none' }
+            }}
+            onClick={toggleCampaignStatus}
+            variant='contained'
+            color='primary'
+            disabled={isLoading}
+          >
+            {isLoading ? 'Deactivating...' : 'Deactivate'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   )
 }
 

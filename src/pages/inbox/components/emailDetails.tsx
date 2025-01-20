@@ -29,6 +29,9 @@ import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
 import { useEffect, useMemo } from 'react'
 import { useRef } from 'react'
 import { useState } from 'react'
+import CommunicationTimeline from './communicationTimeline'
+import TimelineInteraction from './timelineInteraction'
+import { Timeline } from '@mui/lab'
 
 // Dynamically import the Editor component
 const Editor = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), { ssr: false })
@@ -72,8 +75,25 @@ interface EmailGroup {
   date?: string
 }
 
+interface InteractionType {
+  id: string
+  type: 'email' | 'linkedin_connect' | 'linkedin_accept' | 'linkedin_inmail' | 'linkedin_message'
+  direction: 'incoming' | 'outgoing'
+  content: string
+  timestamp: string
+  status?: 'pending' | 'sent' | 'delivered' | 'read' | 'accepted'
+  metadata?: {
+    subject?: string
+    connectionNote?: string
+    sentTo?: string
+    profileUrl?: string
+    mailBoxAccount: {
+      email: string
+    }
+  }
+}
+
 const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, onClose, viewType }) => {
-  console.log('thread lead id:', thread?.generatedMessage?.lead?.id)
   const theme = useTheme()
   const [isCollapsed, setIsCollapsed] = useState(true)
   const [editorState, setEditorState] = useState(EditorState.createEmpty())
@@ -102,6 +122,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
     message: '',
     severity: 'success'
   })
+  const [interactions, setInteractions] = useState<InteractionType[]>([])
 
   // Add these helper functions
   const getSenderDisplay = (email: EmailMessage) => {
@@ -134,17 +155,37 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
       return <div dangerouslySetInnerHTML={{ __html: sanitizedHtml }} />
     }
 
-    const decodedHtml = decodeEmailBody(body)
+    try {
+      const decodedHtml = decodeEmailBody(body)
 
-    // Extract only the current message content by:
-    // 1. Looking for gmail_quote div which contains quoted text
-    // 2. Taking only the content before that div
-    const currentMessageHtml = decodedHtml.split('<div class="gmail_quote"')[0]
+      // Look for common quote indicators
+      const quotePatterns = [
+        '<div class="gmail_quote"',
+        '<blockquote class="gmail_quote"',
+        'On .* wrote:',
+        '________________________________',
+        '------ Original Message ------',
+        '-----Original Message-----'
+      ]
 
-    // If there was no quoted content, use the entire message
-    const finalHtml = currentMessageHtml || decodedHtml
+      let cleanedHtml = decodedHtml
+      for (const pattern of quotePatterns) {
+        const regex = new RegExp(`(${pattern}).*$`, 's') // 's' flag for multiline
+        cleanedHtml = cleanedHtml.replace(regex, '')
+      }
 
-    return <div dangerouslySetInnerHTML={{ __html: finalHtml }} />
+      // Sanitize the final HTML
+      const sanitizedHtml = DOMPurify.sanitize(cleanedHtml.trim(), {
+        ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span'],
+        ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
+      })
+
+      return <div dangerouslySetInnerHTML={{ __html: sanitizedHtml || body }} />
+    } catch (error) {
+      console.error('Error parsing email body:', error)
+      // Fallback to displaying the raw body if parsing fails
+      return <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(body) }} />
+    }
   }
 
   const handleEditorChange = (state: EditorState) => {
@@ -792,6 +833,37 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
     fetchFollowUps()
   }, [threadId, viewType])
 
+  useEffect(() => {
+    // Sample interaction timeline data
+    const sampleInteractions: InteractionType[] = []
+    console.log('currentEmailData before moving data', currentEmailData)
+    // Combine sample interactions with email interactions
+    if (currentEmailData.length > 0) {
+      const emailInteractions: InteractionType[] = currentEmailData.map(email => ({
+        id: String(email.messageId),
+        type: 'email',
+        direction: email.isIncoming ? 'incoming' : 'outgoing',
+        content: email.body,
+        timestamp: email.createdAt,
+        metadata: {
+          subject: thread?.subject || '',
+          sentTo: email.thread?.sentTo,
+          mailBoxAccount: {
+            email: email.thread?.mailboxAccount?.email || ''
+          }
+        }
+      }))
+
+      // Combine and sort all interactions by timestamp
+      const allInteractions = [...sampleInteractions, ...emailInteractions].sort(
+        (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      )
+
+      setInteractions(allInteractions)
+    }
+    console.log('interactions after giving it data', interactions)
+  }, [currentEmailData, thread?.subject])
+
   return (
     <AnimatePresence mode='wait'>
       <motion.div
@@ -840,37 +912,29 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
             </Box>
           ) : (
             <>
-              <AnimatePresence mode='wait'>
-                {groupedEmails.map((group, index) => renderEmailGroup(group, index))}
-              </AnimatePresence>
-
-              {/* Follow-up messages */}
-              {followUpMessages.map((followUp, index) => (
-                <Box key={index} sx={{ mt: 2, borderTop: '1px solid', borderColor: 'divider', p: 3, borderRadius: 1 }}>
-                  <div
-                    style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}
-                  >
-                    <Chip
-                      label='Scheduled'
-                      size='small'
-                      sx={{
-                        bgcolor: 'primary.white',
-                        color: 'primary.black',
-                        border: '2px solid ',
-                        borderColor: 'divider',
-                        position: 'absolute',
-                        top: 0,
-                        right: 0
-                      }}
-                    />
-                  </div>
-
-                  <Typography variant='body2' color='textSecondary'>
-                    Follow-up {followUp.followupNumber}
-                  </Typography>
-                  <Typography variant='body1' dangerouslySetInnerHTML={{ __html: followUp.body }} />
-                </Box>
-              ))}
+              <Timeline
+                sx={{
+                  p: 0,
+                  m: 0,
+                  '& .MuiTimelineItem-root': {
+                    minHeight: 'auto'
+                  }
+                }}
+              >
+                <AnimatePresence mode='wait'>
+                  {interactions.map((interaction, index) => (
+                    <motion.div
+                      key={interaction.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -20 }}
+                      transition={{ duration: 0.2, delay: index * 0.05 }}
+                    >
+                      <TimelineInteraction interaction={interaction} />
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </Timeline>
 
               {/* Reply section */}
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.1 }}>

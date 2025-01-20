@@ -51,27 +51,29 @@ export interface RecipientCompany {
   primary_domain: string
 }
 
-interface TalkingPointSource {
+export interface TalkingPointSource {
   url: string
   reason: string
   is_relevant: boolean
 }
 
-interface TalkingPointItem {
+export interface TalkingPointItem {
   question: string
   answer: string
   sources: TalkingPointSource[]
 }
-export interface TalkingPointItemV2 {
-  basic_info: string[]
-  research_results: string[]
-  // sources: TalkingPointSource[]
+
+export interface TalkingPointsOldFormat {
+  basic_info: TalkingPointItem[]
+  research_results: TalkingPointItem[]
 }
 
-interface TalkingPoints {
-  basic_info: TalkingPointItem[] | TalkingPointItemV2[]
-  research_results: TalkingPointItem[] | TalkingPointItemV2[]
+export interface TalkingPointsNewFormat {
+  research_report: string
+  context: any
 }
+
+export type TalkingPoints = TalkingPointsOldFormat | TalkingPointsNewFormat
 
 export interface LeadResponse {
   createdAt: string | number | Date
@@ -124,6 +126,7 @@ export interface LeadListItem {
   campaignName: string | null
   lastCommunication: string | null
   leadStatus: string
+  leadTitle: string
 }
 
 export interface LeadsListApiResponse {

@@ -1,8 +1,10 @@
-import React, { ReactNode, useRef, useState, forwardRef, useImperativeHandle } from 'react'
+import React, { ReactNode, useRef, useState, forwardRef, useImperativeHandle, useEffect, useCallback } from 'react'
 import { Typography, Box, useTheme, TextField, Button, Slider, Alert, FormHelperText } from '@mui/material'
 import { motion } from 'framer-motion'
 import { Step5Validation, validateStep5, ValidationError } from 'src/utils/formValidation'
-import { GenerateEmailInstruction } from '../../../../services/campaignV2/campaignV2.service'
+import { getMailboxes, Mailbox } from 'src/services/mailbox/mailbox.service'
+import { MailboxProvider, useMailbox } from 'src/context/mailbox/MailboxContext'
+import MailboxDataGrid from 'src/pages/mailbox/components/MailboxDatagrid'
 
 interface SectionTitleProps {
   children: ReactNode
@@ -10,11 +12,9 @@ interface SectionTitleProps {
 
 interface Step5Props {
   campaignData: any
-  onSubmit: (instructions: GenerateEmailInstruction[]) => void
-  setCurrentBot: (bot: string) => void
-  setCurrentPrompt: (prompt: string) => void
-  setCurrentInstructions: React.Dispatch<React.SetStateAction<GenerateEmailInstruction[]>>
+
   onUpdate: (data: Partial<any>) => void
+  campaignMailboxes: any[]
 }
 
 const SectionTitle: React.FC<SectionTitleProps> = ({ children }) => {
@@ -27,28 +27,50 @@ const SectionTitle: React.FC<SectionTitleProps> = ({ children }) => {
 }
 
 const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any) => void }, Step5Props>(
-  ({ onSubmit, campaignData, setCurrentBot, setCurrentPrompt, setCurrentInstructions, onUpdate }, ref) => {
+  ({ campaignData, onUpdate, campaignMailboxes }, ref) => {
     const theme = useTheme()
     const topRef = useRef<HTMLDivElement>(null)
-
     const [errors, setErrors] = useState<ValidationError[]>([])
     const [showErrors, setShowErrors] = useState(false)
     const [campaignName, setCampaignName] = useState(campaignData.campaign?.name || '')
     const [numberOfLeads, setNumberOfLeads] = useState<number>(campaignData.campaignDetails?.leadsPerDay || 25)
     const [leadsInputValue, setLeadsInputValue] = useState<string>(numberOfLeads.toString())
+    const [selectedMailboxes, setSelectedMailboxes] = useState<Mailbox[]>([])
+    const [previousMailboxes, setPreviousMailboxes] = useState<any[]>(campaignMailboxes)
+    const [fetchedMailboxes, setFetchedMailboxes] = useState<any[]>([])
+
+    useEffect(() => {
+      const fetchMailboxes = async () => {
+        if (window.location.pathname.includes('/edit/')) {
+          try {
+            const mailboxes = await getMailboxes()
+            setFetchedMailboxes(mailboxes)
+            console.log('mailboxes', mailboxes)
+          } catch (error) {
+            console.error('Error fetching mailboxes:', error)
+          }
+        }
+      }
+
+      fetchMailboxes()
+    }, [])
+
+    useEffect(() => {
+      const mailboxes = selectedMailboxes.map(m => m.id)
+      campaignData.campaignMailboxes = mailboxes
+      console.log('selectedMailboxes', selectedMailboxes)
+    }, [selectedMailboxes])
 
     const validateForm = (): boolean => {
       const validationData: Step5Validation = {
         campaignName: campaignName.trim(),
-        leadsPerDay: numberOfLeads
+        leadsPerDay: numberOfLeads,
+        mailboxes: selectedMailboxes.map(m => m.id)
       }
 
       const validationErrors = validateStep5(validationData)
       setErrors(validationErrors)
       setShowErrors(true)
-
-      console.log('Validating form with data:', validationData)
-      console.log('Validation errors:', validationErrors)
 
       return validationErrors.length > 0
     }
@@ -104,6 +126,7 @@ const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
         }
       })
     }
+    console.log('previousMailboxes in step 5', previousMailboxes)
 
     return (
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
@@ -138,7 +161,7 @@ const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
 
           <div style={{ paddingTop: '20px' }}>
             <Typography fontSize={18} fontWeight={'500'} color={'primary.black'}>
-              Finally, give your campaign a name
+              Give your campaign a name
             </Typography>
             <TextField
               sx={{ mt: 2 }}
@@ -213,6 +236,39 @@ const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
               <FormHelperText error>{getErrorMessage('leadsPerDay')}</FormHelperText>
             )}
           </div>
+          <div>
+            <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} sx={{ mt: 3, mb: 5 }}>
+              Finally, select the mailbox{'(s)'} you want to use for this campaign
+            </Typography>
+          </div>
+          <div>
+            {window.location.pathname.includes('/edit/') && previousMailboxes.length > 0 && (
+              <>
+                <Box sx={{ p: 2, mb: 2, bgcolor: theme.palette.grey[200] }}>
+                  <Typography fontSize={18} color='primary.black' sx={{ mb: 2, fontWeight: '500' }}>
+                    Previously selected email(s):
+                  </Typography>
+                  <Box sx={{ mb: 2 }}>
+                    {fetchedMailboxes
+                      .filter(mailbox => previousMailboxes.some(prev => prev.mailboxId === mailbox.id))
+                      .map(mailbox => (
+                        <Typography key={mailbox.id} fontSize={16} color='primary.black'>
+                          - {mailbox.email}
+                        </Typography>
+                      ))}
+                  </Box>
+                </Box>
+              </>
+            )}
+          </div>
+          <MailboxProvider>
+            <MailboxDataGrid
+              view='compact'
+              selectedMailboxes={selectedMailboxes}
+              setSelectedMailboxes={setSelectedMailboxes}
+              initialSelectedMailboxes={previousMailboxes}
+            />
+          </MailboxProvider>
         </Box>
       </motion.div>
     )

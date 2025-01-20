@@ -25,7 +25,8 @@ import {
   Snackbar,
   Menu,
   MenuItem,
-  CircularProgress
+  CircularProgress,
+  Divider
 } from '@mui/material'
 import { CalendarClock, SendHorizonal, Trash2, ListFilter, RotateCw } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
@@ -510,8 +511,12 @@ const PendingApprovalList: React.FC = () => {
               padding: '10px 20px',
               boxShadow: 'none',
               '&:hover': {
-                color: theme.palette.primary.white,
-                backgroundColor: theme.palette.primary.main
+                '&:after': {
+                  animation: 'none'
+                },
+                transform: 'scale(1.01)',
+                color: theme.palette.primary.black,
+                backgroundColor: theme.palette.primary.white
                 // borderColor: theme.palette.primary.main
               }
             }}
@@ -524,15 +529,20 @@ const PendingApprovalList: React.FC = () => {
           anchorEl={anchorEl}
           open={Boolean(anchorEl)}
           onClose={handleFilterClose}
+          sx={{
+            '.MuiPaper-root.MuiMenu-paper': { border: 'NONE', width: '230px' }
+          }}
           PaperProps={{
             sx: {
               mt: 1,
               maxHeight: 300,
               width: '200px',
+
               '& .MuiMenuItem-root': {
-                px: 2,
-                py: 1,
-                borderRadius: 1,
+                // px: 2,
+                // py: 1,
+                // mx: 1,
+                // borderRadius: 5,
                 '&:hover': {
                   backgroundColor: 'primary.lighter'
                 }
@@ -540,19 +550,37 @@ const PendingApprovalList: React.FC = () => {
             }
           }}
         >
+          <MenuItem
+            sx={{
+              borderBottom: '1px solid #D0D5DD',
+              borderRadius: 0,
+
+              pb: 3,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              '&:hover': { backgroundColor: 'transparent', cursor: 'default' }
+            }}
+          >
+            <Typography variant='subtitle2' color='primary.black' fontSize={'16px'}>
+              Campaign Filters
+            </Typography>
+          </MenuItem>
           <MenuItem onClick={handleAllCampaignsSelect} selected={selectedCampaign === null} disabled={isFilterLoading}>
             All Campaigns
           </MenuItem>
-          {campaigns.map(campaign => (
-            <MenuItem
-              key={campaign.parentId}
-              onClick={() => handleCampaignSelect(campaign)}
-              selected={selectedCampaign?.parentId === campaign.parentId}
-              disabled={isFilterLoading}
-            >
-              {campaign.name || `Campaign ${campaign.parentId}`}
-            </MenuItem>
-          ))}
+          {campaigns
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map(campaign => (
+              <MenuItem
+                key={campaign.parentId}
+                onClick={() => handleCampaignSelect(campaign)}
+                selected={selectedCampaign?.parentId === campaign.parentId}
+                disabled={isFilterLoading}
+              >
+                {campaign.name || `Campaign ${campaign.parentId}`}
+              </MenuItem>
+            ))}
         </Menu>
       </div>
       {pendingEmails.length > 0 ? (
@@ -682,6 +710,8 @@ const PendingApprovalList: React.FC = () => {
                             border: '1px solid #D0D5DD',
                             boxShadow: 'none',
                             '&:hover': {
+                              backgroundImage: 'none !important',
+                              bgcolor: `${theme.palette.primary.main} !important`,
                               color: theme.palette.primary.white
                             },
                             '&:disabled': {
@@ -707,6 +737,8 @@ const PendingApprovalList: React.FC = () => {
                             border: '1px solid #D0D5DD !important',
                             boxShadow: 'none',
                             '&:hover': {
+                              backgroundImage: 'none !important',
+                              bgcolor: `${theme.palette.primary.main} !important`,
                               color: theme.palette.primary.white
                             }
                           }}
@@ -724,6 +756,8 @@ const PendingApprovalList: React.FC = () => {
                             border: '1px solid #D0D5DD',
                             boxShadow: 'none',
                             '&:hover': {
+                              backgroundImage: 'none !important',
+                              bgcolor: `${theme.palette.primary.main} !important`,
                               color: theme.palette.primary.white
                             }
                           }}

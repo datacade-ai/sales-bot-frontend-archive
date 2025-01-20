@@ -4,6 +4,7 @@ import CampaignGrid from './components/campaignGridV2'
 import { usePermissions } from 'src/context/Permissions/PermissionsContext'
 import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
+import { CsvProvider } from 'src/context/csvContext/CsvContext'
 const IndexPage = () => {
   const theme = useTheme()
   const { ability } = usePermissions()
@@ -18,25 +19,25 @@ const IndexPage = () => {
   }
 
   return (
-    <CampaignProvider>
-      <div
-        style={{
-          // marginBottom: '25px',
-
-          width: '100%',
-          paddingTop: '25px',
-          paddingBottom: '25px',
-          borderBottom: '1px solid #EEEEEE',
-          paddingLeft: '35px'
-        }}
-      >
-        <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
-          Craft Your Campaign 📝
-        </Typography>
-        <Typography color={'primary.black'}>✨ Your pre-existing campaigns & new possibilities await!</Typography>
-      </div>
-      <CampaignGrid />
-    </CampaignProvider>
+    <CsvProvider>
+      <CampaignProvider>
+        <div
+          style={{
+            width: '100%',
+            paddingTop: '25px',
+            paddingBottom: '25px',
+            borderBottom: '1px solid #EEEEEE',
+            paddingLeft: '35px'
+          }}
+        >
+          <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
+            Craft Your Campaign 📝
+          </Typography>
+          <Typography color={'primary.black'}>✨ Your pre-existing campaigns & new possibilities await!</Typography>
+        </div>
+        <CampaignGrid />
+      </CampaignProvider>
+    </CsvProvider>
   )
 }
 

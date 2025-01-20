@@ -210,9 +210,12 @@ const CampaignDetails: React.FC = () => {
   }
 
   const tabConfig = [
-    { label: 'Campaign Output', icon: <Users size={20} /> },
-    { label: 'ICP Overview', icon: <Briefcase size={20} /> },
-    { label: 'Offer and Settings', icon: <Settings size={20} /> },
+    { label: 'Campaign Leads', icon: <Users size={20} /> },
+    ...(campaign && campaign.leadSource === 'Lead Database'
+      ? [{ label: 'Campaign Overview', icon: <Briefcase size={20} /> }]
+      : // ? [{ label: 'ICP Overview', icon: <Briefcase size={20} /> }]
+        []),
+    // { label: 'Offer and Settings', icon: <Settings size={20} /> },
     { label: 'Advanced Analytics', icon: <TrendingUp size={20} /> }
   ]
 
@@ -235,10 +238,31 @@ const CampaignDetails: React.FC = () => {
       sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
     >
       <CardContent sx={{ boxShadow: 'none' }}>
-        <Box sx={{ mt: 4 }}>
-          <Typography variant='h6' color='primary.black' gutterBottom>
+        <Box
+          sx={{
+            // mt: 4,
+            // backgroundColor: theme.palette.grey[100],
+            // paddingTop: 2,
+            // paddingBottom: 4,
+            // paddingLeft: 4,
+            // paddingRight: 4,
+            borderRadius: 1
+            // boxShadow: 'inset 0px 0px 5px 0px rgb(0 0 0 / 26%)'
+          }}
+        >
+          {/* <Typography
+            variant='h6'
+            color='primary.black'
+            gutterBottom
+            ml={6}
+            border={`1px solid ${theme.palette.grey[100]}`}
+            display={'inline-block'}
+            px={2}
+            py={1}
+            borderRadius={1}
+          >
             Campaign Leads
-          </Typography>
+          </Typography> */}
           <CampaignLeadGrid parentId={Number(parentId)} />
         </Box>
       </CardContent>
@@ -252,128 +276,207 @@ const CampaignDetails: React.FC = () => {
       transition={{ duration: 0.5 }}
       sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
     >
-      <CardContent>
-        <Typography variant='h6' color='primary.black' gutterBottom>
-          ICP Overview
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 5 }}>
-          <Typography variant='body2' color='primary.black'>
-            Company Product Type:
+      <CardContent sx={{}}>
+        <div style={{ backgroundColor: theme.palette.primary.white, padding: 10, borderRadius: 10, marginBottom: 10 }}>
+          <Typography variant='h6' color='primary.black' gutterBottom textAlign={'center'}>
+            ICP Overview
           </Typography>
-          <Chip
-            label={campaign.productService.toUpperCase()}
-            sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
-          />
-        </Box>
-        <Box sx={{ display: 'flex', gap: 5, mt: 2 }}>
-          <Typography variant='body2' color='primary.black'>
-            Company Size:
-          </Typography>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <Divider sx={{ my: 2, borderWidth: 1 }} />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <Typography variant='body2' fontWeight={600} fontSize={16} color='primary.black'>
+              Name of Product/Service:
+            </Typography>
             <Chip
-              label={campaign.numEmployeesRange.minimum}
+              label={campaign.productServiceName}
               sx={{
                 bgcolor: theme.palette.primary.lightPink,
                 color: theme.palette.primary.main,
-                fontWeight: 600
+                fontWeight: 600,
+                whiteSpace: 'wrap'
               }}
             />
-            <span>-</span>
+          </Box>
+          <Divider sx={{ my: 2, borderWidth: 1 }} />
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 5, mt: 2 }}>
+            <Typography variant='body2' fontWeight={600} fontSize={16} color='primary.black'>
+              Description of Product/Service:
+            </Typography>
             <Chip
-              label={campaign.numEmployeesRange.maximum}
-              sx={{
-                bgcolor: theme.palette.primary.lightPink,
-                color: theme.palette.primary.main,
-                fontWeight: 600
-              }}
+              label={campaign.productServiceDescription}
+              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
             />
-          </div>
-        </Box>
-        <Divider sx={{ my: 2 }} />
-        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-          <Typography variant='body2' color='primary.black'>
-            Keywords and Industries:
-          </Typography>
-          {campaign.keywords.map((keyword: string, index: number) => (
-            <Chip
-              key={index}
-              label={keyword}
-              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
-            />
-          ))}
-        </Box>
-        <Divider sx={{ my: 2 }} />
-        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-          <Typography variant='body2' color='primary.black'>
-            Locations:
-          </Typography>
-          {campaign.locations.map((location: string, index: number) => (
-            <Chip
-              key={index}
-              label={location}
-              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
-            />
-          ))}
-        </Box>
-        <Divider sx={{ my: 2 }} />
-        <Box>
-          <Typography variant='h6' color='primary.black' fontWeight={600}>
-            Personas
-          </Typography>
-          {campaign.personas?.map((persona: any, index: number) => (
-            <Box key={index} my={2}>
-              <div style={{ color: theme.palette.primary.black }}>
-                Name:{' '}
-                <Chip
-                  key={index}
-                  label={persona.name}
-                  sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
-                />
-              </div>
-              <div style={{ color: theme.palette.primary.black, marginTop: 5 }}>
-                Title:{' '}
-                {persona.jobTitles.map((title: string, index: number) => (
+          </Box>
+          <Divider sx={{ my: 2, borderWidth: 1 }} />
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 5, mt: 2 }}>
+            <Typography variant='body2' fontWeight={600} fontSize={16} color='primary.black' flexWrap={'wrap'}>
+              Key Features:
+            </Typography>
+            {campaign.keyFeatures.length > 0 ? (
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {campaign.keyFeatures.map((keyFeature: string, index: number) => (
                   <Chip
                     key={index}
-                    label={title}
-                    sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, mr: 1 }}
+                    label={keyFeature}
+                    sx={{
+                      bgcolor: theme.palette.primary.lightPink,
+                      color: theme.palette.primary.main,
+                      fontWeight: 600
+                    }}
                   />
                 ))}
-              </div>
-              <div style={{ color: theme.palette.primary.black, marginTop: 5 }}>
-                Seniority:{' '}
-                {persona.seniority.map((seniority: string, index: number) => (
+              </Box>
+            ) : (
+              <Typography variant='body2' color='primary.black'>
+                No key features defined
+              </Typography>
+            )}
+          </Box>
+          <Divider sx={{ my: 2, borderWidth: 1 }} />
+          <Box sx={{ display: 'flex', gap: 5, mt: 2, flexWrap: 'wrap' }}>
+            <Typography
+              variant='body2'
+              fontWeight={600}
+              fontSize={16}
+              color='primary.black'
+              whiteSpace={'nowrap'}
+              flexWrap={'wrap'}
+            >
+              Pain Points:
+            </Typography>
+            {campaign.painPoints.length > 0 ? (
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {campaign.painPoints.map((painPoint: string, index: number) => (
                   <Chip
                     key={index}
-                    label={seniority}
-                    sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, mr: 1 }}
+                    label={painPoint}
+                    sx={{
+                      bgcolor: theme.palette.primary.lightPink,
+                      color: theme.palette.primary.main,
+                      fontWeight: 600
+                    }}
                   />
                 ))}
-              </div>
-              <Divider sx={{ my: 2 }} />
-            </Box>
-          ))}
-        </Box>
-        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
-          <Typography variant='body2' color='primary.black'>
-            Days of the Week:
+              </Box>
+            ) : (
+              <Typography variant='body2' color='primary.black'>
+                No pain points defined
+              </Typography>
+            )}
+          </Box>
+          <Divider sx={{ my: 2, borderWidth: 1 }} />
+          <Box sx={{ display: 'flex', gap: 5, mt: 2, flexWrap: 'wrap' }}>
+            <Typography variant='body2' fontWeight={600} fontSize={16} color='primary.black' flexWrap={'wrap'}>
+              Proof Points:
+            </Typography>
+            {campaign.proofPoints.length > 0 ? (
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {campaign.proofPoints.map((proofPoint: string, index: number) => (
+                  <Chip
+                    key={index}
+                    label={proofPoint}
+                    sx={{
+                      bgcolor: theme.palette.primary.lightPink,
+                      color: theme.palette.primary.main,
+                      fontWeight: 600
+                    }}
+                  />
+                ))}
+              </Box>
+            ) : (
+              <Typography variant='body2' color='primary.black'>
+                No proof points defined
+              </Typography>
+            )}
+          </Box>
+          {/* <Divider sx={{ my: 2, borderWidth: 1 }} /> */}
+        </div>
+        <div style={{ backgroundColor: theme.palette.primary.white, padding: 10, borderRadius: 10, marginBottom: 10 }}>
+          <Typography variant='h6' color='primary.black' gutterBottom textAlign={'center'}>
+            Schedule
           </Typography>
-          {campaign.dayOfWeek.map((day: number, index: number) => (
-            <Chip
-              key={index}
-              label={dayNumberToName[day]}
-              sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
-            />
-          ))}
-        </Box>
-        <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
-          <Typography variant='body2' color='primary.black'>
-            Time of Day:
-          </Typography>
-          <Typography variant='body2' color='primary.black'>
-            {convertTo12Hour(campaign.allowSendingFrom)} - {convertTo12Hour(campaign.allowSendingTo)}
-          </Typography>
-        </Box>
+          <Divider sx={{ my: 2, borderWidth: 1 }} />
+          <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+            <Typography variant='body2' color='primary.black' fontWeight={600} fontSize={16}>
+              Days of the Week:
+            </Typography>
+            {campaign.dayOfWeek.map((day: number, index: number) => (
+              <Chip
+                key={index}
+                label={dayNumberToName[day]}
+                sx={{
+                  bgcolor: theme.palette.primary.lightPink,
+                  color: theme.palette.primary.main,
+                  fontWeight: 600,
+                  fontSize: 14
+                }}
+              />
+            ))}
+          </Box>
+          <Divider sx={{ my: 2, borderWidth: 1 }} />
+          <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+            <Typography variant='body2' color='primary.black' fontWeight={600} fontSize={16}>
+              Time of Day:
+            </Typography>
+            <Typography variant='body2' color='primary.main' fontWeight={600} fontSize={16}>
+              {convertTo12Hour(campaign.allowSendingFrom)} - {convertTo12Hour(campaign.allowSendingTo)}
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+            <Typography variant='body2' color='primary.black' fontWeight={600} fontSize={16}>
+              Follow Up Order:
+            </Typography>
+            <EmailIcon color='primary' />
+            {campaign.followups.map((followup, index) => (
+              <React.Fragment key={index}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    color: theme.palette.primary.main,
+                    mx: 1
+                  }}
+                >
+                  {/* Dashed line with arrow */}
+                  <Box
+                    sx={{
+                      ml: 0,
+                      borderTop: '2px dashed currentColor',
+                      width: '40px',
+                      position: 'relative',
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        right: -4,
+                        top: -5,
+                        width: 0,
+                        height: 0,
+                        borderTop: '4px solid transparent',
+                        borderBottom: '4px solid transparent',
+                        borderLeft: '8px solid currentColor'
+                      }
+                    }}
+                  />
+                </Box>
+                <Typography sx={{ color: theme.palette.text.secondary, fontSize: '0.875rem' }}>Follow up in</Typography>
+                <Box
+                  sx={{
+                    border: '1px solid #E0E0E0',
+                    borderRadius: 1,
+                    px: 0,
+                    py: 0.5,
+                    minWidth: '40px',
+                    textAlign: 'center',
+                    color: theme.palette.primary.main,
+                    fontWeight: 600
+                  }}
+                >
+                  {followup.daysAfter}
+                </Box>
+                <Typography sx={{ color: theme.palette.text.secondary }}>days</Typography>
+              </React.Fragment>
+            ))}
+          </Box>
+        </div>
       </CardContent>
     </AnimatedCard>
   )
@@ -388,49 +491,89 @@ const CampaignDetails: React.FC = () => {
       >
         <CardContent>
           <Typography variant='h6' color='primary.black' gutterBottom>
-            Offer and Settings
+            Launch Details
           </Typography>
+
           <Box sx={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+            {campaign.leadSource === 'CSV' ? (
+              <>
+                <Typography variant='body2' color='primary.black'>
+                  Campaign Name:
+                </Typography>
+                <Chip
+                  label={campaign.name}
+                  sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
+                />
+              </>
+            ) : null}
             <Typography variant='body2' color='primary.black'>
-              Name of your Product/Service:
+              Campaign Name:
             </Typography>
             <Chip
-              label={campaign.productServiceName.toUpperCase()}
+              label={campaign.name}
               sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
             />
           </Box>
           <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
             <Typography variant='body2' color='primary.black'>
-              Offer Description:
+              Number of Leads:
             </Typography>
             <Chip
-              label={campaign.productServiceDescription}
+              label={campaign.leadsPerDay}
               sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
             />
           </Box>
+
+          <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+            {/* <Typography variant='body2' color='primary.black'>
+              Connected Mailbox:
+            </Typography>
+            {campaign.campaignMailboxes.map((mailbox: string, index: number) => (
+              <Chip
+                key={index}
+                label={mailbox.}
+                sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
+              />
+            ))} */}
+          </Box>
+          <Divider sx={{ my: 2 }} />
+          <Typography variant='h6' color='primary.black' gutterBottom>
+            Schedule
+          </Typography>
           <Divider sx={{ my: 2 }} />
           <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
             <Typography variant='body2' color='primary.black'>
-              Proof Points:
+              Days of the Week:
             </Typography>
-            {campaign.proofPoints.map((proofPoint: string, index: number) => (
+            {campaign.dayOfWeek.map((day: number, index: number) => (
               <Chip
                 key={index}
-                label={proofPoint}
-                sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main, fontWeight: 600 }}
+                label={dayNumberToName[day]}
+                sx={{ bgcolor: theme.palette.primary.lightPink, color: theme.palette.primary.main }}
               />
             ))}
+          </Box>
+          <Box sx={{ display: 'flex', gap: 5, alignItems: 'center', mt: 2 }}>
+            <Typography variant='body2' color='primary.black'>
+              Time of Day:
+            </Typography>
+            <Typography variant='body2' color='primary.black'>
+              {convertTo12Hour(campaign.allowSendingFrom)} - {convertTo12Hour(campaign.allowSendingTo)}
+            </Typography>
           </Box>
 
           <Divider sx={{ my: 2 }} />
           <Typography variant='h6' color='primary.black' gutterBottom>
-            Pain Points & Solutions by Persona
+            {campaign.leadSource === 'Lead Database' ? 'Pain Points & Solutions by Persona' : 'Pain Points & Solutions'}
           </Typography>
+
           {campaign.personas?.map((persona: any, index: number) => (
             <Box key={index} sx={{ mb: 3 }}>
-              <Typography variant='subtitle1' color='primary.black' sx={{ mb: 1 }}>
-                Persona: {persona.name}
-              </Typography>
+              {campaign.leadSource === 'Lead Database' && (
+                <Typography variant='subtitle1' color='primary.black' sx={{ mb: 1 }}>
+                  Persona: {persona.name}
+                </Typography>
+              )}
               {createPainPointFeaturePairs(persona.painPoints, persona.keyFeatures || []).map((pair, pairIndex) => (
                 <Box key={pairIndex} sx={{ mt: 1, ml: 2 }}>
                   <Chip
@@ -679,76 +822,6 @@ const CampaignDetails: React.FC = () => {
           </Button>
         </div>
       </div>
-      {/* <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-evenly',
-          gap: '24px',
-          // padding: '24px',
-          paddingBottom: '24px',
-          borderBottom: '1px solid #EEEEEE'
-        }}
-      >
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Leads Contacted
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {campaignStats?.totals.uniqueLeadsContacted || 0}
-            </Typography>
-          </Box>
-        </div>
-
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Total Replies
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {campaignStats?.totals.uniqueReplies || 0}
-            </Typography>
-          </Box>
-        </div>
-
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Positive Replies
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {campaignStats?.totals.uniquePositiveReplies || 0}
-            </Typography>
-          </Box>
-        </div>
-
-        <div>
-          <Typography color='#475467' fontWeight={500} variant='body2' sx={{ mb: 1 }}>
-            Bounce Rate
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant='h4' color='primary.black' fontWeight='600'>
-              {campaignStats?.totals.uniqueBounced || 0}
-            </Typography>
-          </Box>
-        </div>
-      </div> */}
-
-      {/* <Box sx={{ p: 3, mb: 3, backgroundColor: 'white' }}>
-        <Card
-          sx={{
-            boxShadow: 'none',
-            border: 'none',
-            overflow: 'hidden'
-          }}
-        >
-          <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
-            <Box sx={{ height: '400px', p: 2 }}>
-              <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
-            </Box>
-          </CardContent>
-        </Card>
-      </Box> */}
 
       <Box sx={{ boxShadow: 'none !important', width: '100%' }}>
         <div>
@@ -796,13 +869,15 @@ const CampaignDetails: React.FC = () => {
       <TabPanel value={value} index={0}>
         {renderIdealCustomerProfile()}
       </TabPanel>
-      <TabPanel value={value} index={1}>
-        {renderICPOverview()}
-      </TabPanel>
-      <TabPanel value={value} index={2}>
+      {campaign.leadSource === 'Lead Database' && (
+        <TabPanel value={value} index={1}>
+          {renderICPOverview()}
+        </TabPanel>
+      )}
+      {/* <TabPanel value={value} index={campaign.leadSource === 'Lead Database' ? 2 : 1}>
         {renderOfferAndSettings()}
-      </TabPanel>
-      <TabPanel value={value} index={3}>
+      </TabPanel> */}
+      <TabPanel value={value} index={campaign.leadSource === 'Lead Database' ? 2 : 1}>
         <AnimatedCard
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

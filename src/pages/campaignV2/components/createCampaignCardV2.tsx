@@ -1,8 +1,20 @@
-import React from 'react'
-import { Card, CardContent, Typography } from '@mui/material'
+import React, { useState } from 'react'
+import {
+  Card,
+  CardContent,
+  Typography,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  Grid
+} from '@mui/material'
 import { BsFillRocketTakeoffFill } from 'react-icons/bs'
 import { useRouter } from 'next/router'
 import { styled, keyframes } from '@mui/system'
+import UploadFileIcon from '@mui/icons-material/UploadFile'
+import { useTheme } from '@mui/material/styles'
 
 // my version
 import AddBoxIcon from '@mui/icons-material/AddBox'
@@ -11,6 +23,8 @@ import CreateIcon from '@mui/icons-material/Create'
 import Tooltip from '@mui/material/Tooltip'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import AddIcon from '@mui/icons-material/Add'
+import { FcUpload } from 'react-icons/fc'
+import { FcRules } from 'react-icons/fc'
 
 // Gradient animation
 const gradientAnimation = keyframes`
@@ -39,28 +53,129 @@ const AnimatedCard = styled(Card)(({ theme }) => ({
 }))
 
 const CreateNewCampaignCard = () => {
+  const theme = useTheme()
   const router = useRouter()
+  const [open, setOpen] = useState(false)
+
+  const goToCreateCampaign = () => {
+    console.log('do something ')
+    router.push('/campaignV2/create', {
+      query: { csv: 'false' }
+    })
+  }
+
+  const goToUploadLeads = () => {
+    router.push({
+      pathname: '/campaignV2/create',
+      query: { csv: 'true' }
+    })
+  }
 
   const handleClick = () => {
-    router.push('/campaignV2/create')
+    // just uncomment setOpen(true) to open the dialog and comment out goToCreateCampaign() to open the dialog
+    goToCreateCampaign()
+    // setOpen(true)
+  }
+
+  const handleClose = () => {
+    setOpen(false)
   }
 
   return (
-    <Tooltip title='Create New Campaign' placement='left'>
-      <AnimatedCard onClick={handleClick} sx={{ width: '75px', height: '75px', borderRadius: '50px' }}>
-        {/* <CardContent style={{ textAlign: 'center', color: '#FFF' }}> */}
-        {/* <BsFillRocketTakeoffFill style={{ fontSize: 40, color: '#FFF' }} /> */}
-        {/* <AddBoxIcon style={{ height: '100%', width: '100%', color: '#FFF' }} /> */}
-        {/* <AddCircleIcon style={{ height: '100%', width: '100%', color: '#FFF' }} /> */}
-        {/* <CreateIcon style={{ height: '60%', width: '60%', color: '#FFF' }} /> */}
-        {/* <EditOutlinedIcon style={{ height: '60%', width: '60%', color: '#FFF' }} /> */}
-        <AddIcon style={{ fontSize: 60, color: '#FFF' }} />
-        {/* <Typography variant='h6' style={{ color: '#FFF', marginTop: '8px' }}>
-          Create
-          </Typography> */}
-        {/* </CardContent> */}
-      </AnimatedCard>
-    </Tooltip>
+    <>
+      <Tooltip title='Create New Campaign' placement='left'>
+        <AnimatedCard onClick={handleClick} sx={{ width: '75px', height: '75px', borderRadius: '50px' }}>
+          <AddIcon style={{ fontSize: 60, color: '#FFF' }} />
+        </AnimatedCard>
+      </Tooltip>
+
+      <Dialog
+        open={open}
+        onClose={handleClose}
+        sx={{
+          '& .MuiDialog-container': {
+            alignItems: 'center',
+            justifyContent: 'center'
+          },
+          '& .MuiDialog-paper': {
+            width: '500px',
+            margin: 0
+          }
+        }}
+      >
+        <DialogTitle sx={{ backgroundColor: 'primary.white', color: 'primary.black' }}>Create New Campaign</DialogTitle>
+        <DialogContent sx={{ backgroundColor: 'primary.white' }}>
+          <Grid container spacing={2}>
+            <Grid item xs={6}>
+              <Card
+                sx={{
+                  backgroundColor: 'primary.white',
+                  transition: 'all 0.2s ease-in-out',
+
+                  '&:hover': { scale: `1.05 !important` }
+                }}
+                onClick={() => {
+                  goToCreateCampaign()
+                }}
+              >
+                <CardContent
+                  sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Typography textAlign={'center'} fontSize={20} fontWeight={600} color={'primary.black'} mb={2}>
+                    Be my SDR
+                  </Typography>
+                  <FcRules size={32} />
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid item xs={6}>
+              <Card
+                sx={{
+                  backgroundColor: 'primary.white',
+                  transition: 'all 0.2s ease-in-out',
+                  '&:hover': { scale: `1.05 !important` }
+                }}
+                onClick={() => {
+                  goToUploadLeads()
+                }}
+              >
+                <CardContent
+                  sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Typography textAlign={'center'} fontSize={20} fontWeight={600} color={'primary.black'} mb={2}>
+                    Upload leads
+                  </Typography>
+                  <FcUpload size={32} />
+                </CardContent>
+              </Card>
+            </Grid>
+          </Grid>
+        </DialogContent>
+        <DialogActions sx={{ backgroundColor: 'primary.white' }}>
+          {/* <Button onClick={handleClose}>Cancel</Button> */}
+          <Button
+            onClick={goToCreateCampaign}
+            variant='contained'
+            color='primary'
+            sx={{
+              borderRadius: '30px',
+              background: 'none !important',
+              backgroundColor: `${theme.palette.primary.main} !important`,
+              color: 'primary.white !important',
+              transition: 'all 0.2s ease-in-out',
+              '&:hover': {
+                background: 'none !important',
+                backgroundColor: `${theme.palette.primary.main} !important`,
+                scale: '1.05 !important',
+                color: 'primary.white !important'
+              }
+            }}
+          >
+            Create
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   )
 }
 
