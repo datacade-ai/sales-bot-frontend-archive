@@ -2,12 +2,17 @@ import * as React from 'react'
 import Box from '@mui/material/Box'
 import Drawer from '@mui/material/Drawer'
 import CssBaseline from '@mui/material/CssBaseline'
-
+import AppBar from '@mui/material/AppBar'
+import Toolbar from '@mui/material/Toolbar'
 import List from '@mui/material/List'
 import Typography from '@mui/material/Typography'
 import Divider from '@mui/material/Divider'
 import ListItem from '@mui/material/ListItem'
-
+import ListItemButton from '@mui/material/ListItemButton'
+import ListItemIcon from '@mui/material/ListItemIcon'
+import ListItemText from '@mui/material/ListItemText'
+import InboxIcon from '@mui/icons-material/MoveToInbox'
+import MailIcon from '@mui/icons-material/Mail'
 import Autocomplete from '@mui/material/Autocomplete'
 import { useTheme } from '@mui/material/styles'
 import { TextField, Button, CircularProgress } from '@mui/material'
@@ -539,7 +544,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
         companiesFilters: companiesFilter
       })
       console.log('finalFilter before post request', finalFilter)
-      const response = await postRequest('/content/search-sample-leads', finalFilter)
+      const response = await postRequest('/ai/search-leads', finalFilter)
       console.log('response from post request', response)
       setLeads(response)
       setTotalAvailable(response.totalAvailable)
