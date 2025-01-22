@@ -120,6 +120,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
   const [department, setDepartment] = useState<string[]>([]) // Add this state
   const [jobTitle, setJobTitle] = useState<string[]>([])
   const [keywords, setkeywords] = useState<string[]>([])
+
   const [excludeJobTitle, setExcludeJobTitle] = useState<string[]>([])
   const [newJobTitle, setNewJobTitle] = useState('')
   const [newExcludeJobTitle, setNewExcludeJobTitle] = useState('')
@@ -175,7 +176,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
     setActiveTab(newValue)
   }
 
-  const handleCountriesCodes = async (countries: string[]) => {
+  const handleCountriesCodes: any = async (countries: string[]) => {
     const promises = countries.map(async country => {
       try {
         const response = await fetch(`https://example.invalid${encodeURIComponent(country)}`)
@@ -249,7 +250,9 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
   const [departmentSizes, setDepartmentSizes] = useState<departmentSize[]>([])
   const [selectedDepartment, setSelectedDepartment] = useState<string | null>(null)
   const [departmentRange, setDepartmentRange] = useState<ranges>({ from: null, to: null })
-
+  const [companyKeywords, setCompanyKeywords] = useState<string[]>([])
+  const [newCompanyKeywords, setNewCompanyKeywords] = useState('')
+  const [companyKeywordsMode, setCompanyKeywordsMode] = useState<'anyOf' | 'allOf'>('anyOf')
   // Extract industry categories and create a mapping
   const techCategories = options.technologies.map(item => item.categories)
   const techMap = options.technologies.reduce((acc, item) => {
@@ -283,6 +286,13 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
     setCompanySize(
       newValue as ('1-10' | '11-50' | '51-200' | '201-500' | '501-1000' | '1001-5000' | '5001-10000' | '10001+')[]
     )
+  }
+
+  const handleCompanyKeywords = () => {
+    if (newCompanyKeywords.trim() && !companyKeywords.includes(newCompanyKeywords.trim())) {
+      setCompanyKeywords([...companyKeywords, newCompanyKeywords.trim()])
+      setNewCompanyKeywords('')
+    }
   }
 
   const handleAddIncludeDomain = () => {
@@ -410,7 +420,8 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
           companyCountries.length > 0 ||
           technologies.technologies.length > 0 ||
           excludeIndustries.length > 0 ||
-          excludeIndustryCategories.length > 0
+          excludeIndustryCategories.length > 0 ||
+          companyKeywords.length > 0
       )
 
       if (!hasData) {
@@ -419,20 +430,12 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
         return
       }
 
-      console.log('campaignData before', campaignData)
-
       // Convert country names to codes first
       const peopleCountryCodes = peopleCountries.length !== 0 ? await handleCountriesCodes(peopleCountries) : []
       const companyCountryCodes = companyCountries.length !== 0 ? await handleCountriesCodes(companyCountries) : []
       const primaryCountryCodes = primaryCountries.length !== 0 ? await handleCountriesCodes(primaryCountries) : []
 
       const newFilter = {
-        // seniorities: seniority,
-        // jobTitles: jobTitle,
-        // excludeJobTitles: excludeJobTitle,
-        // departments: department,
-        // countries: peopleCountryCodes, // Use converted codes here
-        // keywords: keywords
         ...(seniority.length > 0 && { seniorities: seniority }),
         ...(jobTitle.length > 0 && { jobTitles: jobTitle }),
         ...(excludeJobTitle.length > 0 && { excludeJobTitles: excludeJobTitle }),
@@ -442,49 +445,41 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
       }
 
       const companiesFilter: companiesFilters = {
-        // includeDomains: includeDomains,
-        // ...(companySize.length > 0 && { companySizes: companySize }),
-        // excludeDomains: excludeDomains,
         ...(excludeDomains.length > 0 && { excludeDomains: excludeDomains }),
         ...(companySize.length > 0 && { companySizes: companySize }),
-        // companySizes: companySize as (
-        //   | '1-10'
-        //   | '11-50'
-        //   | '51-200'
-        //   | '201-500'
-        //   | '501-1000'
-        //   | '1001-5000'
-        //   | '5001-10000'
-        //   | '10001+'
-        // )[],
-        // ecommerce: ecommerce,
+        ...(companyKeywords.length > 0 && {
+          keywords: {
+            mode: companyKeywordsMode,
+            keywords: companyKeywords
+          }
+        }),
+
         ...(ecommerce && { ecommerce: ecommerce }),
         ...(yearFounded.from !== null && yearFounded.to !== null && { yearFounded: yearFounded }),
         ...(revenues.length > 0 && {
           revenues: revenues as ('0-1M' | '1-10M' | '10-50M' | '50-100M' | '100-500M' | '500-1000M' | '>1000M')[]
         }),
-        // primaryCountries: primaryCountryCodes, // Use converted codes here
+
         ...(primaryCountryCodes.length > 0 && { primaryCountries: primaryCountryCodes }),
-        // industries: industries,
+
         ...(industries.industries.length > 0 && { industries: industries }),
-        // industryCategories: industriesCategories,
         ...(industriesCategories.industryCategories.length > 0 && {
           industryCategories: industriesCategories
         }),
-        // departmentSizes: departmentSizes,
+
         ...(departmentSizes.length > 0 && { departmentSizes: departmentSizes }),
-        // employeeCountOcean: employeeCountOcean,
+
         ...(employeeCountOcean.from !== null &&
           employeeCountOcean.to !== null && { employeeCountOcean: employeeCountOcean }),
-        // webTrafficVisits: webTrafficVisits,
+
         ...(webTrafficVisits.from !== null && webTrafficVisits.to !== null && { webTrafficVisits: webTrafficVisits }),
-        // countries: companyCountryCodes, // Use converted codes here
+
         ...(companyCountryCodes.length > 0 && { countries: companyCountryCodes }),
-        // technologies: technologies,
+
         ...(technologies.technologies.length > 0 && { technologies: technologies }),
-        // excludeIndustries: excludeIndustries,
+
         ...(excludeIndustries.length > 0 && { excludeIndustries: excludeIndustries }),
-        // excludeIndustryCategories: excludeIndustryCategories
+
         ...(excludeIndustryCategories.length > 0 && { excludeIndustryCategories: excludeIndustryCategories })
       }
 
@@ -502,60 +497,43 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
         companiesFilters: {
           ...(excludeDomains.length > 0 && { excludeDomains: excludeDomains }),
           ...(companySize.length > 0 && { companySizes: companySize }),
-          // companySizes: companySize as (
-          //   | '1-10'
-          //   | '11-50'
-          //   | '51-200'
-          //   | '201-500'
-          //   | '501-1000'
-          //   | '1001-5000'
-          //   | '5001-10000'
-          //   | '10001+'
-          // )[],
-          // ecommerce: ecommerce,
+          ...(companyKeywords.length > 0 && {
+            keywords: {
+              mode: companyKeywordsMode,
+              keywords: companyKeywords
+            }
+          }),
+          ...(includeDomains.length > 0 && { includeDomains: includeDomains }),
           ...(ecommerce && { ecommerce: ecommerce }),
           ...(yearFounded.from !== null && yearFounded.to !== null && { yearFounded: yearFounded }),
           ...(revenues.length > 0 && {
             revenues: revenues as ('0-1M' | '1-10M' | '10-50M' | '50-100M' | '100-500M' | '500-1000M' | '>1000M')[]
           }),
-          // primaryCountries: primaryCountryCodes, // Use converted codes here
           ...(primaryCountryCodes.length > 0 && { primaryCountries: primaryCountryCodes }),
-          // industries: industries,
           ...(industries.industries.length > 0 && { industries: industries }),
-          // industryCategories: industriesCategories,
           ...(industriesCategories.industryCategories.length > 0 && {
             industryCategories: industriesCategories
           }),
-          // departmentSizes: departmentSizes,
+
           ...(departmentSizes.length > 0 && { departmentSizes: departmentSizes }),
-          // employeeCountOcean: employeeCountOcean,
+
           ...(employeeCountOcean.from !== null &&
             employeeCountOcean.to !== null && { employeeCountOcean: employeeCountOcean }),
-          // webTrafficVisits: webTrafficVisits,
-          ...(webTrafficVisits.from !== null && webTrafficVisits.to !== null && { webTrafficVisits: webTrafficVisits }),
-          // countries: companyCountryCodes, // Use converted codes here
-          ...(companyCountryCodes.length > 0 && { countries: companyCountryCodes }),
-          // technologies: technologies,
-          ...(technologies.technologies.length > 0 && { technologies: technologies }),
-          // excludeIndustries: excludeIndustries,
-          ...(excludeIndustries.length > 0 && { excludeIndustries: excludeIndustries }),
-          // excludeIndustryCategories: excludeIndustryCategories
-          ...(excludeIndustryCategories.length > 0 && { excludeIndustryCategories: excludeIndustryCategories })
 
-          // Default values for optional fields
-          // countriesCount: { to: 0, from: 0 },
-          // mobileApps: { to: 0, from: 0 },
-          // headquarterGeolocation: { radius: 0, latitude: 0, longitude: 0 },
-          // locationsCount: { to: 0, from: 0 },
-          // keywords: { mode: '', keywords: [] },
-          // states: [],
-          // employeeCountLinkedin: { to: 0, from: 0 },
-          // fieldsExist: [],
-          // fieldsNotExist: []
+          ...(webTrafficVisits.from !== null && webTrafficVisits.to !== null && { webTrafficVisits: webTrafficVisits }),
+
+          ...(companyCountryCodes.length > 0 && { countries: companyCountryCodes }),
+
+          ...(technologies.technologies.length > 0 && { technologies: technologies }),
+
+          ...(excludeIndustries.length > 0 && { excludeIndustries: excludeIndustries }),
+
+          ...(excludeIndustryCategories.length > 0 && { excludeIndustryCategories: excludeIndustryCategories })
         },
         target: 0
       }
-      console.log('finalFilter', finalFilter)
+      console.log('finalFilter from post request', finalFilter)
+
       setPeopleFilter(newFilter)
       // Log the new filter values directly instead of the state
       console.log('New filter:', newFilter)
@@ -564,12 +542,10 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
       onUpdate({
         peopleFilters: newFilter,
         companiesFilters: companiesFilter
-        // peopleFilters: finalFilter.peopleFilters,
-        // companyFilters: finalFilter.companiesFilters
       })
-
+      console.log('finalFilter before post request', finalFilter)
       const response = await postRequest('/ai/search-leads', finalFilter)
-      console.log('response', response)
+      console.log('response from post request', response)
       setLeads(response)
       setTotalAvailable(response.totalAvailable)
       moveToNext && moveToNext(true)
@@ -601,6 +577,10 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
   // Add a separate handler for the nested accordion
   const handleIndustriesAccordionChange = (panel: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
     setExpandedIndustries(isExpanded ? panel : false)
+  }
+
+  const handleDeleteCompanyKeywords = (titleToDelete: string) => {
+    setCompanyKeywords(companyKeywords.filter(title => title !== titleToDelete))
   }
 
   // Add this useEffect to handle clearing filters
@@ -970,20 +950,65 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               {jobTitle.length <= 4 ? (
                                 // If 4 or fewer items, show all
                                 jobTitle.map(title => (
-                                  <Chip key={title} label={title} onDelete={() => handleDeleteJobTitle(title)} />
+                                  <Chip
+                                    key={title}
+                                    label={title}
+                                    onDelete={() => handleDeleteJobTitle(title)}
+                                    variant='outlined'
+                                    sx={{
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
+                                    }}
+                                  />
                                 ))
                               ) : (
                                 // If more than 4 items, show first 4 plus count
                                 <>
                                   {jobTitle.slice(0, 4).map(title => (
-                                    <Chip key={title} label={title} onDelete={() => handleDeleteJobTitle(title)} />
+                                    <Chip
+                                      key={title}
+                                      label={title}
+                                      onDelete={() => handleDeleteJobTitle(title)}
+                                      variant='outlined'
+                                      sx={{
+                                        '&.MuiChip-root': {
+                                          bgcolor: 'white !important',
+
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main,
+                                            '&:hover': {
+                                              color: theme.palette.grey[500]
+                                            }
+                                          }
+                                        }
+                                      }}
+                                    />
                                   ))}
                                   <Chip
                                     label={`+${jobTitle.length - 4}`}
                                     variant='outlined'
                                     sx={{
-                                      border: `1px solid ${theme.palette.primary.main}`,
-                                      color: theme.palette.primary.main
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
                                     }}
                                   />
                                 </>
@@ -1049,7 +1074,25 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               {excludeJobTitle.length <= 4 ? (
                                 // If 4 or fewer items, show all
                                 excludeJobTitle.map(title => (
-                                  <Chip key={title} label={title} onDelete={() => handleDeleteExcludeJobTitle(title)} />
+                                  <Chip
+                                    key={title}
+                                    label={title}
+                                    onDelete={() => handleDeleteExcludeJobTitle(title)}
+                                    variant='outlined'
+                                    sx={{
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
+                                    }}
+                                  />
                                 ))
                               ) : (
                                 // If more than 4 items, show first 4 plus count
@@ -1059,14 +1102,37 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                       key={title}
                                       label={title}
                                       onDelete={() => handleDeleteExcludeJobTitle(title)}
+                                      variant='outlined'
+                                      sx={{
+                                        '&.MuiChip-root': {
+                                          bgcolor: 'white !important',
+
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main,
+                                            '&:hover': {
+                                              color: theme.palette.grey[500]
+                                            }
+                                          }
+                                        }
+                                      }}
                                     />
                                   ))}
                                   <Chip
                                     label={`+${excludeJobTitle.length - 4}`}
                                     variant='outlined'
                                     sx={{
-                                      border: `1px solid ${theme.palette.primary.main}`,
-                                      color: theme.palette.primary.main
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
                                     }}
                                   />
                                 </>
@@ -1315,20 +1381,65 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             {keywords.length <= 4 ? (
                               // If 4 or fewer items, show all
                               keywords.map(title => (
-                                <Chip key={title} label={title} onDelete={() => handleDeleteKeywords(title)} />
+                                <Chip
+                                  key={title}
+                                  label={title}
+                                  onDelete={() => handleDeleteKeywords(title)}
+                                  variant='outlined'
+                                  sx={{
+                                    '&.MuiChip-root': {
+                                      bgcolor: 'white !important',
+
+                                      color: theme.palette.primary.main,
+                                      '& .MuiChip-deleteIcon': {
+                                        color: theme.palette.primary.main,
+                                        '&:hover': {
+                                          color: theme.palette.grey[500]
+                                        }
+                                      }
+                                    }
+                                  }}
+                                />
                               ))
                             ) : (
                               // If more than 4 items, show first 4 plus count
                               <>
                                 {keywords.slice(0, 4).map(title => (
-                                  <Chip key={title} label={title} onDelete={() => handleDeleteKeywords(title)} />
+                                  <Chip
+                                    key={title}
+                                    label={title}
+                                    onDelete={() => handleDeleteKeywords(title)}
+                                    variant='outlined'
+                                    sx={{
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
+                                    }}
+                                  />
                                 ))}
                                 <Chip
                                   label={`+${keywords.length - 4}`}
                                   variant='outlined'
                                   sx={{
-                                    border: `1px solid ${theme.palette.primary.main}`,
-                                    color: theme.palette.primary.main
+                                    '&.MuiChip-root': {
+                                      bgcolor: 'white !important',
+
+                                      color: theme.palette.primary.main,
+                                      '& .MuiChip-deleteIcon': {
+                                        color: theme.palette.primary.main,
+                                        '&:hover': {
+                                          color: theme.palette.grey[500]
+                                        }
+                                      }
+                                    }
                                   }}
                                 />
                               </>
@@ -1660,66 +1771,6 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             }}
                           />
                         </FormControl>
-
-                        {/* Nested Accordion */}
-                        {/* <Accordion
-                      expanded={expandedNested === 'employeeCountOcean'}
-                      onChange={handleNestedAccordionChange('employeeCountOcean')}
-                      sx={{
-                        bgcolor: 'primary.white',
-                        '&:before': {
-                          display: 'none' // Removes the default divider
-                        },
-                        boxShadow: 'none' // Removes the default shadow
-                      }}
-                    >
-                      <AccordionSummary
-                        expandIcon={<ExpandMoreIcon />}
-                        sx={{
-                          '& .MuiAccordionSummary-content': {
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 1
-                          }
-                        }}
-                      >
-                        <Typography>OceanEmployee Count</Typography>
-                      </AccordionSummary>
-                      <AccordionDetails>
-                        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mt: 2 }}>
-                          <TextField
-                            type='number'
-                            label='Employee Count From'
-                            value={employeeCountOcean.from || ''}
-                            onChange={e =>
-                              setEmployeeCountOcean({ ...employeeCountOcean, from: parseInt(e.target.value) || 0 })
-                            }
-                            fullWidth
-                            InputProps={{
-                              inputProps: {
-                                min: 0,
-                                max: 1000000
-                              }
-                            }}
-                          />
-                          <TextField
-                            type='number'
-                            label='Employee Count To'
-                            value={employeeCountOcean.to || ''}
-                            onChange={e =>
-                              setEmployeeCountOcean({ ...employeeCountOcean, to: parseInt(e.target.value) || 0 })
-                            }
-                            fullWidth
-                            InputProps={{
-                              inputProps: {
-                                min: 0,
-                                max: 1000000
-                              }
-                            }}
-                          />
-                        </Box>
-                      </AccordionDetails>
-                    </Accordion> */}
                       </Box>
                     </AccordionDetails>
                   </Accordion>
@@ -1831,20 +1882,65 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             {includeDomains.length <= 4 ? (
                               // If 4 or fewer items, show all
                               includeDomains.map(title => (
-                                <Chip key={title} label={title} onDelete={() => handleDeleteIncludeDomain(title)} />
+                                <Chip
+                                  key={title}
+                                  label={title}
+                                  onDelete={() => handleDeleteIncludeDomain(title)}
+                                  variant='outlined'
+                                  sx={{
+                                    '&.MuiChip-root': {
+                                      bgcolor: 'white !important',
+
+                                      color: theme.palette.primary.main,
+                                      '& .MuiChip-deleteIcon': {
+                                        color: theme.palette.primary.main,
+                                        '&:hover': {
+                                          color: theme.palette.grey[500]
+                                        }
+                                      }
+                                    }
+                                  }}
+                                />
                               ))
                             ) : (
                               // If more than 4 items, show first 4 plus count
                               <>
                                 {includeDomains.slice(0, 4).map(title => (
-                                  <Chip key={title} label={title} onDelete={() => handleDeleteIncludeDomain(title)} />
+                                  <Chip
+                                    key={title}
+                                    label={title}
+                                    onDelete={() => handleDeleteIncludeDomain(title)}
+                                    variant='outlined'
+                                    sx={{
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
+                                    }}
+                                  />
                                 ))}
                                 <Chip
                                   label={`+${includeDomains.length - 4}`}
                                   variant='outlined'
                                   sx={{
-                                    border: `1px solid ${theme.palette.primary.main}`,
-                                    color: theme.palette.primary.main
+                                    '&.MuiChip-root': {
+                                      bgcolor: 'white !important',
+
+                                      color: theme.palette.primary.main,
+                                      '& .MuiChip-deleteIcon': {
+                                        color: theme.palette.primary.main,
+                                        '&:hover': {
+                                          color: theme.palette.grey[500]
+                                        }
+                                      }
+                                    }
                                   }}
                                 />
                               </>
@@ -1948,20 +2044,65 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             {excludeDomains.length <= 4 ? (
                               // If 4 or fewer items, show all
                               excludeDomains.map(title => (
-                                <Chip key={title} label={title} onDelete={() => handleDeleteExcludeDomain(title)} />
+                                <Chip
+                                  key={title}
+                                  label={title}
+                                  onDelete={() => handleDeleteExcludeDomain(title)}
+                                  variant='outlined'
+                                  sx={{
+                                    '&.MuiChip-root': {
+                                      bgcolor: 'white !important',
+
+                                      color: theme.palette.primary.main,
+                                      '& .MuiChip-deleteIcon': {
+                                        color: theme.palette.primary.main,
+                                        '&:hover': {
+                                          color: theme.palette.grey[500]
+                                        }
+                                      }
+                                    }
+                                  }}
+                                />
                               ))
                             ) : (
                               // If more than 4 items, show first 4 plus count
                               <>
                                 {excludeDomains.slice(0, 4).map(title => (
-                                  <Chip key={title} label={title} onDelete={() => handleDeleteExcludeDomain(title)} />
+                                  <Chip
+                                    key={title}
+                                    label={title}
+                                    onDelete={() => handleDeleteExcludeDomain(title)}
+                                    variant='outlined'
+                                    sx={{
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
+                                    }}
+                                  />
                                 ))}
                                 <Chip
                                   label={`+${excludeDomains.length - 4}`}
                                   variant='outlined'
                                   sx={{
-                                    border: `1px solid ${theme.palette.primary.main}`,
-                                    color: theme.palette.primary.main
+                                    '&.MuiChip-root': {
+                                      bgcolor: 'white !important',
+
+                                      color: theme.palette.primary.main,
+                                      '& .MuiChip-deleteIcon': {
+                                        color: theme.palette.primary.main,
+                                        '&:hover': {
+                                          color: theme.palette.grey[500]
+                                        }
+                                      }
+                                    }
                                   }}
                                 />
                               </>
@@ -2132,7 +2273,182 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                       </ListItem>
                     </AccordionDetails>
                   </Accordion>
+                  <Accordion
+                    expanded={expanded === 'keywords'}
+                    onChange={handleAccordionChange('keywords')}
+                    sx={{ bgcolor: 'primary.white' }}
+                  >
+                    <AccordionSummary
+                      expandIcon={<ExpandMoreIcon />}
+                      sx={{
+                        '& .MuiAccordionSummary-content': {
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 1
+                        }
+                      }}
+                    >
+                      <Typography sx={{ display: 'flex', alignItems: 'top', gap: 2 }}>
+                        <span>
+                          <svg xmlns='https://example.invalid' width={24} height={24} viewBox='0 0 24 24'>
+                            <path
+                              fill='none'
+                              stroke='currentColor'
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M21 15V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10m6-6v.172a2 2 0 0 1-.586 1.414l-3.828 3.828a2 2 0 0 1-1.414.586H15m6-6h-4a2 2 0 0 0-2 2v4M7 7h10M7 11h10M7 15h4'
+                            ></path>
+                          </svg>
+                        </span>
+                        Company Keywords
+                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <Badge
+                          badgeContent={
+                            hasKeywordsData(companyKeywords) ? (
+                              <FiberManualRecordIcon sx={{ color: theme.palette.success.main, fontSize: '14px' }} />
+                            ) : null
+                          }
+                        />
+                        <Tooltip title='Filter companies by their keywords' placement='right'>
+                          <InfoOutlinedIcon
+                            sx={{
+                              fontSize: '1.2rem',
+                              color: 'text.secondary',
+                              ml: 'auto',
+                              mr: 1
+                            }}
+                          />
+                        </Tooltip>
+                      </Box>
+                    </AccordionSummary>
+                    <AccordionDetails>
+                      <ListItem>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Typography>Match:</Typography>
+                            <Button
+                              variant={companyKeywordsMode === 'anyOf' ? 'contained' : 'outlined'}
+                              onClick={() => setCompanyKeywordsMode('anyOf')}
+                              size='small'
+                            >
+                              Any
+                            </Button>
+                            <Button
+                              variant={companyKeywordsMode === 'allOf' ? 'contained' : 'outlined'}
+                              onClick={() => setCompanyKeywordsMode('allOf')}
+                              size='small'
+                            >
+                              All
+                            </Button>
+                          </Box>
+                          <FormControl fullWidth>
+                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+                              <TextField
+                                fullWidth
+                                label='Keywords'
+                                value={newCompanyKeywords}
+                                onChange={e => setNewCompanyKeywords(e.target.value)}
+                                onKeyPress={e => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault()
+                                    handleCompanyKeywords()
+                                  }
+                                }}
+                              />
+                              <Button
+                                variant='contained'
+                                onClick={handleCompanyKeywords}
+                                sx={{
+                                  backgroundImage: 'none',
+                                  minWidth: '40px',
+                                  height: '56px',
+                                  backgroundColor: 'white !important',
+                                  '&:hover': {
+                                    backgroundImage: 'none !important',
+                                    backgroundColor: 'white !important'
+                                  }
+                                }}
+                              >
+                                <AddIcon style={{ color: theme.palette.primary.main }} />
+                              </Button>
+                            </Box>
 
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
+                              {keywords.length <= 4 ? (
+                                // If 4 or fewer items, show all
+                                companyKeywords.map(title => (
+                                  <Chip
+                                    key={title}
+                                    label={title}
+                                    onDelete={() => handleDeleteCompanyKeywords(title)}
+                                    variant='outlined'
+                                    sx={{
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
+                                    }}
+                                  />
+                                ))
+                              ) : (
+                                // If more than 4 items, show first 4 plus count
+                                <>
+                                  {companyKeywords.slice(0, 4).map(title => (
+                                    <Chip
+                                      key={title}
+                                      label={title}
+                                      onDelete={() => handleDeleteCompanyKeywords(title)}
+                                      variant='outlined'
+                                      sx={{
+                                        '&.MuiChip-root': {
+                                          bgcolor: 'white !important',
+
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main,
+                                            '&:hover': {
+                                              color: theme.palette.grey[500]
+                                            }
+                                          }
+                                        }
+                                      }}
+                                    />
+                                  ))}
+                                  <Chip
+                                    label={`+${companyKeywords.length - 4}`}
+                                    variant='outlined'
+                                    sx={{
+                                      '&.MuiChip-root': {
+                                        bgcolor: 'white !important',
+
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main,
+                                          '&:hover': {
+                                            color: theme.palette.grey[500]
+                                          }
+                                        }
+                                      }
+                                    }}
+                                  />
+                                </>
+                              )}
+                            </Box>
+                          </FormControl>
+                        </div>
+                      </ListItem>
+                    </AccordionDetails>
+                  </Accordion>
                   <Accordion
                     expanded={expanded === 'companyCountries'}
                     onChange={handleAccordionChange('companyCountries')}
@@ -2482,15 +2798,79 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               multiple
                               options={Object.keys(categoryTechMap)}
                               value={selectedTechCategories}
-                              onChange={(event: React.SyntheticEvent, newValue: string[]) =>
+                              onChange={(event: React.SyntheticEvent, newValue: string[]) => {
                                 setSelectedTechCategories(newValue)
-                              }
+                                if (newValue.length === 0) {
+                                  setTechnologies({
+                                    mode: 'allOf',
+                                    technologies: []
+                                  })
+                                }
+                              }}
                               renderInput={params => (
                                 <TextField {...params} placeholder='Select technology categories' />
                               )}
+                              renderTags={(value: string[], getTagProps) =>
+                                value.length <= 3 ? (
+                                  // If 3 or fewer items, show all
+                                  value.map((option: string, index: number) => {
+                                    const { key, ...tagProps } = getTagProps({ index })
+                                    return (
+                                      <Chip
+                                        key={key}
+                                        {...tagProps}
+                                        variant='outlined'
+                                        label={option}
+                                        sx={{
+                                          border: `1px solid ${theme.palette.primary.main}`,
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main
+                                          }
+                                        }}
+                                      />
+                                    )
+                                  })
+                                ) : (
+                                  // If more than 3 items, show first 3 plus count
+                                  <>
+                                    {value.slice(0, 3).map((option: string, index: number) => {
+                                      const { key, ...tagProps } = getTagProps({ index })
+                                      return (
+                                        <Chip
+                                          key={key}
+                                          {...tagProps}
+                                          variant='outlined'
+                                          label={option}
+                                          sx={{
+                                            border: `1px solid ${theme.palette.primary.main}`,
+                                            color: theme.palette.primary.main,
+                                            '& .MuiChip-deleteIcon': {
+                                              color: theme.palette.primary.main
+                                            }
+                                          }}
+                                        />
+                                      )
+                                    })}
+                                    <Chip
+                                      label={`+${value.length - 3}`}
+                                      variant='outlined'
+                                      sx={{
+                                        border: `1px solid ${theme.palette.primary.main}`,
+                                        color: theme.palette.primary.main
+                                      }}
+                                    />
+                                  </>
+                                )
+                              }
                               componentsProps={{
                                 popper: {
                                   sx: {
+                                    border: `1px solid ${theme.palette.primary.main}`,
+                                    color: theme.palette.primary.main,
+                                    '& .MuiChip-deleteIcon': {
+                                      color: theme.palette.primary.main
+                                    },
                                     '& .MuiAutocomplete-listbox': {
                                       '&::-webkit-scrollbar': {
                                         mt: 10,
@@ -2526,16 +2906,20 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             {/* Technologies Autocomplete */}
                             <Autocomplete
                               multiple
-                              options={[
-                                'All',
-                                ...Array.from(
-                                  new Set(
-                                    selectedTechCategories.flatMap(
-                                      (category: string) => categoryTechMap[category] || []
-                                    )
-                                  )
-                                )
-                              ]}
+                              options={
+                                selectedTechCategories.length > 0
+                                  ? [
+                                      'All',
+                                      ...Array.from(
+                                        new Set(
+                                          selectedTechCategories.flatMap(
+                                            (category: string) => categoryTechMap[category] || []
+                                          )
+                                        )
+                                      )
+                                    ]
+                                  : []
+                              }
                               value={technologies.technologies}
                               onChange={(event: React.SyntheticEvent, newValue: string[]) => {
                                 if (newValue.includes('All')) {
@@ -2552,6 +2936,14 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                     technologies: newValue.filter(v => v !== 'All')
                                   })
                                 }
+                                console.log(technologies.technologies.length)
+                                console.log(selectedTechCategories.length)
+                                if (selectedTechCategories.length === 0) {
+                                  setTechnologies({
+                                    mode: 'allOf',
+                                    technologies: []
+                                  })
+                                }
                               }}
                               renderInput={params => (
                                 <TextField
@@ -2563,6 +2955,59 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                   }
                                 />
                               )}
+                              renderTags={(value: string[], getTagProps) =>
+                                value.length <= 3 ? (
+                                  // If 3 or fewer items, show all
+                                  value.map((option: string, index: number) => {
+                                    const { key, ...tagProps } = getTagProps({ index })
+                                    return (
+                                      <Chip
+                                        key={key}
+                                        {...tagProps}
+                                        variant='outlined'
+                                        label={option}
+                                        sx={{
+                                          border: `1px solid ${theme.palette.primary.main}`,
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main
+                                          }
+                                        }}
+                                      />
+                                    )
+                                  })
+                                ) : (
+                                  // If more than 3 items, show first 3 plus count
+                                  <>
+                                    {value.slice(0, 3).map((option: string, index: number) => {
+                                      const { key, ...tagProps } = getTagProps({ index })
+                                      return (
+                                        <Chip
+                                          key={key}
+                                          {...tagProps}
+                                          variant='outlined'
+                                          label={option}
+                                          sx={{
+                                            border: `1px solid ${theme.palette.primary.main}`,
+                                            color: theme.palette.primary.main,
+                                            '& .MuiChip-deleteIcon': {
+                                              color: theme.palette.primary.main
+                                            }
+                                          }}
+                                        />
+                                      )
+                                    })}
+                                    <Chip
+                                      label={`+${value.length - 3}`}
+                                      variant='outlined'
+                                      sx={{
+                                        border: `1px solid ${theme.palette.primary.main}`,
+                                        color: theme.palette.primary.main
+                                      }}
+                                    />
+                                  </>
+                                )
+                              }
                               disabled={selectedTechCategories.length === 0}
                               componentsProps={{
                                 popper: {
@@ -2955,6 +3400,20 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                     newDepts.splice(index, 1)
                                     setDepartmentSizes(newDepts)
                                   }}
+                                  variant='outlined'
+                                  sx={{
+                                    '&.MuiChip-root': {
+                                      bgcolor: 'white !important',
+
+                                      color: theme.palette.primary.main,
+                                      '& .MuiChip-deleteIcon': {
+                                        color: theme.palette.primary.main,
+                                        '&:hover': {
+                                          color: theme.palette.grey[500]
+                                        }
+                                      }
+                                    }
+                                  }}
                                 />
                               ))}
                             </Box>
@@ -3047,7 +3506,66 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                   ...industriesCategories,
                                   industryCategories: newValue
                                 })
+                                if (newValue.length === 0) {
+                                  setIndustries({
+                                    mode: industries.mode, // Preserve existing mode
+                                    industries: []
+                                  })
+                                }
                               }}
+                              renderTags={(value: string[], getTagProps) =>
+                                value.length <= 3 ? (
+                                  // If 3 or fewer items, show all
+                                  value.map((option: string, index: number) => {
+                                    const { key, ...tagProps } = getTagProps({ index })
+                                    return (
+                                      <Chip
+                                        key={key}
+                                        {...tagProps}
+                                        variant='outlined'
+                                        label={option}
+                                        sx={{
+                                          border: `1px solid ${theme.palette.primary.main}`,
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main
+                                          }
+                                        }}
+                                      />
+                                    )
+                                  })
+                                ) : (
+                                  // If more than 3 items, show first 3 plus count
+                                  <>
+                                    {value.slice(0, 3).map((option: string, index: number) => {
+                                      const { key, ...tagProps } = getTagProps({ index })
+                                      return (
+                                        <Chip
+                                          key={key}
+                                          {...tagProps}
+                                          variant='outlined'
+                                          label={option}
+                                          sx={{
+                                            border: `1px solid ${theme.palette.primary.main}`,
+                                            color: theme.palette.primary.main,
+                                            '& .MuiChip-deleteIcon': {
+                                              color: theme.palette.primary.main
+                                            }
+                                          }}
+                                        />
+                                      )
+                                    })}
+                                    <Chip
+                                      label={`+${value.length - 3}`}
+                                      variant='outlined'
+                                      sx={{
+                                        border: `1px solid ${theme.palette.primary.main}`,
+                                        color: theme.palette.primary.main
+                                      }}
+                                    />
+                                  </>
+                                )
+                              }
                               componentsProps={{
                                 popper: {
                                   sx: {
@@ -3086,15 +3604,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                           </Box>
                         </FormControl>
                       </ListItem>
-                      {/* <Accordion
-                        expanded={expandedIndustries === 'industries'}
-                        onChange={handleIndustriesAccordionChange('industries')}
-                        sx={{ bgcolor: 'primary.white' }}
-                      >
-                        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                          <Typography>Industries</Typography>
-                        </AccordionSummary>
-                        <AccordionDetails>*/}
+
                       <ListItem>
                         <FormControl fullWidth>
                           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -3127,9 +3637,72 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                   )
                                 )
                               ]}
+                              renderTags={(value: string[], getTagProps) =>
+                                value.length <= 3 ? (
+                                  // If 3 or fewer items, show all
+                                  value.map((option: string, index: number) => {
+                                    const { key, ...tagProps } = getTagProps({ index })
+                                    return (
+                                      <Chip
+                                        key={key}
+                                        {...tagProps}
+                                        variant='outlined'
+                                        label={option}
+                                        sx={{
+                                          border: `1px solid ${theme.palette.primary.main}`,
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main
+                                          }
+                                        }}
+                                      />
+                                    )
+                                  })
+                                ) : (
+                                  // If more than 3 items, show first 3 plus count
+                                  <>
+                                    {value.slice(0, 3).map((option: string, index: number) => {
+                                      const { key, ...tagProps } = getTagProps({ index })
+                                      return (
+                                        <Chip
+                                          key={key}
+                                          {...tagProps}
+                                          variant='outlined'
+                                          label={option}
+                                          sx={{
+                                            border: `1px solid ${theme.palette.primary.main}`,
+                                            color: theme.palette.primary.main,
+                                            '& .MuiChip-deleteIcon': {
+                                              color: theme.palette.primary.main
+                                            }
+                                          }}
+                                        />
+                                      )
+                                    })}
+                                    <Chip
+                                      label={`+${value.length - 3}`}
+                                      variant='outlined'
+                                      sx={{
+                                        border: `1px solid ${theme.palette.primary.main}`,
+                                        color: theme.palette.primary.main
+                                      }}
+                                    />
+                                  </>
+                                )
+                              }
                               componentsProps={{
                                 popper: {
                                   sx: {
+                                    '& .MuiChip-root': {
+                                      bgcolor: 'white !important',
+                                      color: theme.palette.primary.main,
+                                      '& .MuiChip-deleteIcon': {
+                                        color: theme.palette.primary.main,
+                                        '&:hover': {
+                                          color: theme.palette.grey[500]
+                                        }
+                                      }
+                                    },
                                     '& .MuiAutocomplete-listbox': {
                                       '&::-webkit-scrollbar': {
                                         mt: 10,
@@ -3162,6 +3735,13 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                               }}
                               value={industries.industries}
                               onChange={(event, newValue) => {
+                                if (industriesCategories.industryCategories.length < 1) {
+                                  setIndustries({
+                                    mode: 'allOf',
+                                    industries: []
+                                  })
+                                }
+
                                 if (newValue.includes('All')) {
                                   // If 'All' is selected, add all industries from selected categories
                                   const allIndustries = industriesCategories.industryCategories.flatMap(
@@ -3254,12 +3834,74 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                             options={industryCat}
                             value={excludeIndustryCategories}
                             onChange={(event, newValue) => {
+                              if (newValue.length === 0) {
+                                setIndustries({
+                                  mode: industries.mode, // Preserve existing mode
+                                  industries: []
+                                })
+                              }
                               setExcludeIndustryCategories(newValue)
+                              if (newValue.length === 0) {
+                                setExcludeIndustries([])
+                              }
                             }}
                             sx={{ bgcolor: 'primary.white' }}
                             renderInput={params => (
                               <TextField {...params} placeholder='Select exclude industry categories' />
                             )}
+                            renderTags={(value: string[], getTagProps) =>
+                              value.length <= 3 ? (
+                                // If 3 or fewer items, show all
+                                value.map((option: string, index: number) => {
+                                  const { key, ...tagProps } = getTagProps({ index })
+                                  return (
+                                    <Chip
+                                      key={key}
+                                      {...tagProps}
+                                      variant='outlined'
+                                      label={option}
+                                      sx={{
+                                        border: `1px solid ${theme.palette.primary.main}`,
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main
+                                        }
+                                      }}
+                                    />
+                                  )
+                                })
+                              ) : (
+                                // If more than 3 items, show first 3 plus count
+                                <>
+                                  {value.slice(0, 3).map((option: string, index: number) => {
+                                    const { key, ...tagProps } = getTagProps({ index })
+                                    return (
+                                      <Chip
+                                        key={key}
+                                        {...tagProps}
+                                        variant='outlined'
+                                        label={option}
+                                        sx={{
+                                          border: `1px solid ${theme.palette.primary.main}`,
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main
+                                          }
+                                        }}
+                                      />
+                                    )
+                                  })}
+                                  <Chip
+                                    label={`+${value.length - 3}`}
+                                    variant='outlined'
+                                    sx={{
+                                      border: `1px solid ${theme.palette.primary.main}`,
+                                      color: theme.palette.primary.main
+                                    }}
+                                  />
+                                </>
+                              )
+                            }
                             componentsProps={{
                               popper: {
                                 sx: {
@@ -3305,6 +3947,59 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                 new Set(excludeIndustryCategories.flatMap(category => industryMap[category] || []))
                               )
                             ]}
+                            renderTags={(value: string[], getTagProps) =>
+                              value.length <= 3 ? (
+                                // If 3 or fewer items, show all
+                                value.map((option: string, index: number) => {
+                                  const { key, ...tagProps } = getTagProps({ index })
+                                  return (
+                                    <Chip
+                                      key={key}
+                                      {...tagProps}
+                                      variant='outlined'
+                                      label={option}
+                                      sx={{
+                                        border: `1px solid ${theme.palette.primary.main}`,
+                                        color: theme.palette.primary.main,
+                                        '& .MuiChip-deleteIcon': {
+                                          color: theme.palette.primary.main
+                                        }
+                                      }}
+                                    />
+                                  )
+                                })
+                              ) : (
+                                // If more than 3 items, show first 3 plus count
+                                <>
+                                  {value.slice(0, 3).map((option: string, index: number) => {
+                                    const { key, ...tagProps } = getTagProps({ index })
+                                    return (
+                                      <Chip
+                                        key={key}
+                                        {...tagProps}
+                                        variant='outlined'
+                                        label={option}
+                                        sx={{
+                                          border: `1px solid ${theme.palette.primary.main}`,
+                                          color: theme.palette.primary.main,
+                                          '& .MuiChip-deleteIcon': {
+                                            color: theme.palette.primary.main
+                                          }
+                                        }}
+                                      />
+                                    )
+                                  })}
+                                  <Chip
+                                    label={`+${value.length - 3}`}
+                                    variant='outlined'
+                                    sx={{
+                                      border: `1px solid ${theme.palette.primary.main}`,
+                                      color: theme.palette.primary.main
+                                    }}
+                                  />
+                                </>
+                              )
+                            }
                             value={excludeIndustries}
                             onChange={(event, newValue) => {
                               if (newValue.includes('All')) {
@@ -3314,6 +4009,9 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
                                 setExcludeIndustries(Array.from(new Set(allIndustries)))
                               } else {
                                 setExcludeIndustries(newValue.filter(v => v !== 'All'))
+                              }
+                              if (excludeIndustryCategories.length === 0) {
+                                setExcludeIndustries([])
                               }
                             }}
                             renderInput={params => (
