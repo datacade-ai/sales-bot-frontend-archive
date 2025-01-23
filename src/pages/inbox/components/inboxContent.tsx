@@ -45,6 +45,7 @@ const InboxContent: React.FC = () => {
     { label: 'Out of Office', value: ClassificationType.OUT_OF_OFFICE, selected: false }
   ])
   const [showContactedOnly, setShowContactedOnly] = useState(false)
+
   const [remountKey, setRemountKey] = useState(0)
   const {
     emailData,

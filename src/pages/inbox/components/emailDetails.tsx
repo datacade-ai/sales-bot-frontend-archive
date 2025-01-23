@@ -97,7 +97,9 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   const theme = useTheme()
   const [isCollapsed, setIsCollapsed] = useState(true)
   const [editorState, setEditorState] = useState(EditorState.createEmpty())
-  const { emailData, scheduledMessages, fetchEmailsForThread } = useInbox()
+  const { emailData, scheduledMessages, fetchEmailsForThread, selectedId } = useInbox()
+  console.log('scheduledMessages in emailDetails', scheduledMessages)
+  console.log('selectedId in emailDetails', selectedId)
   const [lastVisibleEmailId, setLastVisibleEmailId] = useState<string | null>(null)
   const [visibleEmailId, setVisibleEmailId] = useState<string | null>(null)
   const observerRef = useRef<IntersectionObserver | null>(null)
@@ -251,7 +253,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
 
   // Find the scheduled message if in scheduled view
   const scheduledMessage =
-    viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED() === threadId) : undefined
+    // viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED() === threadId) : undefined
+    viewType === 'scheduled' ? scheduledMessages.find(msg => msg.messageId === selectedId) : undefined
 
   const groupEmails = (emails: EmailMessage[]): EmailGroup[] => {
     if (emails.length <= 1) {
@@ -834,11 +837,27 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   }, [threadId, viewType])
 
   useEffect(() => {
-    // Sample interaction timeline data
-    const sampleInteractions: InteractionType[] = []
-    console.log('currentEmailData before moving data', currentEmailData)
-    // Combine sample interactions with email interactions
-    if (currentEmailData.length > 0) {
+    // Create interactions array based on view type
+    if (viewType === 'scheduled' && scheduledMessage) {
+      // Handle scheduled message view
+      const scheduledInteraction: InteractionType = {
+        id: scheduledMessage.messageId.toString(),
+        type: 'email',
+        direction: 'outgoing', // Scheduled messages are always outgoing
+        content: scheduledMessage.body,
+        timestamp: scheduledMessage.sendingFrom,
+        metadata: {
+          subject: scheduledMessage.subject,
+          sentTo: scheduledMessage.sendingTo,
+          mailBoxAccount: {
+            // email: scheduledMessage.mailboxAccount?.email || ''
+            email: scheduledMessage.lead.email
+          }
+        }
+      }
+      setInteractions([scheduledInteraction])
+    } else if (currentEmailData.length > 0) {
+      // Handle regular email thread view
       const emailInteractions: InteractionType[] = currentEmailData.map(email => ({
         id: String(email.messageId),
         type: 'email',
@@ -847,22 +866,16 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
         timestamp: email.createdAt,
         metadata: {
           subject: thread?.subject || '',
-          sentTo: email.thread?.sentTo,
+          sentTo: email.sentTo || thread?.email,
           mailBoxAccount: {
             email: email.thread?.mailboxAccount?.email || ''
           }
         }
       }))
 
-      // Combine and sort all interactions by timestamp
-      const allInteractions = [...sampleInteractions, ...emailInteractions].sort(
-        (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-      )
-
-      setInteractions(allInteractions)
+      setInteractions(emailInteractions)
     }
-    console.log('interactions after giving it data', interactions)
-  }, [currentEmailData, thread?.subject])
+  }, [currentEmailData, scheduledMessage, viewType, thread?.subject])
 
   return (
     <AnimatePresence mode='wait'>

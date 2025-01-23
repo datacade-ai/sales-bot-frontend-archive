@@ -71,11 +71,12 @@ type EmailListProps = {
 const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThreadId, viewType }) => {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
-  const { markEmailAsRead } = useInbox()
+  const { markEmailAsRead, setSelectedId } = useInbox()
 
   const handleThreadClick = async (thread: InboxThreadType | ScheduledMessage) => {
     if (viewType === 'scheduled') {
       const scheduledMessage = thread as ScheduledMessage
+      setSelectedId(scheduledMessage.messageId)
       onSelect(scheduledMessage.messageId.toString())
     } else {
       const emailThread = thread as InboxThreadType
@@ -90,6 +91,7 @@ const EmailList: React.FC<EmailListProps> = ({ threads, onSelect, selectedThread
   const renderListItem = (item: InboxThreadType | ScheduledMessage) => {
     if (viewType === 'scheduled') {
       const message = item as ScheduledMessage
+      console.log('message in list', message)
       return (
         <ListItem
           button

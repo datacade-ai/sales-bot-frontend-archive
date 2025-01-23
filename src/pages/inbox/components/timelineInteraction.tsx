@@ -65,6 +65,8 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
   const isEmail = interaction.type === 'email'
 
   const renderEmailContent = () => {
+    console.log('interaction in renderEmailContent', interaction)
+    console.log('isEmail in renderEmailContent', isEmail)
     if (!isEmail) return null
 
     const parseEmailBody = (content: string) => {
@@ -121,7 +123,8 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
             }}
           >
             {isOutgoing
-              ? `From: ${interaction.metadata?.mailBoxAccount.email}`
+              ? // ? `From: ${interaction.metadata?.mailBoxAccount.email}`
+                `From: You`
               : `From: ${interaction.metadata?.sentTo}`}
           </div>
 
