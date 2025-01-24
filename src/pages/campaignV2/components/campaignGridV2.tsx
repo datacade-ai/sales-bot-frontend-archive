@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography'
 import { CampaignContext } from 'src/context/campaignV2/campaignV2Context'
 import ExistingCampaignCard from './editCampaignCardV2'
 import CreateNewCampaignCard from './createCampaignCardV2'
+import { motion } from 'framer-motion'
 
 const CampaignGrid: React.FC = () => {
   const { campaigns, fetchCampaigns } = useContext(CampaignContext)
@@ -40,12 +41,26 @@ const CampaignGrid: React.FC = () => {
         <Grid container spacing={2} px={0}>
           {isLoading ? (
             <Grid item xs={12} display='flex' justifyContent='center' alignItems='center' height='50vh'>
-              <CircularProgress />
+              <motion.div
+                initial={{ opacity: 0, x: 200 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -200 }}
+                transition={{ duration: 0.5 }}
+              >
+                <CircularProgress />
+              </motion.div>
             </Grid>
           ) : campaigns.length > 0 ? (
-            campaigns.map(campaign => (
-              <Grid item xs={12} md={12} key={campaign.id}>
-                <ExistingCampaignCard campaign={campaign} />
+            campaigns.map((campaign, index) => (
+              <Grid item xs={12} md={6} key={campaign.id}>
+                <motion.div
+                  initial={{ opacity: 0, x: -100 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 100 }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                >
+                  <ExistingCampaignCard campaign={campaign} />
+                </motion.div>
               </Grid>
             ))
           ) : (

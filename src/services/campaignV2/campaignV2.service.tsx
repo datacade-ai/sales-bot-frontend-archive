@@ -25,10 +25,8 @@ interface CampaignDetails {
   purpose: string
   productServiceName: string
   productService: 'product' | 'service'
-  // approach: string
   targetCompanyProductService: 'product' | 'service'
   pricePerYearUSD: number
-  // jobTitles: string[]
   painPoints: string[]
   keyFeatures: string[]
   proofPoints: string[]
@@ -51,6 +49,7 @@ export interface CampaignSettings {
   dayOfWeek: number[]
   // emailSendTime: string
   // timezone: string
+  workflow?: any
 }
 
 interface NumEmployeesRange {
@@ -99,6 +98,7 @@ export interface companiesFilters {
   companySizes?: string[] // maxItems: 10
   ecommerce?: boolean // maxItems: 10
   yearFounded?: yearFounded | null
+  // keywords?: string[] // maxItems: 10
   // countriesCount?: {
   //   to: number
   //   from: number
@@ -199,23 +199,21 @@ export interface companiesFilters {
   >
 }
 
-export const pausePlayCampaign = async (campaignId: number, isActive: boolean) => {
-  const route = `/campaigns/change-status/${campaignId}`
-  const response = await postRequest(route, { isActive })
-  return response
-}
-
 export interface CreateCampaignPayload {
   campaign: {
     name: string
   }
   campaignDetails: CampaignDetails
-  campaignSettings: CampaignSettings
+  campaignSettings: CampaignSettings & {
+    workflowId?: number
+  }
   searchParameters: {}
   peopleFilters: peopleFilters
   companiesFilters: companiesFilters
   campaignMailboxes: any[]
   leadSource: 'CSV' | 'Lead Database'
+  workflowId: number
+  campaignLinkedinAccounts: number[]
 }
 
 // Function to create a campaign
@@ -229,6 +227,12 @@ export const createCampaign = async (payload: CreateCampaignPayload): Promise<an
     console.error('Error in createCampaign:', error)
     throw error
   }
+}
+
+export const pausePlayCampaign = async (campaignId: number, isActive: boolean) => {
+  const route = `/campaigns/change-status/${campaignId}`
+  const response = await postRequest(route, { isActive })
+  return response
 }
 
 // New interfaces for the getCampaigns response
@@ -315,9 +319,10 @@ export const getAIApproaches = async (): Promise<AIApproach[]> => {
 
 // Updated interface for the generate email payload
 export interface GenerateEmailInstruction {
-  type: string
+  type: MessageType
   order: number
   instruction: string
+  // isCustom: boolean
 }
 
 export interface GenerateEmailPayload {
@@ -331,28 +336,43 @@ export interface GenerateEmailPayload {
   personalityId: number
   languageId: number
   product_service_name: string
+  // LinkedIn specific fields
+  linkedin_headline?: string
+  linkedin_summary?: string
+  linkedin_current_position?: string
+  linkedin_company?: string
+  linkedin_industry?: string
+  linkedin_mutual_connections?: number
+  linkedin_profile_url?: string
 }
 
-// Update or add this interface
+// Export the interfaces
+export interface GeneratedContent {
+  type: MessageType
+  order: number
+  body: string
+  subject: string | null
+}
+
+export interface GenerationContext {
+  instructions: GenerateEmailInstruction[]
+  lead: any | null
+  campaignId: number | null
+  userOrganizationId: number | null
+  leadId: number | null
+}
+
 export interface GenerateEmailResponse {
-  success: boolean
-  data: {
-    type: 'email' | 'subject' | 'followup'
-    order: number
-    body: string
-    subject?: string
-  }[]
+  contents: GeneratedContent[]
+  context: GenerationContext
 }
 
-// Updated function to generate email
+// Update the generateEmail function
 export const generateEmail = async (payload: GenerateEmailPayload): Promise<GenerateEmailResponse> => {
   try {
-    const route = '/ai/generate-email'
+    const route = '/content/generate-sample'
     const response = await postRequest(route, payload, { timeout: 180000 })
-    return {
-      success: true,
-      data: response.content // Assuming the API returns the content directly
-    }
+    return response // Return the raw response as it matches our interface
   } catch (error) {
     console.error('Error in generateEmail:', error)
     throw error
@@ -368,7 +388,7 @@ export interface AITone {
 // New function to get AI tones
 export const getAITones = async (): Promise<AITone[]> => {
   try {
-    const route = '/ai/tones'
+    const route = '/content/tones'
     const response = await getRequest(route)
     return response
   } catch (error) {
@@ -386,7 +406,7 @@ export interface AIPersonality {
 // New function to get AI personalities
 export const getAIPersonalities = async (): Promise<AIPersonality[]> => {
   try {
-    const route = '/ai/personalities'
+    const route = '/content/personalities'
     const response = await getRequest(route)
     return response
   } catch (error) {
@@ -405,7 +425,7 @@ export interface AILanguage {
 // New function to get AI languages
 export const getAILanguages = async (): Promise<AILanguage[]> => {
   try {
-    const route = '/ai/languages'
+    const route = '/content/languages'
     const response = await getRequest(route)
     return response
   } catch (error) {
@@ -558,7 +578,9 @@ export interface PersonaEdit {
     userOrganizationId: number | null
   }
 }
+
 export interface CampaignEdit {
+  campaignLinkedinAccounts: never[]
   id: number
   parentId?: number
   createdAt: string
@@ -584,17 +606,20 @@ export interface CampaignEdit {
   personalityId: number
   languageId: number
   personas: PersonaEdit[]
-  // peopleFilters
+  campaignSettings?: {
+    workflow: any
+    allowSendingFrom: string
+    allowSendingTo: string
+    followups: Followup[]
+    dayOfWeek: number[]
+  }
   seniorities: string[] | null
   jobTitles: string[] | null
   excludeJobTitles: string[] | null
   departments: string[] | null
   countries: string[] | null
-  //   states: states[] | null
   keywordsPeople: string[] | null
-  // companiesFilters
-  lookalikeDomains?: string[] | null // maxItems: 10
-  //   minScore: number
+  lookalikeDomains?: string[] | null
   includeDomains: string[] | null
   excludeDomains: string[] | null
   companySizes: ('1-10' | '11-50' | '51-200' | '201-500' | '501-1000' | '1001-5000' | '5001-10000' | '10001+')[] | null
@@ -604,23 +629,17 @@ export interface CampaignEdit {
     medias: ('facebook' | 'twitter' | 'linkedin' | 'youtube' | 'instagram' | 'pinterest' | 'tiktok')[]
   } | null
   yearFounded: yearFounded | null
-
   revenues: ('0-1M' | '1-10M' | '10-50M' | '50-100M' | '100-500M' | '500-1000M' | '>1000M')[] | null
   employeeCountOcean: {
     to: number | null
     from: number | null
   }
   webTrafficVisits: webTrafficVisits | null
-
-  // headquarterGeolocation: headquarterGeolocation | null
-  //   geolocation: geolocation | null
-
   departmentSizes: departmentSizes[] | null
   keywordsCompanies?: {
     mode: string
     keywords: string[]
   } | null
-  // states: states[] | null
   employeeCountLinkedin?: {
     to: number | null
     from: number | null
@@ -695,4 +714,13 @@ export interface CampaignEdit {
   > | null
   campaignMailboxes: any[]
   leadSource: 'CSV' | 'Lead Database'
+  workflowId: number
 }
+
+export type MessageType =
+  | 'subject'
+  | 'email'
+  | 'followup'
+  | 'linkedin_message'
+  | 'linkedin_followup'
+  | 'linkedin_connection_message'

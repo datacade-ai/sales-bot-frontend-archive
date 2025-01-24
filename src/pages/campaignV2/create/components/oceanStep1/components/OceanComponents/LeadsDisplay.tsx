@@ -538,6 +538,7 @@ function LeadsDisplay() {
           justifyContent: 'center',
           py: 8,
           px: 4,
+          m: 1,
           textAlign: 'center',
           backgroundColor: '#FFFFFF',
           borderRadius: '16px',
@@ -676,7 +677,10 @@ function LeadsDisplay() {
         sx={{
           flex: 1,
           px: 4,
-          pb: 4,
+          pb: {
+            xs: 2,
+            md: 4
+          },
           '& .MuiDataGrid-root': {
             border: 'none',
             backgroundColor: '#FFFFFF',

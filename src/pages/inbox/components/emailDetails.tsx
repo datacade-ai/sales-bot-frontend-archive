@@ -11,12 +11,13 @@ import {
   Button,
   CircularProgress,
   Alert,
-  Snackbar
+  Snackbar,
+  IconButton
 } from '@mui/material'
 import { formatDistanceToNow } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
-import { EmailMessage, getFollowUpMessagesApi, FollowUpMessage } from 'src/services/inbox/inbox.service'
+import { EmailMessage, getFollowUpMessagesApi, FollowUpMessage, CommunicationDetail, InboxLead } from 'src/services/inbox/inbox.service'
 import { EditorState, convertToRaw, ContentState } from 'draft-js'
 import dynamic from 'next/dynamic'
 import draftToHtml from 'draftjs-to-html'
@@ -24,7 +25,7 @@ import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
 import { replyToEmailApi } from 'src/services/inbox/inbox.service'
 import { domToReact } from 'html-react-parser'
 import { decodeEmailBody } from 'src/context/inbox/InboxContext'
-import { SendHorizonal } from 'lucide-react'
+import { SendHorizonal, X } from 'lucide-react'
 import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
 import { useEffect, useMemo } from 'react'
 import { useRef } from 'react'
@@ -32,68 +33,50 @@ import { useState } from 'react'
 import CommunicationTimeline from './communicationTimeline'
 import TimelineInteraction from './timelineInteraction'
 import { Timeline } from '@mui/lab'
+import { InteractionType } from './timelineInteraction'
 
 // Dynamically import the Editor component
 const Editor = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), { ssr: false })
 
-interface InboxThreadType {
-  createdAt: string
-  threadId: string
-  subject: string
-  firstName: string
-  lastName: string
-  photoURL: string
-  email: string
-  lastInteractedAt: string | null
-  isRead: boolean
-  generatedMessage?: {
-    id: number
-    subject: string
-    lead?: {
-      id: number
-      firstName: string
-      lastName: string
-      photoURL: string
-      email: string
-    }
-  }
-}
-
-// Define the EmailDetailsProps interface
-interface EmailDetailsProps {
-  thread?: InboxThreadType
-  threadId: string
-  subject: string
-  onClose: () => void
-  viewType: 'conversations' | 'scheduled'
-}
-
 interface EmailGroup {
   type: 'group' | 'single' | 'collapsed'
-  messages: EmailMessage[]
+  messages: CommunicationDetail[]
   count?: number
   date?: string
 }
 
-interface InteractionType {
-  id: string
-  type: 'email' | 'linkedin_connect' | 'linkedin_accept' | 'linkedin_inmail' | 'linkedin_message'
-  direction: 'incoming' | 'outgoing'
-  content: string
-  timestamp: string
-  status?: 'pending' | 'sent' | 'delivered' | 'read' | 'accepted'
-  metadata?: {
-    subject?: string
-    connectionNote?: string
-    sentTo?: string
-    profileUrl?: string
-    mailBoxAccount: {
-      email: string
-    }
-  }
+// interface InteractionType {
+//   id: string
+//   type: 'email' | 'linkedin_connect' | 'linkedin_accept' | 'linkedin_inmail' | 'linkedin_message'
+//   direction: 'incoming' | 'outgoing'
+//   content: string
+//   timestamp: string
+//   status?: 'pending' | 'sent' | 'delivered' | 'read' | 'accepted'
+//   metadata?: {
+//     subject?: string
+//     connectionNote?: string
+//     sentTo?: string
+//     profileUrl?: string
+//     mailBoxAccount: {
+//       email: string
+//     }
+//   }
+// }
+
+// Update the EmailDetailsProps interface
+interface EmailDetailsProps {
+  thread?: InboxLead
+  threadId: string
+  onClose: () => void
+  viewType: 'conversations' | 'scheduled'
 }
 
-const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, onClose, viewType }) => {
+const EmailDetails: React.FC<EmailDetailsProps> = ({ 
+  thread, 
+  threadId, 
+  onClose, 
+  viewType 
+}) => {
   const theme = useTheme()
   const [isCollapsed, setIsCollapsed] = useState(true)
   const [editorState, setEditorState] = useState(EditorState.createEmpty())
@@ -109,7 +92,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   const containerRef = useRef<HTMLDivElement>(null)
   const [isLoadingThread, setIsLoadingThread] = useState(false)
   const [currentThreadId, setCurrentThreadId] = useState(threadId)
-  const [currentEmailData, setCurrentEmailData] = useState<EmailMessage[]>([])
+  const [currentEmailData, setCurrentEmailData] = useState<CommunicationDetail[]>([])
   const [isAnimating, setIsAnimating] = useState(false)
   const [followUpMessages, setFollowUpMessages] = useState<FollowUpMessage[]>([])
   const [showCollapseButton, setShowCollapseButton] = useState(false)
@@ -127,66 +110,53 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   const [interactions, setInteractions] = useState<InteractionType[]>([])
 
   // Add these helper functions
-  const getSenderDisplay = (email: EmailMessage) => {
-    if (!email.sendFrom) return 'You' // Default to 'You' if sendFrom is undefined
-    return email.isIncoming ? email.sendFrom.split('@')[0] : 'You'
-  }
+  // const getSenderDisplay = (email: CommunicationDetail) => {
+  //   if (!email.sendFrom) return 'You' // Default to 'You' if sendFrom is undefined
+  //   return email.isIncoming ? email.sendFrom.split('@')[0] : 'You'
+  // }
 
   const parseEmailBody = (body: string, isScheduled: boolean = false) => {
     if (isScheduled) {
       const sanitizedHtml = DOMPurify.sanitize(body, {
-        ALLOWED_TAGS: [
-          'div',
-          'p',
-          'br',
-          'strong',
-          'em',
-          'i',
-          'b',
-          'u',
-          'a',
-          'ul',
-          'ol',
-          'li',
-          'img',
-          'span',
-          'blockquote'
-        ],
+        ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span'],
         ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
       })
       return <div dangerouslySetInnerHTML={{ __html: sanitizedHtml }} />
     }
 
     try {
-      const decodedHtml = decodeEmailBody(body)
+      // Create a temporary div to parse the HTML
+      const parser = new DOMParser()
+      
+      // Clean up escaped characters
+      let cleanedHtml = body
+        .replace(/\\n/g, '\n')
+        .replace(/\\r/g, '\r')
+        .replace(/\\"/g, '"')
 
-      // Look for common quote indicators
-      const quotePatterns = [
-        '<div class="gmail_quote"',
-        '<blockquote class="gmail_quote"',
-        'On .* wrote:',
-        '________________________________',
-        '------ Original Message ------',
-        '-----Original Message-----'
-      ]
+      // Parse the HTML string
+      const doc = parser.parseFromString(cleanedHtml, 'text/html')
 
-      let cleanedHtml = decodedHtml
-      for (const pattern of quotePatterns) {
-        const regex = new RegExp(`(${pattern}).*$`, 's') // 's' flag for multiline
-        cleanedHtml = cleanedHtml.replace(regex, '')
+      // Remove all gmail_quote elements and their contents
+      const quoteElements = doc.querySelectorAll('.gmail_quote, .gmail_quote_container, blockquote')
+      quoteElements.forEach(element => element.remove())
+
+      // Get the first div[dir="auto"] if it exists
+      const firstMessage = doc.querySelector('div[dir="auto"]')
+      
+      if (firstMessage) {
+        const sanitizedHtml = DOMPurify.sanitize(firstMessage.innerHTML, {
+          ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span'],
+          ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
+        })
+
+        return <div dangerouslySetInnerHTML={{ __html: sanitizedHtml }} />
       }
 
-      // Sanitize the final HTML
-      const sanitizedHtml = DOMPurify.sanitize(cleanedHtml.trim(), {
-        ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span'],
-        ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
-      })
-
-      return <div dangerouslySetInnerHTML={{ __html: sanitizedHtml || body }} />
+      return <div></div>
     } catch (error) {
       console.error('Error parsing email body:', error)
-      // Fallback to displaying the raw body if parsing fails
-      return <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(body) }} />
+      return <div></div>
     }
   }
 
@@ -206,19 +176,18 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
         reply: content
       })
 
-      const newEmail: EmailMessage = {
-        messageId: `sent-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        body: content,
+      const newEmail: CommunicationDetail = {
         isIncoming: false,
-        sendFrom: 'You',
-        sentTo: thread?.email || ''
+        type: 'email',
+        body: content,
+        subject: null,
+        classificationType: 'No Response',
+        mailbox: thread?.type || ''
       }
 
       setCurrentEmailData(prevEmails => [...prevEmails, newEmail])
       setEditorState(EditorState.createEmpty())
 
-      // Show success alert
       setAlertState({
         open: true,
         message: 'Reply sent but it may take a minute to update the thread',
@@ -236,7 +205,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
       }, 100)
     } catch (error) {
       console.error('Error sending reply:', error)
-      // Show error alert
       setAlertState({
         open: true,
         message: 'Failed to send reply. Please try again.',
@@ -256,7 +224,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
     // viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED() === threadId) : undefined
     viewType === 'scheduled' ? scheduledMessages.find(msg => msg.messageId === selectedId) : undefined
 
-  const groupEmails = (emails: EmailMessage[]): EmailGroup[] => {
+  const groupEmails = (emails: CommunicationDetail[]): EmailGroup[] => {
     if (emails.length <= 1) {
       return [
         {
@@ -339,19 +307,14 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
 
   // Add this effect to handle thread changes
   useEffect(() => {
-    const loadThreadData = async () => {
-      if (threadId !== currentThreadId) {
-        setIsLoadingThread(true)
-        try {
-          await fetchEmailsForThread(threadId)
-          setCurrentThreadId(threadId)
-        } finally {
-          setIsLoadingThread(false)
-        }
+    const fetchThreadData = async () => {
+      if (threadId) {
+        // Convert threadId to number
+        await fetchEmailsForThread(Number(threadId))
       }
     }
 
-    loadThreadData()
+    fetchThreadData()
   }, [threadId])
 
   // Update email data only after loading is complete
@@ -367,34 +330,34 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
 
     if (viewType === 'scheduled' && scheduledMessage) {
       return [
-        {
-          type: 'group' as const,
-          messages: [
-            {
-              messageId: scheduledMessage.messageId.toString(),
-              createdAt: scheduledMessage.sendingFrom,
-              body: scheduledMessage.body,
-              isIncoming: false,
-              sendFrom: 'You',
-              sentTo: scheduledMessage.sendingTo
-            }
-          ] as EmailMessage[]
-        }
+        // {
+        //   type: 'group' as const,
+        //   messages: [
+        //     {
+        //       // messageId: scheduledMessage.messageId.toString(),
+        //       createdAt: scheduledMessage.sendingFrom,
+        //       body: scheduledMessage.body,
+        //       isIncoming: false,
+        //       sendFrom: 'You',
+        //       sentTo: scheduledMessage.sendingTo
+        //     }
+        //   ] as CommunicationDetail[]
+        // }
       ] as EmailGroup[]
     }
     return groupEmails(currentEmailData)
   }, [currentEmailData, scheduledMessage, viewType, isLoadingThread])
 
-  const renderEmailMessage = (email: EmailMessage, isLastMessage: boolean, hasCollapsedNext: boolean) => (
+  const renderEmailMessage = (email: CommunicationDetail, isLastMessage: boolean, hasCollapsedNext: boolean) => (
     <Box
-      key={email.messageId}
+      key={email.mailbox}
       ref={(element: HTMLDivElement | null) => {
         if (element) {
-          emailRefs.current.set(email.messageId.toString(), element)
+          emailRefs.current.set(email.mailbox, element)
           observerRef.current?.observe(element)
         }
       }}
-      data-email-id={email.messageId}
+      data-email-id={email.mailbox}
       sx={{
         mb: 3,
         bgcolor: 'white',
@@ -407,7 +370,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
           <Avatar
             src={email.isIncoming ? thread?.photoURL : '/path/to/your/avatar.png'}
-            alt={getSenderDisplay(email)}
+            alt={email.isIncoming ? thread?.name || 'Lead' : 'You'}
             sx={{
               width: 56,
               height: 56,
@@ -416,10 +379,10 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
           />
           <Box sx={{ flex: 1 }}>
             <Typography variant='subtitle2' color={email.isIncoming ? 'text.primary' : 'primary.main'}>
-              {email.isIncoming ? thread?.firstName || 'Lead' : 'You'}
+              {email.isIncoming ? thread?.name || 'Lead' : 'You'}
             </Typography>
             <Typography variant='caption' color='text.secondary'>
-              {new Date(email.createdAt).toLocaleString()}
+              via {email.type === 'email' ? 'Email' : 'REDACTED'}
             </Typography>
           </Box>
         </Box>
@@ -431,7 +394,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
             borderColor: 'divider'
           }}
         >
-          {viewType === 'scheduled' ? parseEmailBody(email.body, true) : parseEmailBody(email.body)}
+          {parseEmailBody(email.body)}
         </Box>
       </Box>
     </Box>
@@ -804,7 +767,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
               >
                 {group.messages.map((email, emailIndex) => (
                   <motion.div
-                    key={`${email.messageId}-${currentThreadId}`}
+                    key={`${email.mailbox}-${currentThreadId}`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
@@ -837,45 +800,48 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
   }, [threadId, viewType])
 
   useEffect(() => {
-    // Create interactions array based on view type
-    if (viewType === 'scheduled' && scheduledMessage) {
-      // Handle scheduled message view
-      const scheduledInteraction: InteractionType = {
-        id: scheduledMessage.messageId.toString(),
-        type: 'email',
-        direction: 'outgoing', // Scheduled messages are always outgoing
-        content: scheduledMessage.body,
-        timestamp: scheduledMessage.sendingFrom,
-        metadata: {
-          subject: scheduledMessage.subject,
-          sentTo: scheduledMessage.sendingTo,
-          mailBoxAccount: {
-            // email: scheduledMessage.mailboxAccount?.email || ''
-            email: scheduledMessage.lead.email
-          }
-        }
+    // Transform communication details to interactions
+    const transformedInteractions: InteractionType[] = emailData.map((comm, index) => ({
+      id: `${index}`,
+      type: mapCommunicationType(comm.type),
+      direction: comm.isIncoming ? 'incoming' : 'outgoing',
+      content: comm.body,
+      timestamp: new Date().toISOString(),
+      metadata: {
+        subject: comm.subject,
+        mailbox: comm.mailbox,
+        classificationType: comm.classificationType
       }
-      setInteractions([scheduledInteraction])
-    } else if (currentEmailData.length > 0) {
-      // Handle regular email thread view
-      const emailInteractions: InteractionType[] = currentEmailData.map(email => ({
-        id: String(email.messageId),
-        type: 'email',
-        direction: email.isIncoming ? 'incoming' : 'outgoing',
-        content: email.body,
-        timestamp: email.createdAt,
-        metadata: {
-          subject: thread?.subject || '',
-          sentTo: email.sentTo || thread?.email,
-          mailBoxAccount: {
-            email: email.thread?.mailboxAccount?.email || ''
-          }
-        }
-      }))
+    }))
 
-      setInteractions(emailInteractions)
+    setInteractions(transformedInteractions)
+  }, [emailData])
+
+  // Add a helper function to map communication types
+  const mapCommunicationType = (type: string): InteractionType['type'] => {
+    switch (type) {
+      case 'email':
+        return 'email'
+      case 'linkedin_message':
+        return 'linkedin_message'
+      case 'linkedin_connection_with_message':
+        return 'linkedin_connection_with_message'
+      // Add any other type mappings if needed
+      default:
+        return 'linkedin_message' // Default fallback
     }
-  }, [currentEmailData, scheduledMessage, viewType, thread?.subject])
+  }
+
+  const renderHeader = () => (
+    <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+      <Typography variant='h6'>
+        {thread?.name || 'Thread Details'}
+      </Typography>
+      <IconButton onClick={onClose} sx={{ ml: 'auto' }}>
+        <X />
+      </IconButton>
+    </Box>
+  )
 
   return (
     <AnimatePresence mode='wait'>
@@ -935,15 +901,18 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
                 }}
               >
                 <AnimatePresence mode='wait'>
-                  {interactions.map((interaction, index) => (
+                  {interactions.map((interaction) => (
                     <motion.div
                       key={interaction.id}
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -20 }}
-                      transition={{ duration: 0.2, delay: index * 0.05 }}
+                      transition={{ duration: 0.2 }}
                     >
-                      <TimelineInteraction interaction={interaction} />
+                      <TimelineInteraction 
+                        key={interaction.id} 
+                        interaction={interaction} 
+                      />
                     </motion.div>
                   ))}
                 </AnimatePresence>
@@ -971,7 +940,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, subject, 
         <LeadInfoDrawer
           open={isLeadDrawerOpen}
           onClose={() => setIsLeadDrawerOpen(false)}
-          leadId={thread?.generatedMessage?.lead?.id}
+          leadId={thread?.organizationLeadId}
         />
       </motion.div>
     </AnimatePresence>

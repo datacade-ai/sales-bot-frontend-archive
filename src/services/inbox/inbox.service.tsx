@@ -33,34 +33,6 @@ export enum ClassificationType {
   OUT_OF_OFFICE = 'Out of Office'
 }
 
-// Updated function to fetch email threads
-export const getEmailThreadsApi = async (classificationTypes?: ClassificationType[]): Promise<EmailThread[]> => {
-  try {
-    let route = '/mail/get-threads'
-
-    if (classificationTypes && classificationTypes.length > 0) {
-      route += `?classificationType=${classificationTypes.join(',')}`
-    }
-
-    const response = await getRequest(route)
-
-    // Transform the response to match InboxThreadType
-    const transformedThreads: EmailThread[] = response.map((thread: any) => ({
-      ...thread,
-      subject: thread.generatedMessage?.subject ?? '',
-      firstName: thread.generatedMessage?.lead?.firstName ?? '',
-      lastName: thread.generatedMessage?.lead?.lastName ?? '',
-      photoURL: thread.generatedMessage?.lead?.photoURL ?? '',
-      email: thread.generatedMessage?.lead?.email ?? ''
-    }))
-
-    console.log('Email threads fetched successfully:', transformedThreads)
-    return transformedThreads
-  } catch (error) {
-    console.error('Error in getEmailThreadsApi:', error)
-    throw error
-  }
-}
 
 // Function to fetch emails for a specific thread using threadId
 export const getEmailsForThreadApi = async (threadId: string): Promise<EmailMessage[]> => {
@@ -169,6 +141,68 @@ export const getFollowUpMessagesApi = async (messageId: number): Promise<FollowU
     return response
   } catch (error) {
     console.error('Error fetching follow-up messages:', error)
+    throw error
+  }
+}
+
+// Add new interfaces for the response structure
+interface InboxLeadResponse {
+  data: InboxLead[]
+  meta: PaginationMeta
+}
+
+export interface InboxLead {
+  organizationLeadId: number
+  type: string
+  lastCommunicationClassification: string
+  photoURL: string
+  name: string
+  lastContactedAt: string | null
+  isRead: boolean
+}
+
+interface PaginationMeta {
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+// Add the new API method
+export const getInboxLeadsApi = async (page: number = 1, limit: number = 10): Promise<InboxLeadResponse> => {
+  try {
+    const route = `/leads/inbox?page=${page}&limit=${limit}`
+    const response = await getRequest(route)
+    console.log('Inbox leads fetched successfully:', response)
+    return response
+  } catch (error) {
+    console.error('Error in getInboxLeadsApi:', error)
+    throw error
+  }
+}
+
+// Add new interface for communication details
+export interface CommunicationDetail {
+  isIncoming: boolean
+  type: 'linkedin_message' | 'linkedin_connection_with_message' | 'email'
+  body: string
+  subject: string | null
+  classificationType: string
+  mailbox: string
+}
+
+// Add the new API method
+export const getCommunicationDetailsApi = async (leadId: number): Promise<CommunicationDetail[]> => {
+  try {
+    if (!leadId) {
+      throw new Error('Invalid leadId: leadId is required')
+    }
+    const route = `/communication/${leadId}`
+    const response = await getRequest(route)
+    console.log(`Communication details for lead ${leadId} fetched successfully:`, response)
+    return response
+  } catch (error) {
+    console.error('Error in getCommunicationDetailsApi:', error)
     throw error
   }
 }

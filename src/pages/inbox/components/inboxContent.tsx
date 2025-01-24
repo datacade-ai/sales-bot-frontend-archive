@@ -23,7 +23,7 @@ import { useInbox } from 'src/context/inbox/InboxContext'
 import { AtSign, Linkedin } from 'lucide-react'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import SearchIcon from '@mui/icons-material/Search'
-import { ClassificationType } from 'src/services/inbox/inbox.service'
+import { ClassificationType, InboxLead } from 'src/services/inbox/inbox.service'
 import { motion, AnimatePresence } from 'framer-motion'
 
 interface ClassificationFilter {
@@ -45,8 +45,8 @@ const InboxContent: React.FC = () => {
     { label: 'Out of Office', value: ClassificationType.OUT_OF_OFFICE, selected: false }
   ])
   const [showContactedOnly, setShowContactedOnly] = useState(false)
-
   const [remountKey, setRemountKey] = useState(0)
+  const [isLoading, setIsLoading] = useState(true)
   const {
     emailData,
     fetchEmailsForThread,
@@ -62,17 +62,29 @@ const InboxContent: React.FC = () => {
       setRemountKey(prev => prev + 1)
       fetchEmailThreads()
       if (selectedThreadId) {
-        fetchEmailsForThread(selectedThreadId)
+        fetchEmailsForThread(Number(selectedThreadId))
       }
     }
 
     window.addEventListener('leadReplied', handleLeadReplied)
     return () => window.removeEventListener('leadReplied', handleLeadReplied)
-  }, [fetchEmailThreads, fetchEmailsForThread, selectedThreadId])
+  }, [selectedThreadId])
 
-  const handleSelectThread = (threadId: string) => {
+  useEffect(() => {
+    const loadData = async () => {
+      if (!emailThreads.length) {
+        // Only fetch if we don't have data
+        setIsLoading(true)
+        await fetchEmailThreads()
+        setIsLoading(false)
+      }
+    }
+    loadData()
+  }, [, emailThreads.length]) // Add emailThreads.length as dependency
+
+  const handleSelectThread = async (threadId: string) => {
     setSelectedThreadId(threadId)
-    fetchEmailsForThread(threadId)
+    await fetchEmailsForThread(Number(threadId))
   }
 
   const handleCloseEmailDetails = () => {
@@ -342,6 +354,7 @@ const InboxContent: React.FC = () => {
             threads={viewType === 'conversations' ? emailThreads : scheduledMessages}
             onSelect={handleSelectThread}
             viewType={viewType}
+            isLoading={isLoading}
           />
         </Box>
       </Box>
@@ -357,12 +370,10 @@ const InboxContent: React.FC = () => {
         {selectedThreadId ? (
           <EmailDetails
             key={`details-${remountKey}`}
-            thread={viewType === 'conversations' ? emailThreads.find(t => t.threadId === selectedThreadId) : undefined}
             threadId={selectedThreadId}
-            subject={
-              viewType === 'conversations'
-                ? emailThreads.find(t => t.threadId === selectedThreadId)?.subject || ''
-                : scheduledMessages.find(m => m.messageId.toString() === selectedThreadId)?.subject || ''
+            thread={viewType === 'conversations' ? 
+              emailThreads.find(t => t.organizationLeadId.toString() === selectedThreadId) : 
+              undefined
             }
             onClose={handleCloseEmailDetails}
             viewType={viewType}

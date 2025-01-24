@@ -23,14 +23,16 @@ import {
   FormControl,
   InputLabel,
   MenuItem,
-  Divider
+  Divider,
+  Skeleton,
+  Fade
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import SearchIcon from '@mui/icons-material/Search'
 import FilterListIcon from '@mui/icons-material/FilterList'
 import { useLeads } from 'src/context/leads/LeadsContext'
 import { LeadListItem } from 'src/services/leads/leads.service'
-import { format, parseISO } from 'date-fns'
+import { format, parseISO, differenceInMinutes, differenceInHours, differenceInDays } from 'date-fns'
 import { DateRange, Range } from 'react-date-range'
 import { enUS } from 'date-fns/locale' // Import the English locale
 import 'react-date-range/dist/styles.css'
@@ -48,6 +50,69 @@ type CustomRangeValue = {
 enum LeadStatus {
   CONTACTED = 'contacted',
   NOT_CONTACTED = 'not_contacted'
+}
+
+const LeadGridSkeleton = () => {
+  const rows = 10 // Match default page size
+  const theme = useTheme()
+
+  return (
+    <Box sx={{ width: '100%', px: 5 }}>
+      {/* Header row */}
+      <Box sx={{ display: 'flex', mb: 2, py: 2, borderBottom: '1px solid rgba(0, 0, 0, 0.12)' }}>
+        <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+          <Skeleton variant='text' width={100} height={24} />
+        </Box>
+        <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+          <Skeleton variant='text' width={80} height={24} />
+        </Box>
+        <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+          <Skeleton variant='text' width={120} height={24} />
+        </Box>
+        <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+          <Skeleton variant='text' width={140} height={24} />
+        </Box>
+        <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+          <Skeleton variant='text' width={100} height={24} />
+        </Box>
+      </Box>
+
+      {/* Data rows */}
+      {Array(rows)
+        .fill(0)
+        .map((_, index) => (
+          <Box
+            key={index}
+            sx={{
+              display: 'flex',
+              py: 2,
+              borderBottom: '1px solid rgba(0, 0, 0, 0.06)',
+              '&:hover': {
+                backgroundColor: 'rgba(0, 0, 0, 0.04)'
+              }
+            }}
+          >
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Skeleton variant='circular' width={32} height={32} />
+              <Skeleton variant='text' width={120} height={24} />
+            </Box>
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+              <Skeleton variant='text' width={150} height={24} />
+            </Box>
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Skeleton variant='circular' width={30} height={30} />
+              <Skeleton variant='text' width={130} height={24} />
+            </Box>
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+              <Skeleton variant='text' width={140} height={24} />
+            </Box>
+            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+              <Skeleton variant='text' width={100} height={24} />
+            </Box>
+          </Box>
+        ))}
+    </Box>
+  )
 }
 
 const LeadGrid: React.FC = () => {
@@ -186,7 +251,9 @@ const LeadGrid: React.FC = () => {
             {params.row.firstName.charAt(0)}
             {params.row.lastName.charAt(0)}
           </Avatar>
-          <Typography variant='body2'>{params.value}</Typography>
+          <Typography variant='body2' color='primary.black'>
+            {params.value}
+          </Typography>
         </Box>
       )
     },
@@ -198,7 +265,9 @@ const LeadGrid: React.FC = () => {
       renderCell: (params: GridRenderCellParams<LeadListItem>) => (
         <Tooltip title={params.row.leadTitle} followCursor={true}>
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <Typography variant='body2'>{params.row.leadTitle}</Typography>
+            <Typography variant='body2' color='primary.black'>
+              {params.row.leadTitle}
+            </Typography>
           </Box>
         </Tooltip>
       )
@@ -210,17 +279,21 @@ const LeadGrid: React.FC = () => {
       filterable: true,
       renderCell: (params: GridRenderCellParams<LeadListItem>) => (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Avatar
-            src={params.row.companyLogoURL || '/default-company-logo.png'}
-            sx={{
-              width: 30,
-              height: 30,
-              bgcolor: theme.palette.primary.main // Fallback color when no logo
-            }}
-          >
-            {params.row.companyName?.charAt(0)}
-          </Avatar>
-          <Typography variant='body2'>{params.row.companyName}</Typography>
+          <Fade in={true} timeout={800}>
+            <Avatar
+              src={params.row.companyLogoURL || '/default-company-logo.png'}
+              sx={{
+                width: 30,
+                height: 30,
+                bgcolor: theme.palette.primary.white
+              }}
+            >
+              {params.row.companyName?.charAt(0)}
+            </Avatar>
+          </Fade>
+          <Typography variant='body2' color='primary.black'>
+            {params.row.companyName}
+          </Typography>
         </Box>
       )
     },
@@ -234,7 +307,35 @@ const LeadGrid: React.FC = () => {
       headerName: 'Last Communication',
       flex: 1,
       renderCell: (params: GridRenderCellParams<LeadListItem>) => {
-        return params.value ? new Date(params.value).toLocaleString() : 'Not contacted'
+        if (!params.value)
+          return (
+            <Typography variant='body2' color='primary.black'>
+              Not contacted
+            </Typography>
+          )
+
+        const date = parseISO(params.value)
+        const now = new Date()
+        const diffInMinutes = differenceInMinutes(now, date)
+        const diffInHours = differenceInHours(now, date)
+        const diffInDays = differenceInDays(now, date)
+
+        let timeText
+        if (diffInMinutes < 60) {
+          timeText = `${diffInMinutes}m ago`
+        } else if (diffInHours < 24) {
+          timeText = `${diffInHours}h ago`
+        } else if (diffInDays < 7) {
+          timeText = `${diffInDays}d ago`
+        } else {
+          timeText = format(date, 'MMM d, h:mm a')
+        }
+
+        return (
+          <Typography variant='body2' color='primary.black'>
+            {timeText}
+          </Typography>
+        )
       }
     },
     {
@@ -242,10 +343,13 @@ const LeadGrid: React.FC = () => {
       headerName: 'Campaign',
       flex: 1,
       filterable: true,
-      renderCell: (params: GridRenderCellParams<LeadListItem>) => {
-        return params.value || 'No Campaign'
-      }
+      renderCell: (params: GridRenderCellParams<LeadListItem>) => (
+        <Typography variant='body2' color='primary.black'>
+          {params.value || 'No Campaign'}
+        </Typography>
+      )
     }
+
     // {
     //   field: 'campaignCreatedAt',
     //   headerName: 'Campaign Created',
@@ -526,7 +630,9 @@ const LeadGrid: React.FC = () => {
       </Popover>
 
       <Box sx={{ height: 'calc(100vh - 200px)', width: '100%', px: 0 }}>
-        {leads && leads.length === 0 && !loading ? (
+        {loading ? (
+          <LeadGridSkeleton />
+        ) : leads && leads.length === 0 ? (
           <Box
             sx={{
               display: 'flex',
@@ -561,11 +667,17 @@ const LeadGrid: React.FC = () => {
             disableColumnSelector
             disableDensitySelector
             disableColumnMenu
+            slots={{
+              toolbar: () => null,
+              columnMenu: () => null
+            }}
             sx={{
               // mx: 2,
               px: 5,
+
               '& .MuiDataGrid-columnHeaders': {
                 // backgroundColor: '#1d283df0',
+
                 backgroundColor: theme.palette.primary.white,
                 color: theme.palette.primary.black
               },
@@ -573,6 +685,7 @@ const LeadGrid: React.FC = () => {
                 '& .MuiDataGrid-columnHeaderTitleContainer': {
                   '& .MuiDataGrid-iconButtonContainer': {
                     '& .MuiButtonBase-root': {
+                      display: 'none !important',
                       px: 4,
                       color: theme.palette.primary.white
                     }
@@ -580,7 +693,8 @@ const LeadGrid: React.FC = () => {
                 },
                 '& .MuiDataGrid-menuIcon': {
                   '& .MuiButtonBase-root': {
-                    color: theme.palette.primary.white
+                    display: 'none !important'
+                    // color: theme.palette.primary.white
                   }
                 }
               },

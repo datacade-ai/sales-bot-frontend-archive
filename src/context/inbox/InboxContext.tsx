@@ -1,11 +1,13 @@
 import { createContext, useState, ReactNode, useContext, useEffect } from 'react'
 import {
-  getEmailThreadsApi,
   getEmailsForThreadApi,
   sendMailApi,
   markEmailAsReadApi,
   EmailMessage as ApiEmailMessage,
-  ClassificationType
+  ClassificationType,
+  getInboxLeadsApi,
+  getCommunicationDetailsApi,
+  CommunicationDetail
 } from 'src/services/inbox/inbox.service'
 import he from 'he'
 import { getScheduledMessages, ScheduledMessage } from 'src/services/pending-approval/scheduled.service'
@@ -13,12 +15,12 @@ import { getScheduledMessages, ScheduledMessage } from 'src/services/pending-app
 interface InboxValuesType {
   loading: boolean
   emailThreads: InboxThreadType[]
-  emailData: EmailMessage[]
+  emailData: CommunicationDetail[]
   setLoading: (loading: boolean) => void
   fetchEmailThreads: (classificationTypes?: ClassificationType[]) => Promise<void>
-  fetchEmailsForThread: (threadId: string) => Promise<void>
+  fetchEmailsForThread: (leadId: number) => Promise<void>
   sendEmail: (params: { message: string; threadId: string }) => Promise<void>
-  markEmailAsRead: (threadId: string) => Promise<void>
+  // markEmailAsRead: (threadId: string) => Promise<void>
   scheduledMessages: ScheduledMessage[]
   fetchScheduledMessages: () => Promise<void>
   selectedId: number | null
@@ -26,16 +28,14 @@ interface InboxValuesType {
 }
 
 interface InboxThreadType {
-  createdAt: string
-  threadId: string
-  subject: string
-  firstName: string
-  lastName: string
+  organizationLeadId: number
+  // snippet: string
+  lastCommunicationClassification: string
   photoURL: string
-  email: string
-  lastInteractedAt: string | null
+  name: string
+  lastContactedAt: string | null
   isRead: boolean
-  classificationType: ClassificationType
+  type: string
 }
 
 type EmailMessage = ApiEmailMessage
@@ -48,7 +48,7 @@ const defaultProvider: InboxValuesType = {
   fetchEmailThreads: () => Promise.resolve(),
   fetchEmailsForThread: () => Promise.resolve(),
   sendEmail: () => Promise.resolve(),
-  markEmailAsRead: () => Promise.resolve(),
+  // markEmailAsRead: () => Promise.resolve(),
   scheduledMessages: [],
   fetchScheduledMessages: () => Promise.resolve(),
   selectedId: null,
@@ -64,7 +64,7 @@ type Props = {
 const InboxProvider = ({ children }: Props) => {
   const [loading, setLoading] = useState<boolean>(defaultProvider.loading)
   const [emailThreads, setEmailThreads] = useState<InboxThreadType[]>(defaultProvider.emailThreads)
-  const [emailData, setEmailData] = useState<EmailMessage[]>([])
+  const [emailData, setEmailData] = useState<CommunicationDetail[]>([])
   const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessage[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
@@ -72,8 +72,9 @@ const InboxProvider = ({ children }: Props) => {
   const fetchEmailThreads = async (classificationTypes?: ClassificationType[]) => {
     setLoading(true)
     try {
-      const threads = await getEmailThreadsApi(classificationTypes)
-      setEmailThreads(threads)
+      // Default to first page with 10 items per page
+      const response = await getInboxLeadsApi(1, 10)
+      setEmailThreads(response.data)
     } catch (error) {
       console.error('Error fetching email threads:', error)
     } finally {
@@ -106,18 +107,14 @@ const InboxProvider = ({ children }: Props) => {
     }
   }
 
-  const fetchEmailsForThread = async (threadId: string) => {
+  const fetchEmailsForThread = async (leadId: number) => {
     setLoading(true)
     try {
-      const response = await getEmailsForThreadApi(threadId)
-      const decodedEmails = response.map(email => ({
-        ...email,
-        body: decodeEmailBody(email.body)
-      }))
-      setEmailData(decodedEmails)
-      console.log('Updated emailData:', decodedEmails)
+      const response = await getCommunicationDetailsApi(leadId)
+      setEmailData(response)
+      console.log('Updated communication details:', response)
     } catch (error) {
-      console.error('Error fetching emails for thread:', error)
+      console.error('Error fetching communication details:', error)
     } finally {
       setLoading(false)
     }
@@ -133,7 +130,7 @@ const InboxProvider = ({ children }: Props) => {
       console.log('Thread ID:', threadId)
 
       // For now, just refresh the email thread without actually sending an email
-      await fetchEmailsForThread(threadId)
+      await fetchEmailsForThread(Number(threadId))
     } catch (error) {
       console.error('Error in email sending process:', error)
     } finally {
@@ -141,16 +138,18 @@ const InboxProvider = ({ children }: Props) => {
     }
   }
 
-  const markEmailAsRead = async (threadId: string) => {
-    try {
-      await markEmailAsReadApi(threadId)
-      setEmailThreads(prevThreads =>
-        prevThreads.map(thread => (thread.threadId === threadId ? { ...thread, isRead: true } : thread))
-      )
-    } catch (error) {
-      console.error('Error marking email as read:', error)
-    }
-  }
+  // const markEmailAsRead = async (threadId: string) => {
+  //   try {
+  //     await markEmailAsReadApi(threadId)
+  //     setEmailThreads(prevThreads =>
+  //       prevThreads.map(thread =>
+  //         thread.threadId === threadId ? { ...thread, isRead: true } : thread
+  //       )
+  //     )
+  //   } catch (error) {
+  //     console.error('Error marking email as read:', error)
+  //   }
+  // }
 
   const fetchScheduledMessages = async () => {
     setLoading(true)
@@ -176,7 +175,7 @@ const InboxProvider = ({ children }: Props) => {
     fetchEmailThreads,
     fetchEmailsForThread,
     sendEmail,
-    markEmailAsRead,
+    // markEmailAsRead,
     scheduledMessages,
     fetchScheduledMessages,
     selectedId,
@@ -198,17 +197,17 @@ export const decodeEmailBody = (body: string): string => {
       // Replace URL-safe Base64 characters and add padding
       const base64 = body.replace(/-/g, '+').replace(/_/g, '/')
       const padding = '='.repeat((4 - (base64.length % 4)) % 4)
-
+      
       // Use btoa to check if it's valid base64
       const decoded = atob(base64 + padding)
-
+      
       // Convert the raw binary data to a UTF-8 string
       const bytes = new Uint8Array(decoded.length)
       for (let i = 0; i < decoded.length; i++) {
         bytes[i] = decoded.charCodeAt(i)
       }
       const decodedText = new TextDecoder('utf-8').decode(bytes)
-
+      
       // Decode HTML entities
       return he.decode(decodedText)
     } catch (e) {

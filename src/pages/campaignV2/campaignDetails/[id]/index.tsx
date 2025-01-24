@@ -780,7 +780,7 @@ const CampaignDetails: React.FC = () => {
           Campaign Details - {campaign.name}
         </Typography>
         <div style={{ display: 'flex', gap: 10 }}>
-          <Button
+          {/* <Button
             variant='contained'
             sx={{
               background: 'none',
@@ -802,7 +802,7 @@ const CampaignDetails: React.FC = () => {
             }
           >
             Edit Campaign
-          </Button>
+          </Button> */}
           <Button
             variant='contained'
             onClick={() => router.push(`/campaignV2`)}

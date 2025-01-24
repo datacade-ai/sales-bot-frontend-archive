@@ -104,23 +104,17 @@ const Step2 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
       campaignData.campaignDetails.proofPoints || [{ proof: '', personas: [] }]
     )
 
-    // Effect hook to update parent component whenever the local state changes
+    // Update the useEffect to properly track changes
     useEffect(() => {
+      const updatedDetails = {
+        ...campaignData.campaignDetails,
+        keyFeatures: featurePainPointPairs,
+        proofPoints: proofPoints
+      }
       onUpdate({
-        campaignDetails: {
-          ...campaignData.campaignDetails,
-          productServiceName: campaignData.campaignDetails.productServiceName,
-          productServiceDescription: campaignData.campaignDetails.productServiceDescription,
-          keyFeatures: featurePainPointPairs,
-          proofPoints: proofPoints
-        }
+        campaignDetails: updatedDetails
       })
-    }, [
-      campaignData.campaignDetails.productServiceName,
-      campaignData.campaignDetails.productServiceDescription,
-      featurePainPointPairs,
-      proofPoints
-    ])
+    }, [featurePainPointPairs, proofPoints])
 
     // Handler to add a new field
     const handleAddField = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, state: T[]) => {
@@ -211,6 +205,9 @@ const Step2 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
         color: theme.palette.primary.black,
         fontWeight: 500
       },
+      // '& .MuiInputBase-input': {
+      //   height: '30px'
+      // },
       '& .MuiInputBase-input::placeholder': {
         color: 'rgba(0, 0, 0, 0.5)',
         opacity: 1
@@ -228,69 +225,39 @@ const Step2 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
     //   }
     // }, [personaOptions, featurePainPointPairs])
 
-    // Modify the validateForm function
+    // Update the validateForm function
     const validateForm = (): boolean => {
       const validationData: Step2Validation = {
         productServiceName: campaignData.campaignDetails.productServiceName || '',
         productServiceDescription: campaignData.campaignDetails.productServiceDescription || '',
-        keyFeatures:
-          campaignData.campaignDetails.keyFeatures?.map(feature => ({
-            feature: feature.feature || '',
-            painPoint: feature.painPoint || '',
-            personas: feature.personas || []
-          })) || [],
-        proofPoints:
-          campaignData.campaignDetails.proofPoints?.map(point => ({
-            proof: point.proof || '',
-            personas: point.personas || []
-          })) || []
+        keyFeatures: featurePainPointPairs.map(feature => ({
+          feature: feature.feature || '',
+          painPoint: feature.painPoint || '',
+          personas: feature.personas || []
+        })),
+        proofPoints: proofPoints.map(point => ({
+          proof: point.proof || '',
+          personas: point.personas || []
+        }))
       }
 
       const validationErrors = validateStep2(validationData)
       setErrors(validationErrors)
-      setShowErrors(true) // Always show validation state
-
-      // Debug logging
-      console.log('Step2 Validation Data:', validationData)
-      console.log('Step2 Validation Errors:', validationErrors)
+      setShowErrors(true)
 
       // If there are errors, scroll to top
-      if (validationErrors.length > 0) {
-        errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (validationErrors.length > 0 && errorRef.current) {
+        errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }
 
-      return validationErrors.length > 0 // Return true if there are errors
+      return validationErrors.length === 0 // Return true if there are NO errors
     }
 
     // Expose validateForm to parent
     useImperativeHandle(ref, () => ({
       validateForm: () => {
-        // Create validation data object from current state
-        const validationData: Step2Validation = {
-          productServiceName: campaignData.campaignDetails.productServiceName || '',
-          productServiceDescription: campaignData.campaignDetails.productServiceDescription || '',
-          keyFeatures:
-            campaignData.campaignDetails.keyFeatures?.map(feature => ({
-              feature: feature.feature || '',
-              painPoint: feature.painPoint || '',
-              personas: feature.personas || []
-            })) || [],
-          proofPoints:
-            campaignData.campaignDetails.proofPoints?.map(point => ({
-              proof: point.proof || '',
-              personas: point.personas || []
-            })) || []
-        }
-
-        const validationErrors = validateStep2(validationData)
-        setErrors(validationErrors)
-        setShowErrors(true) // Always show validation state
-
-        // Debug logging
-        console.log('Step2 Validation Data:', validationData)
-        console.log('Step2 Validation Errors:', validationErrors)
-
-        return validationErrors.length > 0 // Return true if there are errors
+        const hasErrors = validateForm()
+        return !hasErrors // Return true if validation fails
       },
       updateFields: (data: any) => {
         if (!data?.campaignDetails) return

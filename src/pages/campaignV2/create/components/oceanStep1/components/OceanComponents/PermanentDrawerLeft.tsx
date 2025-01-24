@@ -544,7 +544,7 @@ export default function PermanentDrawerLeft({ campaignData, onUpdate, moveToNext
         companiesFilters: companiesFilter
       })
       console.log('finalFilter before post request', finalFilter)
-      const response = await postRequest('/ai/search-leads', finalFilter)
+      const response = await postRequest('/content/search-sample-leads', finalFilter)
       console.log('response from post request', response)
       setLeads(response)
       setTotalAvailable(response.totalAvailable)

@@ -29,7 +29,7 @@ function FullForm({ campaignData, onUpdate, moveToNext }: OceanStep1Props) {
           },
           width: '100%',
           display: 'flex',
-          backgroundColor: '#F8FAFC',
+          // backgroundColor: '#F8FAFC',
           gap: 4,
           p: { xs: 2, md: 4 },
           transition: 'all 0.3s ease',

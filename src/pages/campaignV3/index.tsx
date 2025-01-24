@@ -25,7 +25,7 @@ export default function ReactHookFormMini() {
     return acc
   }, {})
 
-  console.log('groupedTechnologies', groupedTechnologies)
+  // console.log('groupedTechnologies', groupedTechnologies)
 
   // Get array of categories for first dropdown
   const categories = Object.keys(groupedTechnologies)
