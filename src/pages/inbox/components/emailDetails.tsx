@@ -17,7 +17,13 @@ import {
 import { formatDistanceToNow } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useInbox } from 'src/context/inbox/InboxContext'
-import { EmailMessage, getFollowUpMessagesApi, FollowUpMessage, CommunicationDetail, InboxLead } from 'src/services/inbox/inbox.service'
+import {
+  EmailMessage,
+  getFollowUpMessagesApi,
+  FollowUpMessage,
+  CommunicationDetail,
+  InboxLead
+} from 'src/services/inbox/inbox.service'
 import { EditorState, convertToRaw, ContentState } from 'draft-js'
 import dynamic from 'next/dynamic'
 import draftToHtml from 'draftjs-to-html'
@@ -71,12 +77,7 @@ interface EmailDetailsProps {
   viewType: 'conversations' | 'scheduled'
 }
 
-const EmailDetails: React.FC<EmailDetailsProps> = ({ 
-  thread, 
-  threadId, 
-  onClose, 
-  viewType 
-}) => {
+const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, viewType }) => {
   const theme = useTheme()
   const [isCollapsed, setIsCollapsed] = useState(true)
   const [editorState, setEditorState] = useState(EditorState.createEmpty())
@@ -127,12 +128,9 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({
     try {
       // Create a temporary div to parse the HTML
       const parser = new DOMParser()
-      
+
       // Clean up escaped characters
-      let cleanedHtml = body
-        .replace(/\\n/g, '\n')
-        .replace(/\\r/g, '\r')
-        .replace(/\\"/g, '"')
+      let cleanedHtml = body.replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\"/g, '"')
 
       // Parse the HTML string
       const doc = parser.parseFromString(cleanedHtml, 'text/html')
@@ -143,7 +141,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({
 
       // Get the first div[dir="auto"] if it exists
       const firstMessage = doc.querySelector('div[dir="auto"]')
-      
+
       if (firstMessage) {
         const sanitizedHtml = DOMPurify.sanitize(firstMessage.innerHTML, {
           ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span'],
@@ -824,8 +822,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({
         return 'email'
       case 'linkedin_message':
         return 'linkedin_message'
-      case 'linkedin_connection_with_message':
-        return 'linkedin_connection_with_message'
+      case 'linkedin_connection_message':
+        return 'linkedin_connection_message'
       // Add any other type mappings if needed
       default:
         return 'linkedin_message' // Default fallback
@@ -834,9 +832,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({
 
   const renderHeader = () => (
     <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-      <Typography variant='h6'>
-        {thread?.name || 'Thread Details'}
-      </Typography>
+      <Typography variant='h6'>{thread?.name || 'Thread Details'}</Typography>
       <IconButton onClick={onClose} sx={{ ml: 'auto' }}>
         <X />
       </IconButton>
@@ -901,7 +897,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({
                 }}
               >
                 <AnimatePresence mode='wait'>
-                  {interactions.map((interaction) => (
+                  {interactions.map(interaction => (
                     <motion.div
                       key={interaction.id}
                       initial={{ opacity: 0, y: 20 }}
@@ -909,10 +905,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({
                       exit={{ opacity: 0, y: -20 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <TimelineInteraction 
-                        key={interaction.id} 
-                        interaction={interaction} 
-                      />
+                      <TimelineInteraction key={interaction.id} interaction={interaction} />
                     </motion.div>
                   ))}
                 </AnimatePresence>

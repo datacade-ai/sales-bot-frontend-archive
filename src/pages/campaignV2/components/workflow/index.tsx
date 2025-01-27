@@ -1207,7 +1207,7 @@ const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ workflow, onChange })
     }
   }, [edges])
 
-  // Add save workflow functionality
+  // Update the handleSaveWorkflow function
   const handleSaveWorkflow = async () => {
     if (!isValidWorkflow(nodes, edges)) {
       console.error('Invalid workflow configuration')
@@ -1221,10 +1221,39 @@ const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ workflow, onChange })
         setWorkflow(workflowPayload)
 
         // Make the API call
-        await postWorkflow(workflowPayload)
+        const response = await postWorkflow(workflowPayload)
         onChange?.(workflowPayload)
+        
+        // Assuming the API returns a successful status code in the 200 range
+        toast.success('Workflow saved successfully', {
+          position: 'bottom-center',
+          style: {
+            background: '#F0FDF4', // Light green background
+            color: '#166534',      // Dark green text
+            border: '1px solid #22C55E', // Green border
+            borderRadius: '6px',
+            padding: '16px',
+            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+            fontSize: '14px',
+            fontWeight: '500'
+          }
+        })
+        
       } catch (error) {
         console.error('Failed to save workflow:', error)
+        toast.error('Failed to save workflow', {
+          position: 'bottom-center',
+          style: {
+            background: '#FEF2F2', // Light red background
+            color: '#991B1B',      // Dark red text
+            border: '1px solid #EF4444', // Red border
+            borderRadius: '6px',
+            padding: '16px',
+            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+            fontSize: '14px',
+            fontWeight: '500'
+          }
+        })
       }
     }
   }

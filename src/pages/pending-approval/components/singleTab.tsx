@@ -131,7 +131,8 @@ const SingleTab: React.FC<SingleTabProps> = ({
                 // mb: 2,
                 color: theme.palette.primary.black,
                 fontWeight: '600',
-                borderRadius: '0px'
+                borderRadius: '0px',
+                mt: '30px'
               }}
             >
               {subject && (
@@ -144,7 +145,9 @@ const SingleTab: React.FC<SingleTabProps> = ({
                     alignItems: 'center',
                     backgroundColor: theme.palette.primary.white,
                     borderRadius: '6px',
-                    border: '0.025px solid #d6d6d6',
+
+                    // border: '0.025px solid #d6d6d6',
+
                     gap: '5px'
                   }}
                 >
@@ -194,13 +197,13 @@ const SingleTab: React.FC<SingleTabProps> = ({
               // pb: 4,
               mx: 3,
               px: 2,
-              py: 4,
+              // py: 4,
               cursor: 'pointer',
               borderRadius: '8px',
               color: theme.palette.primary.black,
               // bgcolor: theme.palette.grey[50],
-              bgcolor: theme.palette.primary.white,
-              border: '0.025px solid #d6d6d6'
+              bgcolor: theme.palette.primary.white
+              // border: '0.025px solid #d6d6d6'
             }}
           >
             <div

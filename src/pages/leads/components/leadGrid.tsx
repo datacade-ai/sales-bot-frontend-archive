@@ -379,7 +379,7 @@ const LeadGrid: React.FC = () => {
     <Box
       sx={{
         py: 3,
-        px: 0,
+        px: 5,
         // pl: 2,
         backgroundColor: theme.palette.primary.white,
         borderRadius: '12px',
@@ -400,12 +400,13 @@ const LeadGrid: React.FC = () => {
               </InputAdornment>
             )
           }}
-          sx={{ width: '70%' }}
+          sx={{ ml: 6, width: '20%' }}
         />
         <IconButton
           onClick={handleClick}
           aria-describedby={id}
           sx={{
+            mr: 6,
             border: `1px solid ${'#d2d7db'}`,
             backgroundColor: theme.palette.primary.white,
             // color: theme.palette.primary.white,

@@ -94,9 +94,9 @@ const NavTabs: React.FC<NavTabsProps> = ({
   const getEditorContent = (tabIndex: number) => {
     const content = email.contents[tabIndex]
     if (!content) return EditorState.createEmpty()
-    console.log('content', content)
 
-    return emailData[content.id + 1]?.body || EditorState.createWithContent(ContentState.createFromText(content.body))
+    // Use emailData if it exists, otherwise create from content.body
+    return emailData[content.id]?.body || EditorState.createWithContent(ContentState.createFromText(content.body))
   }
 
   const getTabLabel = (index: number) => {
@@ -122,6 +122,12 @@ const NavTabs: React.FC<NavTabsProps> = ({
   const getSubject = (tabIndex: number) => {
     const content = email.contents[tabIndex]
     if (!content) return ''
+
+    // Handle null subjects for LinkedIn messages
+    if (content.type.includes('linkedin_') && content.subject === null) {
+      return 'LinkedIn Message'
+    }
+
     return emailData[content.id]?.subject || content.subject || ''
   }
 
@@ -136,6 +142,8 @@ const NavTabs: React.FC<NavTabsProps> = ({
     if (!content) return
     handleEditorChange(content.id, editorState)
   }
+
+  console.log('EMAIL', email)
 
   return (
     <Box

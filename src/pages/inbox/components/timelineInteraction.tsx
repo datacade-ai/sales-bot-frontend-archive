@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify'
 // import  '../../../../public/images/companyIcons/gmail.svg'
 export interface InteractionType {
   id: string
-  type: 'email' | 'linkedin_message' | 'linkedin_connection_with_message'
+  type: 'email' | 'linkedin_message' | 'linkedin_connection_message'
   direction: 'incoming' | 'outgoing'
   content: string
   timestamp: string
@@ -16,13 +16,13 @@ export interface InteractionType {
 }
 
 const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ interaction }) => {
-  console.log('interaction in timeline', interaction)
+  // console.log('interaction in timeline', interaction)
   const getInteractionIcon = () => {
     switch (interaction.type) {
       case 'email':
         return <Mail size={16} color='#ffffff' />
       case 'linkedin_message':
-      case 'linkedin_connection_with_message':
+      case 'linkedin_connection_message':
         return <Linkedin size={16} />
       default:
         return <Linkedin size={16} />
@@ -34,7 +34,7 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
       case 'email':
         return '#d3675e'
       case 'linkedin_message':
-      case 'linkedin_connection_with_message':
+      case 'linkedin_connection_message':
         return '#0A66C2'
       default:
         return '#9e9e9e'
@@ -42,6 +42,12 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
   }
 
   const getInteractionTitle = () => {
+    console.log('interaction.type', interaction.type)
+
+    if (interaction.type === 'linkedin_connection_message') {
+      return `${interaction.direction === 'incoming' ? 'Received' : 'Sent'} Connection Request`
+    }
+
     const actionType = interaction.type
       .split('_')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -54,7 +60,7 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
   const isEmail = interaction.type === 'email'
 
   const getConnectionStatus = () => {
-    if (interaction.type === 'linkedin_connection_with_message') {
+    if (interaction.type === 'linkedin_connection_message') {
       return interaction.direction === 'incoming' ? 'accepted' : 'pending'
     }
     return null
@@ -238,7 +244,7 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
                 <span style={{ color: '#666', fontSize: '12px' }}>
                   {formatDistanceToNow(new Date(interaction.timestamp || ''), { addSuffix: true })}
                 </span>
-                {interaction.type === 'linkedin_connection_with_message' && (
+                {interaction.type === 'linkedin_connection_message' && (
                   <span
                     style={{
                       fontSize: '12px',

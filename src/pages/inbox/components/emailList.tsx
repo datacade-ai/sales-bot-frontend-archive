@@ -210,7 +210,8 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
             borderRadius: '0px',
             height: '100px',
             '&:hover': {
-              bgcolor: selectedThreadId === thread.organizationLeadId.toString() ? '#F7F3FC' : theme.palette.action.hover
+              bgcolor:
+                selectedThreadId === thread.organizationLeadId.toString() ? '#F7F3FC' : theme.palette.action.hover
             },
             width: '100% !important',
             transition: 'background-color 0.2s',
@@ -245,7 +246,9 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
                     width: 8,
                     height: 8,
                     borderRadius: '50%',
-                    backgroundColor: getClassificationColor(thread.lastCommunicationClassification as ClassificationType),
+                    backgroundColor: getClassificationColor(
+                      thread.lastCommunicationClassification as ClassificationType
+                    ),
                     flexShrink: 0
                   }}
                 />
@@ -261,7 +264,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
                 </Avatar>
                 <div
                   style={{
-                    width: '70%',
+                    width: '75%',
                     minWidth: 0
                   }}
                 >
@@ -278,7 +281,10 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
                       whiteSpace: 'nowrap'
                     }}
                   >
-                    <span style={{ fontWeight: 'regular !important' }}>latest interaction :</span> {thread.type}
+                    <span style={{ fontWeight: 'regular !important' }}>latest interaction :</span>{' '}
+                    {thread.type === 'linkedin_connection_message'
+                      ? 'Connection Request'
+                      : thread.type.replace('_', ' ')}
                   </Typography>
                 </div>
               </div>
@@ -293,20 +299,28 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
                   <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
-                    {thread.lastContactedAt 
+                    {thread.lastContactedAt
                       ? formatDistanceToNow(new Date(thread.lastContactedAt), {
                           addSuffix: true
                         })
                       : 'Never contacted'}
                   </Typography>
                   <Chip
-                    label={thread.isRead || selectedThreadId === thread.organizationLeadId.toString() ? 'Read' : 'Unread'}
+                    label={
+                      thread.isRead || selectedThreadId === thread.organizationLeadId.toString() ? 'Read' : 'Unread'
+                    }
                     size='small'
                     sx={{
-                      bgcolor: thread.isRead || selectedThreadId === thread.organizationLeadId.toString() ? 'primary.white' : 'primary.main',
+                      bgcolor:
+                        thread.isRead || selectedThreadId === thread.organizationLeadId.toString()
+                          ? 'primary.white'
+                          : 'primary.main',
                       border: `1px solid ${theme.palette.divider}`,
                       borderRadius: '4px',
-                      color: thread.isRead || selectedThreadId === thread.organizationLeadId.toString() ? 'text.secondary' : 'white',
+                      color:
+                        thread.isRead || selectedThreadId === thread.organizationLeadId.toString()
+                          ? 'text.secondary'
+                          : 'white',
                       height: '24px',
                       maxWidth: '70px',
                       fontSize: '0.75rem',
