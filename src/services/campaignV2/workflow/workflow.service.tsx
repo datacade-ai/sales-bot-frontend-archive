@@ -2,10 +2,12 @@ import { postRequest } from "../../axiosWrapper"
 
 export enum NodeType {
     LINKEDIN_MESSAGE = "linkedin_message",
+    LINKEDIN_FOLLOWUP = "linkedin_followup",
     LINKEDIN_CONNECTION = "linkedin_connection_message",
     LINKEDIN_INMAIL = "linkedin_inmail",
     LINKEDIN_CONNECTION_WITH_MESSAGE = "linkedin_connection_with_message",
     EMAIL = "email",
+    FOLLOWUP = "followup",
     WAIT = "wait"
 }
 

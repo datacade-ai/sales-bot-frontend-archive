@@ -1,5 +1,5 @@
 import { Node, Edge, MarkerType } from 'reactflow';
-import { NodeType, WorkflowNode, WorkflowPayload } from './workflow.service';
+import { ContentType, NodeType, WorkflowNode, WorkflowPayload } from './workflow.service';
 import { NODE_TYPES } from '../../../pages/campaignV2/components/workflow';
 
 interface WorkflowTranslatorProps {
@@ -14,6 +14,8 @@ const mapNodeTypeToEnum = (reactFlowType: string): NodeType => {
     linkedInMessage: NodeType.LINKEDIN_MESSAGE,
     linkedInInmail: NodeType.LINKEDIN_INMAIL,
     linkedInConnectWithMessage: NodeType.LINKEDIN_CONNECTION_WITH_MESSAGE,
+    followup: NodeType.FOLLOWUP,
+    linkedInFollowup: NodeType.LINKEDIN_FOLLOWUP,
   };
 
   const mappedType = typeMap[reactFlowType];
@@ -106,9 +108,48 @@ export const translateToWorkflowFormat = (nodes: Node[], edges: Edge[]): Workflo
         ? convertToSeconds(incomingWaitNode.data?.delayTime || 0, incomingWaitNode.data?.delayTimeUnit || 'hours')
         : 0;
 
+      // Find previous nodes of the same type
+      const findPreviousNodesOfSameType = (currentNode: Node, visited = new Set<string>()): Node[] => {
+        if (visited.has(currentNode.id)) return [];
+        visited.add(currentNode.id);
+        
+        const incomingEdges = edges.filter(edge => edge.target === currentNode.id);
+        const previousNodes: Node[] = [];
+        
+        for (const edge of incomingEdges) {
+          const sourceNode = nodes.find(n => n.id === edge.source);
+          if (sourceNode) {
+            if (sourceNode.type === currentNode.type) {
+              previousNodes.push(sourceNode);
+            }
+            previousNodes.push(...findPreviousNodesOfSameType(sourceNode, visited));
+          }
+        }
+        
+        return previousNodes;
+      };
+
+      const previousNodes = findPreviousNodesOfSameType(node);
+      
+      // Determine the node type based on its position in the workflow
+      let apiNodeType: NodeType;
+      switch (node.type) {
+        case 'writeEmail':
+          apiNodeType = previousNodes.length > 0 ? NodeType.FOLLOWUP : NodeType.EMAIL;
+          break;
+        case 'linkedInMessage':
+          apiNodeType = previousNodes.length > 0 ? NodeType.LINKEDIN_FOLLOWUP : NodeType.LINKEDIN_MESSAGE;
+          break;
+        case 'linkedInConnect':
+          apiNodeType = NodeType.LINKEDIN_CONNECTION;
+          break;
+        default:
+          apiNodeType = mapNodeTypeToEnum(node.type as string);
+      }
+
       return {
         uniqueId: node.id,
-        type: mapNodeTypeToEnum(node.type as string),
+        type: apiNodeType,
         waitTime: Math.max(0, waitTime),
         delayTime: Math.max(0, delayTime),
         onSuccessId: successNextId,
@@ -167,8 +208,10 @@ export const isValidWorkflow = (nodes: Node[], edges: Edge[]): boolean => {
 const reverseMapNodeType = (nodeType: NodeType): string => {
   const reverseTypeMap: { [key in NodeType]: string } = {
     [NodeType.EMAIL]: 'writeEmail',
+    [NodeType.FOLLOWUP]: 'writeEmail',
     [NodeType.LINKEDIN_CONNECTION]: 'linkedInConnect',
     [NodeType.LINKEDIN_MESSAGE]: 'linkedInMessage',
+    [NodeType.LINKEDIN_FOLLOWUP]: 'linkedInMessage',
     [NodeType.LINKEDIN_INMAIL]: 'linkedInInmail',
     [NodeType.LINKEDIN_CONNECTION_WITH_MESSAGE]: 'linkedInConnectWithMessage',
     [NodeType.WAIT]: 'wait'
@@ -265,4 +308,46 @@ export const translateFromWorkflowFormat = (workflow: WorkflowPayload): { nodes:
   });
 
   return { nodes, edges };
+};
+
+const determineContentType = (node: Node, nodes: Node[], edges: Edge[]): ContentType => {
+  const nodeType = node.type as string;
+  
+  // If it's not a message node, return the default content type
+  if (nodeType === 'wait') return node.data.contentType;
+  
+  // Find all nodes of the same type that come before this node in any path
+  const findPreviousNodesOfSameType = (currentNode: Node, visited = new Set<string>()): Node[] => {
+    if (visited.has(currentNode.id)) return [];
+    visited.add(currentNode.id);
+    
+    const incomingEdges = edges.filter(edge => edge.target === currentNode.id);
+    const previousNodes: Node[] = [];
+    
+    for (const edge of incomingEdges) {
+      const sourceNode = nodes.find(n => n.id === edge.source);
+      if (sourceNode) {
+        if (sourceNode.type === nodeType) {
+          previousNodes.push(sourceNode);
+        }
+        previousNodes.push(...findPreviousNodesOfSameType(sourceNode, visited));
+      }
+    }
+    
+    return previousNodes;
+  };
+
+  const previousNodes = findPreviousNodesOfSameType(node);
+  
+  // Determine content type based on node type and position in sequence
+  switch (nodeType) {
+    case 'writeEmail':
+      return previousNodes.length > 0 ? ContentType.FOLLOWUP : ContentType.EMAIL;
+    case 'linkedInMessage':
+      return previousNodes.length > 0 ? ContentType.LINKEDIN_FOLLOWUP : ContentType.LINKEDIN_MESSAGE;
+    case 'linkedInConnect':
+      return ContentType.LINKEDIN_CONNECTION_MESSAGE;
+    default:
+      return node.data.contentType;
+  }
 };

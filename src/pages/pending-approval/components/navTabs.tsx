@@ -54,6 +54,24 @@ interface NavTabsProps {
   isRegenerating?: boolean
 }
 
+const htmlToEditorState = async (html: string): Promise<EditorState> => {
+  if (!html) return EditorState.createEmpty()
+  
+  // Only import and use htmlToDraft on the client side
+  if (typeof window !== 'undefined') {
+    const htmlToDraft = (await import('html-to-draftjs')).default
+    const contentBlock = htmlToDraft(html)
+    if (contentBlock) {
+      const contentState = ContentState.createFromBlockArray(
+        contentBlock.contentBlocks,
+        contentBlock.entityMap
+      )
+      return EditorState.createWithContent(contentState)
+    }
+  }
+  return EditorState.createEmpty()
+}
+
 const NavTabs: React.FC<NavTabsProps> = ({
   email,
   emailData,
@@ -91,13 +109,25 @@ const NavTabs: React.FC<NavTabsProps> = ({
     setActiveTab(newValue)
   }
 
-  const getEditorContent = (tabIndex: number) => {
+  const getEditorContent = async (tabIndex: number) => {
     const content = email.contents[tabIndex]
     if (!content) return EditorState.createEmpty()
 
-    // Use emailData if it exists, otherwise create from content.body
-    return emailData[content.id]?.body || EditorState.createWithContent(ContentState.createFromText(content.body))
+    // Use emailData if it exists, otherwise create from HTML content
+    return emailData[content.id]?.body || await htmlToEditorState(content.body)
   }
+
+  // Add state to handle editor content loading
+  const [currentEditorState, setCurrentEditorState] = useState<EditorState>(EditorState.createEmpty())
+
+  // Use useEffect to load editor content when tab changes
+  useEffect(() => {
+    const loadEditorContent = async () => {
+      const editorState = await getEditorContent(activeTab)
+      setCurrentEditorState(editorState)
+    }
+    loadEditorContent()
+  }, [activeTab, email.contents, emailData])
 
   const getTabLabel = (index: number) => {
     const content = email.contents[index]
@@ -205,7 +235,7 @@ const NavTabs: React.FC<NavTabsProps> = ({
         {' '}
         <SingleTab
           subject={getSubject(activeTab)}
-          editorState={getEditorContent(activeTab)}
+          editorState={currentEditorState}
           onSubjectChange={onSubjectChange}
           onEditorStateChange={onEditorStateChange}
           isRegenerating={isRegenerating}
