@@ -39,8 +39,11 @@ export const nodeRules: Record<NodeType, NodeRule> = {
       conditions: ['isConnected']
     },
     branchRules: {
-      requiresSuccessPath: true,
-      requiresFailurePath: true
+      // requiresSuccessPath: true,
+      requiresFailurePath: false
+    },
+    connections:{
+      allowedTargets:['writeEmail']
     }
   },
   linkedInMessage: {

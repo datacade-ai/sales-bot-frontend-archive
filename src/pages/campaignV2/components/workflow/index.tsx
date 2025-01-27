@@ -146,7 +146,10 @@ const WaitTimeSelector = ({
     { label: '3 hours', value: 180 },
     { label: '6 hours', value: 360 },
     { label: '12 hours', value: 720 },
-    { label: '1 day', value: 1440 }
+    { label: '1 day', value: 1440 },
+    { label: '3 days', value: 4320 },
+    { label: '5 days', value: 7200 },
+    { label: '1 week', value: 10080 }
   ]
 
   const formatWaitTime = (minutes: number): string => {
@@ -252,8 +255,8 @@ const DelayTimeSelector = ({
     { label: '6 hours', value: 360 },
     { label: '12 hours', value: 720 },
     { label: '1 day', value: 1440 },
-    { label: '2 days', value: 2880 },
     { label: '3 days', value: 4320 },
+    { label: '5 days', value: 7200 },
     { label: '1 week', value: 10080 }
   ]
 
