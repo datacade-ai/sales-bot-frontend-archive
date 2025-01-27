@@ -5,6 +5,8 @@ import { Step5Validation, validateStep5, ValidationError } from 'src/utils/formV
 import { getMailboxes, Mailbox } from 'src/services/mailbox/mailbox.service'
 import { MailboxProvider, useMailbox } from 'src/context/mailbox/MailboxContext'
 import MailboxDataGrid from 'src/pages/mailbox/components/MailboxDatagrid'
+import LinkedInDataGrid from 'src/pages/linkedin/components/linkedinDatagrid'
+import LinkedInAccountSelector from './LinkedInAccountSelector'
 
 interface SectionTitleProps {
   children: ReactNode
@@ -38,6 +40,7 @@ const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
     const [selectedMailboxes, setSelectedMailboxes] = useState<Mailbox[]>([])
     const [previousMailboxes, setPreviousMailboxes] = useState<any[]>(campaignMailboxes)
     const [fetchedMailboxes, setFetchedMailboxes] = useState<any[]>([])
+    const [selectedLinkedInAccounts, setSelectedLinkedInAccounts] = useState<number[]>([])
 
     useEffect(() => {
       const fetchMailboxes = async () => {
@@ -60,6 +63,12 @@ const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
       campaignData.campaignMailboxes = mailboxes
       console.log('selectedMailboxes', selectedMailboxes)
     }, [selectedMailboxes])
+
+    useEffect(() => {
+      onUpdate({
+        campaignLinkedinAccounts: selectedLinkedInAccounts
+      })
+    }, [selectedLinkedInAccounts, onUpdate])
 
     const validateForm = (): boolean => {
       const validationData: Step5Validation = {
@@ -269,6 +278,17 @@ const Step5 = forwardRef<{ validateForm: () => boolean; updateFields: (data: any
               initialSelectedMailboxes={previousMailboxes}
             />
           </MailboxProvider>
+
+          <div>
+            <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} sx={{ mt: 5, mb: 3 }}>
+              Select LinkedIn accounts for this campaign
+            </Typography>
+          </div>
+
+          <LinkedInAccountSelector
+            selectedAccounts={selectedLinkedInAccounts}
+            onSelectionChange={setSelectedLinkedInAccounts}
+          />
         </Box>
       </motion.div>
     )

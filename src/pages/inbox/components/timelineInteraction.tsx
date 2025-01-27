@@ -4,34 +4,25 @@ import DOMPurify from 'dompurify'
 // import  '../../../../public/images/companyIcons/gmail.svg'
 export interface InteractionType {
   id: string
-  type: 'email' | 'linkedin_connect' | 'linkedin_accept' | 'linkedin_inmail' | 'linkedin_message'
+  type: 'email' | 'linkedin_message' | 'linkedin_connection_message'
   direction: 'incoming' | 'outgoing'
   content: string
   timestamp: string
-  status?: 'pending' | 'sent' | 'delivered' | 'read' | 'accepted'
-  metadata?: {
-    subject?: string
-    sentTo?: string | null | undefined
-    connectionNote?: string
-    profileUrl?: string
-    mailBoxAccount: {
-      email: string
-    }
+  metadata: {
+    subject: string | null
+    mailbox: string
+    classificationType: string
   }
 }
 
 const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ interaction }) => {
-  console.log('interaction in timeline', interaction)
+  // console.log('interaction in timeline', interaction)
   const getInteractionIcon = () => {
     switch (interaction.type) {
       case 'email':
         return <Mail size={16} color='#ffffff' />
-      case 'linkedin_connect':
-        return <Linkedin size={16} />
-      case 'linkedin_accept':
-        return <Linkedin size={16} />
-      case 'linkedin_inmail':
       case 'linkedin_message':
+      case 'linkedin_connection_message':
         return <Linkedin size={16} />
       default:
         return <Linkedin size={16} />
@@ -42,10 +33,8 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
     switch (interaction.type) {
       case 'email':
         return '#d3675e'
-      case 'linkedin_connect':
-      case 'linkedin_accept':
-      case 'linkedin_inmail':
       case 'linkedin_message':
+      case 'linkedin_connection_message':
         return '#0A66C2'
       default:
         return '#9e9e9e'
@@ -53,6 +42,12 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
   }
 
   const getInteractionTitle = () => {
+    console.log('interaction.type', interaction.type)
+
+    if (interaction.type === 'linkedin_connection_message') {
+      return `${interaction.direction === 'incoming' ? 'Received' : 'Sent'} Connection Request`
+    }
+
     const actionType = interaction.type
       .split('_')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -64,34 +59,31 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
   const isOutgoing = interaction.direction === 'outgoing'
   const isEmail = interaction.type === 'email'
 
+  const getConnectionStatus = () => {
+    if (interaction.type === 'linkedin_connection_message') {
+      return interaction.direction === 'incoming' ? 'accepted' : 'pending'
+    }
+    return null
+  }
+
   const renderEmailContent = () => {
     if (!isEmail) return null
 
-    const parseEmailBody = (content: string) => {
-      // Look for common quote indicators
-      const quotePatterns = [
-        /<div class="gmail_quote"/i,
-        /<blockquote class="gmail_quote"/i,
-        /On .* wrote:/i,
-        /________________________________/,
-        /------ Original Message ------/i,
-        /-----Original Message-----/i,
-        /From:.*Sent:/,
-        /From:.*To:/,
-        /From:.*Date:/
-      ]
+    const cleanContent = () => {
+      // Sanitize the HTML first
+      const sanitizedContent = DOMPurify.sanitize(interaction.content)
 
-      let cleanedHtml = content
-      for (const pattern of quotePatterns) {
-        const parts = cleanedHtml.split(pattern)
-        cleanedHtml = parts[0] // Keep only the content before the quote
+      // Create a temporary div to parse the HTML
+      const tempDiv = document.createElement('div')
+      tempDiv.innerHTML = sanitizedContent
+
+      // Remove quoted content (gmail_quote containers)
+      const quoteElements = tempDiv.getElementsByClassName('gmail_quote')
+      while (quoteElements.length > 0) {
+        quoteElements[0].remove()
       }
-      // console.log('cleanedHtml', cleanedHtml)
-      // Sanitize the final HTML
-      return DOMPurify.sanitize(cleanedHtml.trim(), {
-        ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'em', 'i', 'b', 'u', 'a', 'ul', 'ol', 'li', 'img', 'span'],
-        ALLOWED_ATTR: ['href', 'src', 'alt', 'style', 'dir', 'data-smartmail', 'class']
-      })
+
+      return tempDiv.innerHTML
     }
 
     return (
@@ -112,7 +104,6 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
             backgroundColor: '#f8f9fa'
           }}
         >
-          {/* From/To Line - temporarily empty */}
           <div
             style={{
               fontSize: '13px',
@@ -120,12 +111,9 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
               marginBottom: '8px'
             }}
           >
-            {isOutgoing
-              ? `From: ${interaction.metadata?.mailBoxAccount.email}`
-              : `From: ${interaction.metadata?.sentTo}`}
+            {isOutgoing ? `From: ${interaction.metadata?.mailbox}` : `To: ${interaction.metadata?.mailbox}`}
           </div>
 
-          {/* Subject Line - temporarily empty */}
           <div
             style={{
               fontSize: '14px',
@@ -133,17 +121,12 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
               color: '#2c3e50'
             }}
           >
-            Subject: {interaction.metadata?.subject}
+            Subject: {interaction.metadata?.subject || 'No Subject'}
           </div>
 
-          {/* Timestamp - temporarily empty */}
-          <div
-            style={{
-              fontSize: '12px',
-              color: '#666',
-              marginTop: '4px'
-            }}
-          ></div>
+          <div style={{ fontSize: '12px', color: '#666', marginTop: '4px' }}>
+            Classification: {interaction.metadata?.classificationType}
+          </div>
         </div>
 
         {/* Email Body */}
@@ -156,7 +139,7 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
             backgroundColor: '#ffffff'
           }}
         >
-          <div dangerouslySetInnerHTML={{ __html: parseEmailBody(interaction.content) }} />
+          <div dangerouslySetInnerHTML={{ __html: cleanContent() }} />
         </div>
       </div>
     )
@@ -259,19 +242,19 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
                 }}
               >
                 <span style={{ color: '#666', fontSize: '12px' }}>
-                  {formatDistanceToNow(new Date(interaction.timestamp), { addSuffix: true })}
+                  {formatDistanceToNow(new Date(interaction.timestamp || ''), { addSuffix: true })}
                 </span>
-                {interaction.status && (
+                {interaction.type === 'linkedin_connection_message' && (
                   <span
                     style={{
                       fontSize: '12px',
                       padding: '2px 8px',
                       borderRadius: '12px',
-                      backgroundColor: interaction.status === 'accepted' ? '#e8f5e9' : '#f5f5f5',
-                      color: interaction.status === 'accepted' ? '#2e7d32' : '#666'
+                      backgroundColor: getConnectionStatus() === 'accepted' ? '#e8f5e9' : '#f5f5f5',
+                      color: getConnectionStatus() === 'accepted' ? '#2e7d32' : '#666'
                     }}
                   >
-                    {interaction.status}
+                    {getConnectionStatus()}
                   </span>
                 )}
               </div>
@@ -285,19 +268,6 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
             >
               {interaction.content}
             </div>
-            {interaction.metadata?.connectionNote && (
-              <div
-                style={{
-                  fontSize: '12px',
-                  color: '#666',
-                  marginTop: '8px',
-                  fontStyle: 'italic',
-                  textAlign: interaction.direction === 'outgoing' ? 'left' : 'left'
-                }}
-              >
-                Note: {interaction.metadata.connectionNote}
-              </div>
-            )}
           </>
         )}
       </div>

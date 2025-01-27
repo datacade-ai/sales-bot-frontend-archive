@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react'
-import { TextField, Box, Paper, Typography, Tooltip, Button } from '@mui/material'
+import { TextField, Box, Paper, Typography, Tooltip, Button, Skeleton, Chip } from '@mui/material'
 import dynamic from 'next/dynamic'
 import { EditorState, convertToRaw } from 'draft-js'
 import { useTheme } from '@mui/material/styles'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
 import draftToHtml from 'draftjs-to-html'
 import EditIcon from '@mui/icons-material/Edit'
+import { motion } from 'framer-motion'
 
 // Dynamically import the React Draft Wysiwyg editor
 const ReactDraftWysiwyg = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), {
@@ -19,9 +20,16 @@ interface SingleTabProps {
   editorState: EditorState
   onSubjectChange: (value: string) => void
   onEditorStateChange: (editorState: EditorState) => void
+  isRegenerating?: boolean
 }
 
-const SingleTab: React.FC<SingleTabProps> = ({ subject, editorState, onSubjectChange, onEditorStateChange }) => {
+const SingleTab: React.FC<SingleTabProps> = ({
+  subject,
+  editorState,
+  onSubjectChange,
+  onEditorStateChange,
+  isRegenerating = false
+}) => {
   const theme = useTheme()
   const [isEditing, setIsEditing] = useState(false)
   const editorRef = useRef<HTMLDivElement>(null)
@@ -40,37 +48,44 @@ const SingleTab: React.FC<SingleTabProps> = ({ subject, editorState, onSubjectCh
   }, [])
 
   const renderPage = () => {
+    if (isRegenerating) {
+      return (
+        <motion.div
+          initial={{ opacity: 0 }} // Initial state: completely transparent
+          animate={{ opacity: 1 }} // Final state: fully visible
+          exit={{ opacity: 0 }} // Exit state: fade back to transparency
+          transition={{
+            duration: 1, // Duration of the animation in seconds
+            ease: 'easeInOut' // Smooth easing
+          }}
+        >
+          <Box>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, position: 'relative', bgcolor: 'red' }}>
+              <Skeleton width={100} height={40} sx={{ position: 'absolute', bottom: '17px', right: '10px' }} />
+            </Box>
+            <Paper sx={{ borderRadius: '0px', minHeight: '308px', boxShadow: 'none', bgcolor: 'primary.white' }}>
+              <Box sx={{ borderTop: '1px solid #ccc', borderBottom: '1px solid #ccc', py: 4, px: 4 }}>
+                <Skeleton width='60%' height={30} />
+              </Box>
+              <Box sx={{ p: 4 }}>
+                <Skeleton width='100%' height={20} sx={{ mb: 1 }} />
+                <Skeleton width='90%' height={20} sx={{ mb: 1 }} />
+                <Skeleton width='95%' height={20} sx={{ mb: 1 }} />
+                <Skeleton width='85%' height={20} sx={{ mb: 1 }} />
+                <Skeleton width='70%' height={20} />
+              </Box>
+            </Paper>
+          </Box>
+        </motion.div>
+      )
+    }
+
     const contentState = editorState.getCurrentContent()
     const rawContent = convertToRaw(contentState)
     const markup = draftToHtml(rawContent)
 
     return (
       <Box>
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2, position: 'relative' }}>
-          <Button
-            startIcon={<EditIcon />}
-            onClick={() => setIsEditing(true)}
-            variant='contained'
-            sx={{
-              position: 'absolute',
-              bottom: '17px',
-              right: '10px',
-              background: 'none',
-              backgroundColor: theme.palette.primary.white,
-              color: theme.palette.primary.black,
-              borderRadius: '50px',
-              border: '1px solid #D0D5DD',
-              boxShadow: 'none',
-              '&:hover': {
-                backgroundImage: 'none !important',
-                bgcolor: `${theme.palette.primary.main} !important`,
-                color: theme.palette.primary.white
-              }
-            }}
-          >
-            Edit
-          </Button>
-        </Box>
         <Paper
           sx={{
             borderRadius: '8px',
@@ -97,27 +112,105 @@ const SingleTab: React.FC<SingleTabProps> = ({ subject, editorState, onSubjectCh
             }
           }}
         >
-          <Box
-            sx={{
-              borderTop: '1px solid #ccc',
-              borderBottom: '1px solid #ccc',
-              py: 4,
-              px: 4,
-              color: theme.palette.primary.black,
-              fontWeight: '600'
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              padding: '0px 16px',
+              marginBottom: '10px',
+              marginTop: '10px'
             }}
           >
-            <div className='rendered-content' dangerouslySetInnerHTML={{ __html: subject }} />
-          </Box>
+            <Box
+              sx={{
+                // borderBottom: '1px solid #ccc',
+                // pt: '15px',
+                display: 'flex',
+                alignItems: 'center',
+
+                // mb: 2,
+                color: theme.palette.primary.black,
+                fontWeight: '600',
+                borderRadius: '0px',
+                mt: '30px'
+              }}
+            >
+              {subject && (
+                <div
+                  style={{
+                    // bgColor: 'red',
+                    padding: '3px 5px',
+                    // border: '1px solid #D0D5DD',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    backgroundColor: theme.palette.primary.white,
+                    borderRadius: '6px',
+
+                    // border: '0.025px solid #d6d6d6',
+
+                    gap: '5px'
+                  }}
+                >
+                  <Typography
+                    variant='body1'
+                    sx={{
+                      // mr: 2,
+                      fontWeight: '600',
+                      color: theme.palette.primary.black
+                    }}
+                  >
+                    Subject:
+                  </Typography>
+                  <div className='rendered-content' dangerouslySetInnerHTML={{ __html: subject }} />
+                </div>
+              )}
+            </Box>
+
+            <Box>
+              <Button
+                startIcon={<EditIcon />}
+                onClick={() => setIsEditing(true)}
+                variant='contained'
+                sx={{
+                  // position: 'absolute',
+                  // bottom: '17px',
+                  // right: '10px',
+                  background: 'none',
+                  backgroundColor: theme.palette.primary.white,
+                  color: theme.palette.primary.black,
+                  borderRadius: '50px',
+                  border: '1px solid #D0D5DD',
+                  boxShadow: 'none',
+                  '&:hover': {
+                    backgroundImage: 'none !important',
+                    bgcolor: `${theme.palette.primary.main} !important`,
+                    color: theme.palette.primary.white
+                  }
+                }}
+              >
+                Edit
+              </Button>
+            </Box>
+          </div>
           <Box
             sx={{
-              p: 4,
+              // pb: 4,
+              mx: 3,
+              px: 2,
+              // py: 4,
               cursor: 'pointer',
               borderRadius: '8px',
-              color: theme.palette.primary.black
+              color: theme.palette.primary.black,
+              // bgcolor: theme.palette.grey[50],
+              bgcolor: theme.palette.primary.white
+              // border: '0.025px solid #d6d6d6'
             }}
           >
-            <div className='rendered-content ' dangerouslySetInnerHTML={{ __html: markup }} />
+            <div
+              // style={{ marginLeft: '16px', marginTop: '16px' }}
+              className='rendered-content '
+              dangerouslySetInnerHTML={{ __html: markup }}
+            />
           </Box>
         </Paper>
       </Box>
@@ -131,15 +224,17 @@ const SingleTab: React.FC<SingleTabProps> = ({ subject, editorState, onSubjectCh
           Cancel
         </Button>
       </Box>
-      <TextField
-        variant='outlined'
-        label='Subject'
-        value={subject}
-        onChange={e => onSubjectChange(e.target.value)}
-        fullWidth
-        margin='normal'
-        sx={{ width: '98%', ml: 4, bgcolor: theme.palette.primary.white }}
-      />
+      {subject !== '' && (
+        <TextField
+          variant='outlined'
+          label='Subject'
+          value={subject}
+          onChange={e => onSubjectChange(e.target.value)}
+          fullWidth
+          margin='normal'
+          sx={{ width: '98%', ml: 4, bgcolor: theme.palette.primary.white }}
+        />
+      )}
 
       <Box
         sx={{

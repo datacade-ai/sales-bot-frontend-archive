@@ -72,8 +72,9 @@ const CreateNewCampaignCard = () => {
   }
 
   const handleClick = () => {
-    // just uncomment setOpen(true) to open the dialog and comment out goToCreateCampaign() to open the dialog
-    goToCreateCampaign()
+    router.push('/campaignV2/create', {
+      query: { csv: 'false' }
+    })
     // setOpen(true)
   }
 
