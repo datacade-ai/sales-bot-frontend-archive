@@ -33,7 +33,6 @@ export enum ClassificationType {
   OUT_OF_OFFICE = 'Out of Office'
 }
 
-
 // Function to fetch emails for a specific thread using threadId
 export const getEmailsForThreadApi = async (threadId: string): Promise<EmailMessage[]> => {
   try {
@@ -189,6 +188,7 @@ export interface CommunicationDetail {
   subject: string | null
   classificationType: string
   mailbox: string
+  createdAt: string
 }
 
 // Add the new API method

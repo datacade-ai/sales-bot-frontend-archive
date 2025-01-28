@@ -457,7 +457,7 @@ const PendingApprovalList: React.FC = () => {
   const handleRegenerate = async (email: PendingEmail) => {
     setIsRegenerating(email.id)
     try {
-      const result = await regenerateEmail(email.campaignId, email.leadId)
+      const result = await regenerateEmail(email.organizationLeadId)
       if (result.success) {
         setAlertMessage('Email regeneration complete')
         setAlertSeverity('success')
@@ -824,7 +824,7 @@ const PendingApprovalList: React.FC = () => {
                           >
                             <Trash2 size={22} />
                           </Button>
-                          {/* <Button
+                          <Button
                             onClick={() => handleRegenerate(email)}
                             startIcon={
                               isRegenerating === email.id ? (
@@ -853,7 +853,7 @@ const PendingApprovalList: React.FC = () => {
                             }}
                           >
                             {isRegenerating === email.id ? 'Rewriting...' : 'Rewrite'}
-                          </Button> */}
+                          </Button>
                         </ButtonGroup>
 
                         {/* Right side buttons */}
