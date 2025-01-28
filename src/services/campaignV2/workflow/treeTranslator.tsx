@@ -2,6 +2,9 @@ import { Node, Edge, MarkerType } from 'reactflow';
 import { ContentType, NodeType, WorkflowNode, WorkflowPayload } from './workflow.service';
 import { NODE_TYPES } from '../../../pages/campaignV2/components/workflow';
 
+// Add near the top of the file with other type definitions
+type TimeUnit = 'minutes' | 'hours' | 'days' | 'weeks';
+
 interface WorkflowTranslatorProps {
   nodes: Node[];
   edges: Edge[];
@@ -52,6 +55,13 @@ const convertToSeconds = (value: number, unit: 'minutes' | 'hours' | 'days' | 'w
   }
 };
 
+// Update the node data interface to include consistent time units
+interface NodeData {
+  waitTime?: number;
+  delayTime?: number;
+  timeUnit: TimeUnit;  // Use the same unit type for both wait and delay times
+}
+
 export const translateToWorkflowFormat = (nodes: Node[], edges: Edge[]): WorkflowPayload | null => {
   const startNode = findStartNode(nodes, edges);
   
@@ -100,12 +110,13 @@ export const translateToWorkflowFormat = (nodes: Node[], edges: Edge[]): Workflo
         .map(edge => nodes.find(n => n.id === edge.source))
         .find(n => n?.type === 'wait');
 
+      // Convert all times consistently using the specified unit
       const waitTime = typeof node.data?.waitTime === 'number' 
-        ? convertToSeconds(node.data.waitTime, node.data.waitTimeUnit || 'minutes')
+        ? convertToSeconds(node.data.waitTime, node.data.timeUnit || 'minutes')
         : 0;
 
       const delayTime = incomingWaitNode 
-        ? convertToSeconds(incomingWaitNode.data?.delayTime || 0, incomingWaitNode.data?.delayTimeUnit || 'hours')
+        ? convertToSeconds(incomingWaitNode.data?.delayTime || 0, incomingWaitNode.data.timeUnit || 'minutes')
         : 0;
 
       // Find previous nodes of the same type
@@ -150,8 +161,8 @@ export const translateToWorkflowFormat = (nodes: Node[], edges: Edge[]): Workflo
       return {
         uniqueId: node.id,
         type: apiNodeType,
-        waitTime: Math.max(0, waitTime),
-        delayTime: Math.max(0, delayTime),
+        waitTime: Math.max(0, waitTime),  // Ensure positive seconds
+        delayTime: Math.max(0, delayTime), // Ensure positive seconds
         onSuccessId: successNextId,
         onFailureId: failureNextId,
         ...(node.data?.includeMessage && {
@@ -246,8 +257,7 @@ export const translateFromWorkflowFormat = (workflow: WorkflowPayload): { nodes:
         icon: nodeData.icon,
         waitTime: workflowNode.waitTime || 0,
         delayTime: workflowNode.delayTime || 0,
-        waitTimeUnit: 'minutes',
-        delayTimeUnit: 'hours',
+        timeUnit: 'minutes',
         onWaitTimeChange: (minutes: number) => {
           console.log('Wait time changed:', minutes);
         },

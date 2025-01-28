@@ -49,6 +49,9 @@ import { toast } from 'react-toastify'
 // Define our own SelectionMode type
 type CustomSelectionMode = 'inactive' | 'active'
 
+// Add near the top of the file with other type definitions
+type TimeUnit = 'minutes' | 'hours' | 'days' | 'weeks';
+
 // Add required CSS
 const styles = {
   reactFlow: `
@@ -138,18 +141,18 @@ const WaitTimeSelector = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false)
 
-  const timeOptions = [
-    { label: '1 min', value: 1 },
-    { label: '2 min', value: 2 },
-    { label: '15 min', value: 15 },
-    { label: '1 hour', value: 60 },
-    { label: '3 hours', value: 180 },
-    { label: '6 hours', value: 360 },
-    { label: '12 hours', value: 720 },
-    { label: '1 day', value: 1440 },
-    { label: '3 days', value: 4320 },
-    { label: '5 days', value: 7200 },
-    { label: '1 week', value: 10080 }
+  const timeOptions: Array<{ label: string; value: number; unit: TimeUnit }> = [
+    { label: '1 min', value: 1, unit: 'minutes' },
+    { label: '2 min', value: 2, unit: 'minutes' },
+    { label: '15 min', value: 15, unit: 'minutes' },
+    { label: '1 hour', value: 60, unit: 'minutes' },
+    { label: '3 hours', value: 180, unit: 'minutes' },
+    { label: '6 hours', value: 360, unit: 'minutes' },
+    { label: '12 hours', value: 720, unit: 'minutes' },
+    { label: '1 day', value: 1440, unit: 'minutes' },
+    { label: '3 days', value: 4320, unit: 'minutes' },
+    { label: '5 days', value: 7200, unit: 'minutes' },
+    { label: '1 week', value: 10080, unit: 'minutes' }
   ]
 
   const formatWaitTime = (minutes: number): string => {

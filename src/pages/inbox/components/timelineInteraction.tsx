@@ -46,7 +46,7 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
     console.log('interaction.type', interaction.type)
 
     if (interaction.type === 'linkedin_connection_message') {
-      return `${interaction.direction === 'incoming' ? 'Received' : 'Sent'} Connection Request`
+      return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sent'} Connection Request`
     }
 
     const actionType = interaction.type
@@ -54,7 +54,7 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
       .map(word => word.charAt(0).toUpperCase() + word.slice(1))
       .join(' ')
 
-    return `${interaction.direction === 'incoming' ? 'Received' : 'Sent'} ${actionType}`
+    return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sent'} ${actionType}`
   }
 
   const isOutgoing = interaction.direction === 'outgoing'
@@ -62,7 +62,7 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
 
   const getConnectionStatus = () => {
     if (interaction.type === 'linkedin_connection_message') {
-      return interaction.direction === 'incoming' ? 'accepted' : 'pending'
+      return interaction.direction === 'incoming' ? 'Accepted' : 'pending'
     }
     return null
   }
@@ -107,12 +107,28 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
         >
           <div
             style={{
-              fontSize: '13px',
-              color: '#666',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
               marginBottom: '8px'
             }}
           >
-            {isOutgoing ? `From: ${interaction.metadata?.mailbox}` : `To: ${interaction.metadata?.mailbox}`}
+            <div
+              style={{
+                fontSize: '13px',
+                color: '#666',
+              }}
+            >
+              {isOutgoing ? `From: ${interaction.metadata?.mailbox}` : `To: ${interaction.metadata?.mailbox}`}
+            </div>
+            <div
+              style={{
+                fontSize: '12px',
+                color: '#666',
+              }}
+            >
+              {formatTimestamp(interaction.createdAt)}
+            </div>
           </div>
 
           <div
@@ -145,6 +161,28 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
       </div>
     )
   }
+
+  // Update the timestamp formatting function
+  const formatTimestamp = (timestamp: string) => {
+    try {
+      const date = new Date(timestamp);
+      
+      // Check if it's a valid date
+      if (isNaN(date.getTime())) {
+        return timestamp; // Return original string if invalid date
+      }
+
+      return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (error) {
+      console.error('Error formatting timestamp:', error);
+      return timestamp; // Return original string if any error occurs
+    }
+  };
 
   return (
     <div
@@ -242,10 +280,9 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
                   flexDirection: interaction.direction === 'outgoing' ? 'row' : 'row'
                 }}
               >
-                <span style={{ color: '#666', fontSize: '12px' }}>{interaction.createdAt}</span>
-                {/* <span style={{ color: '#666', fontSize: '12px' }}>
-                  {formatDistanceToNow(new Date(interaction.createdAt), { addSuffix: true })}
-                </span> */}
+                <span style={{ color: '#666', fontSize: '12px' }}>
+                  {formatTimestamp(interaction.createdAt)}
+                </span>
 
                 {interaction.type === 'linkedin_connection_message' && (
                   <span
@@ -253,8 +290,8 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
                       fontSize: '12px',
                       padding: '2px 8px',
                       borderRadius: '12px',
-                      backgroundColor: getConnectionStatus() === 'accepted' ? '#e8f5e9' : '#f5f5f5',
-                      color: getConnectionStatus() === 'accepted' ? '#2e7d32' : '#666'
+                      backgroundColor: getConnectionStatus() === 'Accepted' ? '#e8f5e9' : '#f5f5f5',
+                      color: getConnectionStatus() === 'Accepted' ? '#2e7d32' : '#666'
                     }}
                   >
                     {getConnectionStatus()}
@@ -262,15 +299,19 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
                 )}
               </div>
             </div>
-            <div
-              style={{
-                fontSize: '14px',
-                lineHeight: '1.5',
-                whiteSpace: 'pre-wrap'
-              }}
-            >
-              {interaction.content}
-            </div>
+
+            {/* Only show content if not a connection message */}
+            {interaction.type !== 'linkedin_connection_message' && (
+              <div
+                style={{
+                  fontSize: '14px',
+                  lineHeight: '1.5',
+                  whiteSpace: 'pre-wrap'
+                }}
+              >
+                {interaction.content}
+              </div>
+            )}
           </>
         )}
       </div>

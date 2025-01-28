@@ -5,6 +5,7 @@ import { EditorState, ContentState } from 'draft-js'
 import { PendingEmail } from 'src/services/pending-approval/pendingApproval.service'
 import { useTheme } from '@mui/material/styles'
 import { motion } from 'framer-motion'
+import { Mail, Linkedin } from 'lucide-react'
 
 interface Content {
   id: number
@@ -82,15 +83,29 @@ const NavTabs: React.FC<NavTabsProps> = ({
   const theme = useTheme()
   const [activeTab, setActiveTab] = useState<number>(0)
 
-  // Group contents by type
-  const emailContents = email.contents.filter(content => content.type === 'email')
-  const followupContents = email.contents.filter(content => content.type === 'followup')
-  const linkedInMessages = email.contents.filter(content => content.type === 'linkedin_message')
-  const connectionMessages = email.contents.filter(content => content.type === 'linkedin_connection_message')
-  const linkedInFollowups = email.contents.filter(content => content.type === 'linkedin_followup')
+  // Group and order contents
+  const emailAndFollowupContents = email.contents
+    .filter(content => content.type === 'email' || content.type === 'followup')
+    .sort((a, b) => {
+      // Put emails first, then sort by order
+      if (a.type === 'email' && b.type !== 'email') return -1
+      if (a.type !== 'email' && b.type === 'email') return 1
+      return a.order - b.order
+    })
 
-  // Calculate total number of tabs
-  const totalTabs = email.contents.length
+  const linkedInContents = email.contents
+    .filter(
+      content =>
+        content.type === 'linkedin_message' || 
+        content.type === 'linkedin_followup'
+    )
+    .sort((a, b) => a.order - b.order)
+
+  // Combine the arrays in the desired order
+  const orderedContents = [...emailAndFollowupContents, ...linkedInContents]
+
+  // Update totalTabs calculation to exclude connection messages
+  const totalTabs = orderedContents.length
 
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
@@ -135,15 +150,35 @@ const NavTabs: React.FC<NavTabsProps> = ({
 
     switch (content.type) {
       case 'email':
-        return 'Initial Message'
+        return (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Mail size={16} />
+            First Email
+          </Box>
+        )
       case 'followup':
-        return `Follow-up ${content.order}`
+        return (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Mail size={16} />
+            {`Email Follow-up ${content.order}`}
+          </Box>
+        )
       case 'linkedin_message':
-        return `LinkedIn Message ${content.order + 1}`
+        return (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Linkedin size={16} />
+            {`LinkedIn Message ${content.order + 1}`}
+          </Box>
+        )
       case 'linkedin_connection_message':
         return 'Connection Request'
       case 'linkedin_followup':
-        return `LinkedIn Follow-up ${content.order}`
+        return (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Linkedin size={16} />
+            {`LinkedIn Follow-up ${content.order}`}
+          </Box>
+        )
       default:
         return ''
     }
@@ -206,11 +241,11 @@ const NavTabs: React.FC<NavTabsProps> = ({
             }
           }}
         >
-          {/* Generate all tabs */}
-          {Array.from({ length: totalTabs }).map((_, index) => (
+          {/* Generate tabs using orderedContents instead of the original array */}
+          {orderedContents.map((content, index) => (
             <Tab
               key={index}
-              label={getTabLabel(index)}
+              label={getTabLabel(email.contents.indexOf(content))}
               sx={{
                 mt: 3,
                 '&.Mui-selected': {
