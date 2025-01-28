@@ -7,7 +7,7 @@ export interface InteractionType {
   type: 'email' | 'linkedin_message' | 'linkedin_connection_message'
   direction: 'incoming' | 'outgoing'
   content: string
-  timestamp: string
+  createdAt: string
   metadata: {
     subject: string | null
     mailbox: string
@@ -16,6 +16,7 @@ export interface InteractionType {
 }
 
 const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ interaction }) => {
+  console.log('interaction in timeline', interaction)
   // console.log('interaction in timeline', interaction)
   const getInteractionIcon = () => {
     switch (interaction.type) {
@@ -241,9 +242,11 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
                   flexDirection: interaction.direction === 'outgoing' ? 'row' : 'row'
                 }}
               >
-                <span style={{ color: '#666', fontSize: '12px' }}>
-                  {formatDistanceToNow(new Date(interaction.timestamp || ''), { addSuffix: true })}
-                </span>
+                <span style={{ color: '#666', fontSize: '12px' }}>{interaction.createdAt}</span>
+                {/* <span style={{ color: '#666', fontSize: '12px' }}>
+                  {formatDistanceToNow(new Date(interaction.createdAt), { addSuffix: true })}
+                </span> */}
+
                 {interaction.type === 'linkedin_connection_message' && (
                   <span
                     style={{

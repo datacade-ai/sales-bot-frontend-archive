@@ -180,7 +180,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
         body: content,
         subject: null,
         classificationType: 'No Response',
-        mailbox: thread?.type || ''
+        mailbox: thread?.type || '',
+        createdAt: new Date().toISOString()
       }
 
       setCurrentEmailData(prevEmails => [...prevEmails, newEmail])
@@ -731,7 +732,28 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     }
   }
 
-  // Update expand/collapse animations
+  // Add this helper function to format the date
+  const formatInteractionDate = (date: string) => {
+    const now = new Date()
+    const interactionDate = new Date(date)
+    const diffInDays = Math.floor((now.getTime() - interactionDate.getTime()) / (1000 * 60 * 60 * 24))
+
+    if (diffInDays > 2) {
+      // Format as date and time for older interactions
+      return interactionDate.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    }
+
+    // Use formatDistanceToNow for recent interactions
+    return formatDistanceToNow(interactionDate, { addSuffix: true })
+  }
+
+  // Update the expand/collapse animations
   const renderEmailGroup = (group: EmailGroup, groupIndex: number) => {
     const isLastGroup = groupIndex === groupedEmails.length - 1
 
@@ -799,19 +821,20 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
 
   useEffect(() => {
     // Transform communication details to interactions
+    console.log('emailData in useEffect', emailData)
     const transformedInteractions: InteractionType[] = emailData.map((comm, index) => ({
       id: `${index}`,
       type: mapCommunicationType(comm.type),
       direction: comm.isIncoming ? 'incoming' : 'outgoing',
       content: comm.body,
-      timestamp: new Date().toISOString(),
+      createdAt: formatInteractionDate(comm.createdAt),
       metadata: {
         subject: comm.subject,
         mailbox: comm.mailbox,
         classificationType: comm.classificationType
       }
     }))
-
+    console.log('transformedInteractions', transformedInteractions)
     setInteractions(transformedInteractions)
   }, [emailData])
 
