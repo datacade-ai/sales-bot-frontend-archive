@@ -1265,28 +1265,28 @@ const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ workflow, onChange })
   }
 
   // Add useEffect to check message counts whenever nodes or edges change
-  useEffect(() => {
-    if (nodes.length === 0) return; // Skip if no nodes
+  // useEffect(() => {
+  //   if (nodes.length === 0) return; // Skip if no nodes
 
-    const messageCounts = countMessagesInPath(nodes, edges);
-    const maxMessages = Math.max(...messageCounts);
+  //   const messageCounts = countMessagesInPath(nodes, edges);
+  //   const maxMessages = Math.max(...messageCounts);
     
-    console.log('Current message counts:', messageCounts); // Debug log
-    console.log('Max messages:', maxMessages); // Debug log
+  //   console.log('Current message counts:', messageCounts); // Debug log
+  //   console.log('Max messages:', maxMessages); // Debug log
     
-    if (maxMessages >= 4) {
-      toast.warning('Warning: One or more paths contain 4 or more messages. We do not recommend sending this many messages to a lead.', {
-        // duration: 5000,
-        position: 'bottom-center',
-        // icon: '⚠️',
-        style: {
-          background: '#FEF3C7',
-          color: '#92400E',
-          border: '1px solid #F59E0B'
-        }
-      });
-    }
-  }, [nodes, edges]);
+  //   if (maxMessages >= 4) {
+  //     toast.warning('Warning: One or more paths contain 4 or more messages. We do not recommend sending this many messages to a lead.', {
+  //       // duration: 5000,
+  //       position: 'bottom-center',
+  //       // icon: '⚠️',
+  //       style: {
+  //         background: '#FEF3C7',
+  //         color: '#92400E',
+  //         border: '1px solid #F59E0B'
+  //       }
+  //     });
+  //   }
+  // }, [nodes, edges]);
 
   return (
     <div style={workflowStyles.flowContainer}>

@@ -422,7 +422,7 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
         <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={2}>
           Campaign Workflow
         </Typography>
-        <Box sx={{ height: '650px', border: '1px solid #EEEEEE', borderRadius: '8px', overflow: 'hidden' }}>
+        <Box sx={{ height: '600px', border: '1px solid #EEEEEE', borderRadius: '8px', overflow: 'hidden', width: '1400px' }}>
           <WorkflowProvider>
             <WorkflowBuilder workflow={workflowData} onChange={handleWorkflowUpdate} />
           </WorkflowProvider>
