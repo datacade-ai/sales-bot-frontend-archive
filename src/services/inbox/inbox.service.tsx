@@ -167,10 +167,21 @@ interface PaginationMeta {
   totalPages: number
 }
 
-// Add the new API method
-export const getInboxLeadsApi = async (page: number = 1, limit: number = 10): Promise<InboxLeadResponse> => {
+// Update the API method to use dynamic pagination
+export const getInboxLeadsApi = async (
+  page: number = 1, 
+  limit: number = 10, // Increased default limit for smoother scrolling
+  classificationTypes?: ClassificationType[]
+): Promise<InboxLeadResponse> => {
   try {
-    const route = `/leads/inbox?page=${page}&limit=${limit}`
+    let route = `/leads/inbox?page=${page}&limit=${limit}`
+    
+    // Add classification filter if provided
+    if (classificationTypes && classificationTypes.length > 0) {
+      const classificationParam = classificationTypes.join(',')
+      route += `&classifications=${classificationParam}`
+    }
+    
     const response = await getRequest(route)
     console.log('Inbox leads fetched successfully:', response)
     return response

@@ -60,7 +60,7 @@ const InboxContent: React.FC = () => {
   useEffect(() => {
     const handleLeadReplied = () => {
       setRemountKey(prev => prev + 1)
-      fetchEmailThreads()
+      fetchEmailThreads(1)
       if (selectedThreadId) {
         fetchEmailsForThread(Number(selectedThreadId))
       }
@@ -68,19 +68,19 @@ const InboxContent: React.FC = () => {
 
     window.addEventListener('leadReplied', handleLeadReplied)
     return () => window.removeEventListener('leadReplied', handleLeadReplied)
-  }, [selectedThreadId])
+  }, [selectedThreadId, fetchEmailThreads])
 
   useEffect(() => {
     const loadData = async () => {
       if (!emailThreads.length) {
         // Only fetch if we don't have data
         setIsLoading(true)
-        await fetchEmailThreads()
+        await fetchEmailThreads(1) // Pass page 1 as initial load
         setIsLoading(false)
       }
     }
     loadData()
-  }, [, emailThreads.length]) // Add emailThreads.length as dependency
+  }, [emailThreads.length])
 
   const handleSelectThread = async (threadId: string) => {
     setSelectedThreadId(threadId)
@@ -119,8 +119,8 @@ const InboxContent: React.FC = () => {
       .filter(f => (f.value === value ? !f.selected : f.selected))
       .map(f => f.value)
 
-    // Use fetchEmailThreads from useInbox
-    fetchEmailThreads(selectedFilters)
+    // Pass page 1 and selected filters
+    fetchEmailThreads(1, selectedFilters)
   }
 
   const handleContactedFilter = () => {
@@ -141,7 +141,8 @@ const InboxContent: React.FC = () => {
       }))
     )
 
-    fetchEmailThreads(selectedFilters)
+    // Pass page 1 and selected filters
+    fetchEmailThreads(1, selectedFilters)
   }
 
   return (

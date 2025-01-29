@@ -74,9 +74,9 @@ const PendingApprovalList: React.FC = () => {
   const router = useRouter()
   const {
     pendingEmails,
-    scheduleEmail,
+    // scheduleEmail,
     fetchPendingEmails,
-    sendEmailNow,
+    // sendEmailNow,
     totalPages,
     currentPage,
     setCurrentPage,
@@ -141,6 +141,9 @@ const PendingApprovalList: React.FC = () => {
 
   // Add new state for tracking which email's flow is starting
   const [startingFlowId, setStartingFlowId] = useState<number | null>(null)
+
+  const [isAnyContentEditing, setIsAnyContentEditing] = useState(false)
+  const [activeEditingId, setActiveEditingId] = useState<number | null>(null)
 
   useEffect(() => {
     // This will run only after the component has mounted on the client side
@@ -219,9 +222,9 @@ const PendingApprovalList: React.FC = () => {
     fetchCampaigns()
   }, []) // Empty dependency array means this runs once on mount
 
-  const handleOpenDiscardDialog = (event: React.MouseEvent, leadId: number) => {
+  const handleOpenDiscardDialog = (event: React.MouseEvent, orgleadId: number) => {
     event.stopPropagation() // Prevent triggering the lead click event
-    setLeadIdToDiscard(leadId)
+    setLeadIdToDiscard(orgleadId)
     setDiscardDialogOpen(true)
     setDiscardReason(null) // Reset the reason when opening the dialog
   }
@@ -246,88 +249,88 @@ const PendingApprovalList: React.FC = () => {
     }
   }
 
-  const handleSmartSchedule = async (emailId: number) => {
-    try {
-      const { subject, body, isEdited, followups } = emailData[emailId]
-      const htmlBody = convertDraftToHtml(body)
+  // const handleSmartSchedule = async (emailId: number) => {
+  //   try {
+  //     const { subject, body, isEdited, followups } = emailData[emailId]
+  //     const htmlBody = convertDraftToHtml(body)
 
-      const updatedFollowups = Object.values(followups)
-        .filter(data => data.isEdited)
-        .map(data => ({
-          followupId: data.id,
-          subject: data.subject,
-          body: convertDraftToHtml(data.body)
-        }))
+  //     const updatedFollowups = Object.values(followups)
+  //       .filter(data => data.isEdited)
+  //       .map(data => ({
+  //         followupId: data.id,
+  //         subject: data.subject,
+  //         body: convertDraftToHtml(data.body)
+  //       }))
 
-      await scheduleEmail(emailId, htmlBody, subject, isEdited, updatedFollowups)
+  //     await scheduleEmail(emailId, htmlBody, subject, isEdited, updatedFollowups)
 
-      await fetchPendingEmails(currentPage, 10)
-    } catch (err) {
-      console.error(`Failed to schedule email with ID ${emailId}:`, err)
-    }
-  }
+  //     await fetchPendingEmails(currentPage, 10)
+  //   } catch (err) {
+  //     console.error(`Failed to schedule email with ID ${emailId}:`, err)
+  //   }
+  // }
 
-  const handleOpenDialog = (emailId: number) => {
-    setEmailIdToSend(emailId)
-    setDialogOpen(true)
-  }
+  // const handleOpenDialog = (emailId: number) => {
+  //   setEmailIdToSend(emailId)
+  //   setDialogOpen(true)
+  // }
 
-  const handleSendNow = async () => {
-    if (emailIdToSend !== null) {
-      setIsSending(true) // Set loading state when starting
-      try {
-        const { subject, body, isEdited, followups } = emailData[emailIdToSend]
-        const htmlBody = convertDraftToHtml(body)
-        const email = pendingEmails.find(email => email.id === emailIdToSend)
-        if (email) {
-          const updatedFollowups = Object.values(followups)
-            .filter(data => data.isEdited)
-            .map(data => ({
-              followupId: data.id,
-              subject: data.subject,
-              body: convertDraftToHtml(data.body)
-            }))
+  // const handleSendNow = async () => {
+  //   if (emailIdToSend !== null) {
+  //     setIsSending(true) // Set loading state when starting
+  //     try {
+  //       const { subject, body, isEdited, followups } = emailData[emailIdToSend]
+  //       const htmlBody = convertDraftToHtml(body)
+  //       const email = pendingEmails.find(email => email.id === emailIdToSend)
+  //       if (email) {
+  //         const updatedFollowups = Object.values(followups)
+  //           .filter(data => data.isEdited)
+  //           .map(data => ({
+  //             followupId: data.id,
+  //             subject: data.subject,
+  //             body: convertDraftToHtml(data.body)
+  //           }))
 
-          const result = await sendEmailNow(
-            email.lead.email,
-            htmlBody,
-            subject,
-            emailIdToSend,
-            isEdited,
-            updatedFollowups
-          )
-          if (result.success) {
-            setAlertMessage('Email sent successfully')
-            setAlertSeverity('success')
-          } else {
-            console.error(`Failed to send email with ID ${emailIdToSend}:`, result.error)
-            let parsedError = result.error ? JSON.parse(result.error) : 'failed to send email'
-            setAlertMessage(parsedError.message || 'Failed to send email')
-            setAlertSeverity('error')
-          }
-          setAlertOpen(true)
-          await fetchPendingEmails(currentPage, 10)
-        } else {
-          console.error(`Email with ID ${emailIdToSend} not found`)
-          setAlertMessage(`Email with ID ${emailIdToSend} not found`)
-          setAlertSeverity('error')
-          setAlertOpen(true)
-        }
-      } catch (err) {
-        console.error(`Failed to send email with ID ${emailIdToSend}:`, err)
-        // Extract the error message from the caught error
-        const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred while sending the email'
-        let parsedError = errorMessage ? JSON.parse(errorMessage) : 'failed to send email'
-        setAlertMessage(parsedError.message)
-        setAlertSeverity('error')
-        setAlertOpen(true)
-      } finally {
-        setIsSending(false) // Reset loading state when done
-        setDialogOpen(false)
-        setEmailIdToSend(null)
-      }
-    }
-  }
+  //         const result = await sendEmailNow(
+  //           email.lead.email,
+  //           htmlBody,
+  //           subject,
+  //           emailIdToSend,
+  //           isEdited,
+  //           updatedFollowups
+  //         )
+  //         if (result.success) {
+  //           setAlertMessage('Email sent successfully')
+  //           setAlertSeverity('success')
+  //         } else {
+  //           console.error(`Failed to send email with ID ${emailIdToSend}:`, result.error)
+  //           let parsedError = result.error ? JSON.parse(result.error) : 'failed to send email'
+  //           setAlertMessage(parsedError.message || 'Failed to send email')
+  //           setAlertSeverity('error')
+  //         }
+  //         setAlertOpen(true)
+  //         await fetchPendingEmails(currentPage, 10)
+  //       } else {
+  //         console.error(`Email with ID ${emailIdToSend} not found`)
+  //         setAlertMessage(`Email with ID ${emailIdToSend} not found`)
+  //         setAlertSeverity('error')
+  //         setAlertOpen(true)
+  //       }
+  //     } catch (err) {
+  //       console.error(`Failed to send email with ID ${emailIdToSend}:`, err)
+  //       // Extract the error message from the caught error
+  //       const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred while sending the email'
+  //       let parsedError = errorMessage ? JSON.parse(errorMessage) : 'failed to send email'
+  //       setAlertMessage(parsedError.message)
+  //       setAlertSeverity('error')
+  //       setAlertOpen(true)
+  //     } finally {
+  //       setIsSending(false) // Reset loading state when done
+  //       setDialogOpen(false)
+  //       setEmailIdToSend(null)
+  //     }
+  //   }
+  // }
 
   const handleInputChange = (
     emailId: number,
@@ -431,6 +434,7 @@ const PendingApprovalList: React.FC = () => {
 
   const handleCampaignSelect = async (campaign: CampaignDropdownItem) => {
     setIsFilterLoading(true)
+    console.log('Selected campaign:', campaign)
     setSelectedCampaign(campaign)
     try {
       // Add minimum delay of 500ms for smoother UX
@@ -494,6 +498,11 @@ const PendingApprovalList: React.FC = () => {
       setStartingFlowId(null) // Reset loading state
     }
   }
+
+  const handleEditingStateChange = (editing: boolean, emailId: number) => {
+    setIsAnyContentEditing(editing);
+    setActiveEditingId(editing ? emailId : null);
+  };
 
   return (
     <Box sx={{ position: 'relative' }}>
@@ -711,7 +720,9 @@ const PendingApprovalList: React.FC = () => {
                 // border: '1px solid #e8deef',
                 // boxShadow: '0px 4px 12px rgba(0,0,0,0.5)',
                 boxShadow: 'none',
-                backgroundColor: theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white
+                backgroundColor: theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
+                pointerEvents: isAnyContentEditing && activeEditingId !== email.id ? 'none' : 'auto',
+                opacity: isAnyContentEditing && activeEditingId !== email.id ? 0.5 : 1,
                 // backgroundColor: 'transparent'
               }}
             >
@@ -775,6 +786,11 @@ const PendingApprovalList: React.FC = () => {
                           handleInputChange={handleInputChange}
                           handleEditorChange={handleEditorChange}
                           isRegenerating={isRegenerating === email.id}
+                          fetchPendingEmails={fetchPendingEmails}
+                          currentPage={currentPage}
+                          selectedCampaign={selectedCampaign}
+                          isAnyContentEditing={isAnyContentEditing}
+                          onEditingStateChange={(editing) => handleEditingStateChange(editing, email.id)}
                         />
                       </div>
 
@@ -810,17 +826,17 @@ const PendingApprovalList: React.FC = () => {
                                 color: theme.palette.primary.black
                               },
                               '&:hover svg': {
-                                color: theme.palette.primary.white
+                                color: theme.palette.error.main
                               },
                               // borderColor: '#D0D5DD',
                               '&:hover': {
                                 background: 'none !important',
-                                backgroundColor: `${theme.palette.error.light} !important`,
+                                backgroundColor: `${theme.palette.primary.white} !important`,
                                 border: 'none',
-                                transform: 'scale(1.1)'
+                                transform: 'scale(1.02)'
                               }
                             }}
-                            onClick={event => handleOpenDiscardDialog(event, email.leadId)}
+                            onClick={event => handleOpenDiscardDialog(event, email.organizationLeadId)}
                           >
                             <Trash2 size={22} />
                           </Button>
@@ -841,10 +857,12 @@ const PendingApprovalList: React.FC = () => {
                               borderRadius: '50px',
                               border: '1px solid #D0D5DD',
                               boxShadow: 'none',
+                              transition: 'transform 0.3s, color 0.3s',
                               '&:hover': {
                                 backgroundImage: 'none !important',
                                 bgcolor: `${theme.palette.primary.main} !important`,
-                                color: theme.palette.primary.white
+                                color: theme.palette.primary.white,
+                                transform: 'scale(1.02)'
                               },
                               '&:disabled': {
                                 backgroundColor: theme.palette.primary.white,
@@ -997,7 +1015,7 @@ const PendingApprovalList: React.FC = () => {
           >
             Cancel
           </Button>
-          <Button
+          {/* <Button
             onClick={handleSendNow}
             disabled={isSending}
             color='primary'
@@ -1020,7 +1038,7 @@ const PendingApprovalList: React.FC = () => {
             endIcon={isSending ? <CircularProgress size={20} color='inherit' /> : <SendHorizonal size={20} />}
           >
             {isSending ? 'Sending...' : 'Confirm Send Now'}
-          </Button>
+          </Button> */}
         </DialogActions>
       </Dialog>
 

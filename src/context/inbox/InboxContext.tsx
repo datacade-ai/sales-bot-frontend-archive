@@ -17,7 +17,9 @@ interface InboxValuesType {
   emailThreads: InboxThreadType[]
   emailData: CommunicationDetail[]
   setLoading: (loading: boolean) => void
-  fetchEmailThreads: (classificationTypes?: ClassificationType[]) => Promise<void>
+  fetchEmailThreads: (page: number, classificationTypes?: ClassificationType[]) => Promise<void>
+  hasMore: boolean
+  currentPage: number
   fetchEmailsForThread: (leadId: number) => Promise<void>
   sendEmail: (params: { message: string; threadId: string }) => Promise<void>
   // markEmailAsRead: (threadId: string) => Promise<void>
@@ -25,6 +27,8 @@ interface InboxValuesType {
   fetchScheduledMessages: () => Promise<void>
   selectedId: number | null
   setSelectedId: (id: number | null) => void
+  isLoadingMore: boolean
+  ITEMS_PER_PAGE: number
 }
 
 interface InboxThreadType {
@@ -45,14 +49,18 @@ const defaultProvider: InboxValuesType = {
   emailThreads: [],
   emailData: [],
   setLoading: () => false,
-  fetchEmailThreads: () => Promise.resolve(),
+  fetchEmailThreads: (page: number) => Promise.resolve(),
+  hasMore: true,
+  currentPage: 1,
   fetchEmailsForThread: () => Promise.resolve(),
   sendEmail: () => Promise.resolve(),
   // markEmailAsRead: () => Promise.resolve(),
   scheduledMessages: [],
   fetchScheduledMessages: () => Promise.resolve(),
   selectedId: null,
-  setSelectedId: () => {}
+  setSelectedId: () => {},
+  isLoadingMore: false,
+  ITEMS_PER_PAGE: 20
 }
 
 const InboxContext = createContext<InboxValuesType>(defaultProvider)
@@ -67,18 +75,36 @@ const InboxProvider = ({ children }: Props) => {
   const [emailData, setEmailData] = useState<CommunicationDetail[]>([])
   const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessage[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [hasMore, setHasMore] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const ITEMS_PER_PAGE = 10 // Match with API default
 
-  // Fetch all email threads for all mailboxes
-  const fetchEmailThreads = async (classificationTypes?: ClassificationType[]) => {
-    setLoading(true)
+  const fetchEmailThreads = async (page: number = 1, classificationTypes?: ClassificationType[]) => {
+    if (page === 1) {
+      setLoading(true)
+    } else {
+      setIsLoadingMore(true)
+    }
+
     try {
-      // Default to first page with 10 items per page
-      const response = await getInboxLeadsApi(1, 10)
-      setEmailThreads(response.data)
+      const response = await getInboxLeadsApi(page, ITEMS_PER_PAGE, classificationTypes)
+      
+      if (page === 1) {
+        setEmailThreads(response.data)
+      } else {
+        setEmailThreads(prev => [...prev, ...response.data])
+      }
+
+      // Check if we have more pages based on pagination metadata
+      const totalPages = Math.ceil(response.meta.total / ITEMS_PER_PAGE)
+      setHasMore(page < totalPages)
+      setCurrentPage(page)
     } catch (error) {
       console.error('Error fetching email threads:', error)
     } finally {
       setLoading(false)
+      setIsLoadingMore(false)
     }
   }
 
@@ -164,18 +190,24 @@ const InboxProvider = ({ children }: Props) => {
   }
 
   useEffect(() => {
-    fetchEmailThreads()
-  }, [])
+    const initializeData = async () => {
+      await fetchEmailThreads(1) // Always pass page number
+    }
+    initializeData()
+  }, []) // Empty dependency array to run only on mount
 
   const values = {
     loading,
+    isLoadingMore,
     emailThreads,
     emailData,
     setLoading,
     fetchEmailThreads,
+    hasMore,
+    currentPage,
+    ITEMS_PER_PAGE,
     fetchEmailsForThread,
     sendEmail,
-    // markEmailAsRead,
     scheduledMessages,
     fetchScheduledMessages,
     selectedId,

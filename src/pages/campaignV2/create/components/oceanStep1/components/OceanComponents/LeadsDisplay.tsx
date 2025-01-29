@@ -630,7 +630,7 @@ function LeadsDisplay() {
             }}
           >
             <Typography variant='body1' sx={{ color: 'primary.main' }}>
-              {`Leads found: ${totalAvailable.toLocaleString()} `}
+              {`Leads found: ${leads.total} `}
             </Typography>
             <PeopleAltIcon sx={{ color: 'primary.main' }} />
           </div>
