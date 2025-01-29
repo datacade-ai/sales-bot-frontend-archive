@@ -821,22 +821,28 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
 
   useEffect(() => {
     // Transform communication details to interactions
-    console.log('emailData in useEffect', emailData)
     const transformedInteractions: InteractionType[] = emailData.map((comm, index) => ({
       id: `${index}`,
       type: mapCommunicationType(comm.type),
       direction: comm.isIncoming ? 'incoming' : 'outgoing',
       content: comm.body,
-      createdAt: formatInteractionDate(comm.createdAt),
+      createdAt: comm.createdAt, // Keep the original ISO timestamp for sorting
       metadata: {
         subject: comm.subject,
         mailbox: comm.mailbox,
         classificationType: comm.classificationType
       }
     }))
-    console.log('transformedInteractions', transformedInteractions)
-    setInteractions(transformedInteractions)
-  }, [emailData])
+    
+    // Sort interactions by date (oldest first)
+    const sortedInteractions = transformedInteractions.sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateA - dateB;
+    });
+    
+    setInteractions(sortedInteractions);
+  }, [emailData]);
 
   // Add a helper function to map communication types
   const mapCommunicationType = (type: string): InteractionType['type'] => {
