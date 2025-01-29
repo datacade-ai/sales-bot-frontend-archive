@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react'
-import { TextField, Box, Paper, Typography, Tooltip, Button, Skeleton, Chip } from '@mui/material'
+import { TextField, Box, Paper, Typography, Tooltip, Button, Skeleton, Chip, CircularProgress } from '@mui/material'
 import dynamic from 'next/dynamic'
 import { EditorState, convertToRaw } from 'draft-js'
 import { useTheme } from '@mui/material/styles'
@@ -21,6 +21,11 @@ interface SingleTabProps {
   onSubjectChange: (value: string) => void
   onEditorStateChange: (editorState: EditorState) => void
   isRegenerating?: boolean
+  contentId: number
+  onContentUpdate?: (contentId: number, body: string, subject: string | null) => Promise<void>
+  isEditing: boolean
+  setIsEditing: (editing: boolean) => void
+  contentType: string
 }
 
 const SingleTab: React.FC<SingleTabProps> = ({
@@ -28,24 +33,61 @@ const SingleTab: React.FC<SingleTabProps> = ({
   editorState,
   onSubjectChange,
   onEditorStateChange,
-  isRegenerating = false
+  isRegenerating = false,
+  contentId,
+  onContentUpdate,
+  isEditing,
+  setIsEditing,
+  contentType
 }) => {
   const theme = useTheme()
-  const [isEditing, setIsEditing] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const editorRef = useRef<HTMLDivElement>(null)
+  
+  // Add local state for tracking changes
+  const [localEditorState, setLocalEditorState] = useState(editorState)
+  const [localSubject, setLocalSubject] = useState(subject)
 
+  // Update local state when props change
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (editorRef.current && !editorRef.current.contains(event.target as Node)) {
-        setIsEditing(false)
-      }
-    }
+    setLocalEditorState(editorState)
+    setLocalSubject(subject)
+  }, [editorState, subject])
 
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
+  const handleSave = async () => {
+    if (!onContentUpdate) return
+
+    setIsSaving(true)
+    try {
+      const contentState = localEditorState.getCurrentContent()
+      const rawContent = convertToRaw(contentState)
+      const htmlContent = draftToHtml(rawContent)
+
+      // Only send subject for email type, null for others
+      const subjectToSend = contentType === 'email' ? localSubject : null
+
+      await onContentUpdate(contentId, htmlContent, subjectToSend)
+      
+      // Only update parent state after successful save
+      onEditorStateChange(localEditorState)
+      onSubjectChange(localSubject)
+      setIsEditing(false)
+
+    } catch (error) {
+      console.error('Failed to save content:', error)
+      throw error
+    } finally {
+      setIsSaving(false)
     }
-  }, [])
+  }
+
+  const handleLocalSubjectChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setLocalSubject(e.target.value)
+  }
+
+  const handleLocalEditorChange = (newEditorState: EditorState) => {
+    setLocalEditorState(newEditorState)
+  }
 
   const renderPage = () => {
     if (isRegenerating) {
@@ -84,6 +126,8 @@ const SingleTab: React.FC<SingleTabProps> = ({
     const rawContent = convertToRaw(contentState)
     const markup = draftToHtml(rawContent)
 
+    const showSubjectLabel = !contentType.includes('linkedin_')
+
     return (
       <Box>
         <Paper
@@ -121,60 +165,49 @@ const SingleTab: React.FC<SingleTabProps> = ({
               marginTop: '10px'
             }}
           >
-            <Box
-              sx={{
-                // borderBottom: '1px solid #ccc',
-                // pt: '15px',
-                display: 'flex',
-                alignItems: 'center',
-
-                // mb: 2,
-                color: theme.palette.primary.black,
-                fontWeight: '600',
-                borderRadius: '0px',
-                mt: '30px'
-              }}
-            >
-              {subject && (
+            {subject && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  color: theme.palette.primary.black,
+                  fontWeight: '600',
+                  borderRadius: '0px',
+                  mt: '30px'
+                }}
+              >
                 <div
                   style={{
-                    // bgColor: 'red',
                     padding: '3px 5px',
-                    // border: '1px solid #D0D5DD',
                     display: 'inline-flex',
                     alignItems: 'center',
                     backgroundColor: theme.palette.primary.white,
                     borderRadius: '6px',
-
-                    // border: '0.025px solid #d6d6d6',
-
                     gap: '5px'
                   }}
                 >
-                  <Typography
-                    variant='body1'
-                    sx={{
-                      // mr: 2,
-                      fontWeight: '600',
-                      color: theme.palette.primary.black
-                    }}
-                  >
-                    Subject:
-                  </Typography>
+                  {showSubjectLabel && (
+                    <Typography
+                      variant='body1'
+                      sx={{
+                        fontWeight: '600',
+                        color: theme.palette.primary.black
+                      }}
+                    >
+                      Subject:
+                    </Typography>
+                  )}
                   <div className='rendered-content' dangerouslySetInnerHTML={{ __html: subject }} />
                 </div>
-              )}
-            </Box>
+              </Box>
+            )}
 
-            <Box>
+            <Box sx={{ mt: '30px' }}>
               <Button
                 startIcon={<EditIcon />}
                 onClick={() => setIsEditing(true)}
                 variant='contained'
                 sx={{
-                  // position: 'absolute',
-                  // bottom: '17px',
-                  // right: '10px',
                   background: 'none',
                   backgroundColor: theme.palette.primary.white,
                   color: theme.palette.primary.black,
@@ -194,21 +227,16 @@ const SingleTab: React.FC<SingleTabProps> = ({
           </div>
           <Box
             sx={{
-              // pb: 4,
               mx: 3,
               px: 2,
-              // py: 4,
               cursor: 'pointer',
               borderRadius: '8px',
               color: theme.palette.primary.black,
-              // bgcolor: theme.palette.grey[50],
               bgcolor: theme.palette.primary.white
-              // border: '0.025px solid #d6d6d6'
             }}
           >
             <div
-              // style={{ marginLeft: '16px', marginTop: '16px' }}
-              className='rendered-content '
+              className='rendered-content'
               dangerouslySetInnerHTML={{ __html: markup }}
             />
           </Box>
@@ -223,17 +251,61 @@ const SingleTab: React.FC<SingleTabProps> = ({
         <Button onClick={() => setIsEditing(false)} variant='outlined' color='primary' sx={{ mr: 2 }}>
           Cancel
         </Button>
+        <Button
+          onClick={handleSave}
+          variant='contained'
+          color='primary'
+          disabled={isSaving}
+          startIcon={isSaving ? <CircularProgress size={20} /> : null}
+          sx={{
+            bgcolor: theme.palette.primary.main,
+            color: theme.palette.primary.white,
+            '&:hover': {
+              bgcolor: theme.palette.primary.dark
+            }
+          }}
+        >
+          {isSaving ? 'Saving...' : 'Save'}
+        </Button>
       </Box>
       {subject !== '' && (
-        <TextField
-          variant='outlined'
-          label='Subject'
-          value={subject}
-          onChange={e => onSubjectChange(e.target.value)}
-          fullWidth
-          margin='normal'
-          sx={{ width: '98%', ml: 4, bgcolor: theme.palette.primary.white }}
-        />
+        contentType === 'email' ? (
+          <TextField
+            variant='outlined'
+            label='Subject'
+            value={decodeHTMLEntities(localSubject)}
+            onChange={handleLocalSubjectChange}
+            fullWidth
+            margin='normal'
+            sx={{ width: '98%', ml: 4, bgcolor: theme.palette.primary.white }}
+          />
+        ) : (
+          <Box sx={{ ml: 4, mt: 2, mb: 2 }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                backgroundColor: theme.palette.primary.white,
+                padding: '8px 12px',
+                borderRadius: '6px',
+                gap: '5px'
+              }}
+            >
+              {!contentType.includes('linkedin_') && (
+                <Typography
+                  variant='body1'
+                  sx={{
+                    fontWeight: '600',
+                    color: theme.palette.primary.black
+                  }}
+                >
+                  Subject:
+                </Typography>
+              )}
+              <div className='rendered-content' dangerouslySetInnerHTML={{ __html: subject }} />
+            </div>
+          </Box>
+        )
       )}
 
       <Box
@@ -259,8 +331,8 @@ const SingleTab: React.FC<SingleTabProps> = ({
       >
         <Suspense fallback={<p>Loading Editor...</p>}>
           <ReactDraftWysiwyg
-            editorState={editorState}
-            onEditorStateChange={onEditorStateChange}
+            editorState={localEditorState}
+            onEditorStateChange={handleLocalEditorChange}
             toolbarClassName='toolbarClassName'
             wrapperClassName='wrapperClassName'
             editorClassName='editorClassName'
@@ -292,6 +364,13 @@ const SingleTab: React.FC<SingleTabProps> = ({
       </Box>
     </Box>
   )
+
+  // Add this helper function at the component level, before the return statement
+  const decodeHTMLEntities = (text: string) => {
+    const textarea = document.createElement('textarea')
+    textarea.innerHTML = text
+    return textarea.value
+  }
 
   return isEditing ? renderEditor() : renderPage()
 }

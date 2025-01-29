@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useCallback, useRef, useEffect, useState } from 'react'
 import {
   List,
   ListItem,
@@ -101,9 +101,40 @@ interface EmailListProps {
 }
 
 const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSelect, viewType, isLoading }) => {
+  const { fetchEmailThreads, hasMore, currentPage, loading, isLoadingMore } = useInbox()
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
-  // const { markEmailAsRead } = useInbox()
+  const observer = useRef<IntersectionObserver | null>(null)
+  const lastElementRef = useRef<HTMLDivElement>(null)
+  const loadingRef = useRef<HTMLDivElement>(null)
+  
+  // Improved intersection observer setup
+  useEffect(() => {
+    if (loading || isLoadingMore || !hasMore) return;
+
+    if (observer.current) {
+      observer.current.disconnect()
+    }
+
+    observer.current = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loading && !isLoadingMore) {
+          fetchEmailThreads(currentPage + 1)
+        }
+      },
+      { threshold: 0.5 }
+    )
+
+    if (lastElementRef.current) {
+      observer.current.observe(lastElementRef.current)
+    }
+
+    return () => {
+      if (observer.current) {
+        observer.current.disconnect()
+      }
+    }
+  }, [currentPage, hasMore, loading, isLoadingMore])
 
   const handleThreadClick = (thread: InboxLead | ScheduledMessage) => {
     if (viewType === 'scheduled') {
@@ -133,12 +164,18 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
     )
   }
 
-  const renderListItem = (item: InboxLead | ScheduledMessage) => {
+  const renderListItem = (item: InboxLead | ScheduledMessage, index: number) => {
+    const isLastElement = index === threads.length - 1
+    
     if (viewType === 'scheduled') {
       const message = item as ScheduledMessage
       console.log('message in list', message)
       return (
-        <motion.div variants={itemVariants}>
+        <motion.div 
+          key={index} 
+          variants={itemVariants}
+          ref={isLastElement ? lastElementRef : undefined}
+        >
           <ListItem
             button
             onClick={() => handleThreadClick(message)}
@@ -200,7 +237,11 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
     // Existing conversation thread rendering
     const thread = item as InboxLead
     return (
-      <motion.div key={thread.organizationLeadId} variants={itemVariants}>
+      <motion.div 
+        key={index} 
+        variants={itemVariants}
+        ref={isLastElement ? lastElementRef : undefined}
+      >
         <ListItem
           button
           onClick={() => handleThreadClick(thread)}
@@ -394,16 +435,29 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
         scrollbarWidth: 'none'
       }}
     >
-      {isLoading ? (
-        <EmailListSkeleton size={20} />
-      ) : (
-        <motion.div variants={containerVariants} initial='hidden' animate='visible'>
-          {sortedThreads.map((item, index) => (
-            <motion.div key={index} variants={itemVariants}>
-              {renderListItem(item)}
-            </motion.div>
-          ))}
-        </motion.div>
+      <motion.div variants={containerVariants} initial="hidden" animate="visible">
+        {sortedThreads.map((item, index) => renderListItem(item, index))}
+      </motion.div>
+      
+      {/* Loading indicator */}
+      <div ref={loadingRef} style={{ height: '20px', margin: '20px 0' }}>
+        {(loading || isLoadingMore) && (
+          <Box sx={{ py: 2 }}>
+            <EmailListSkeleton size={3} />
+          </Box>
+        )}
+      </div>
+
+      {/* No more items indicator */}
+      {!hasMore && threads.length > 0 && (
+        <Typography 
+          variant="body2" 
+          color="textSecondary" 
+          align="center" 
+          sx={{ py: 2 }}
+        >
+          No more items to load
+        </Typography>
       )}
     </List>
   )

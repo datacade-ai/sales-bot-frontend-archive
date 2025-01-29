@@ -5,6 +5,7 @@ import { EditorState, ContentState } from 'draft-js'
 import { PendingEmail } from 'src/services/pending-approval/pendingApproval.service'
 import { useTheme } from '@mui/material/styles'
 import { motion } from 'framer-motion'
+import { editContent } from 'src/services/pending-approval/pendingApproval.service'
 import { Mail, Linkedin } from 'lucide-react'
 
 interface Content {
@@ -53,20 +54,22 @@ interface NavTabsProps {
     linkedInContentId?: number
   ) => void
   isRegenerating?: boolean
+  fetchPendingEmails: (page: number, recordsOnPage: number, campaignId?: number) => Promise<void>
+  currentPage: number
+  selectedCampaign: { parentId: number; name: string } | null
+  isAnyContentEditing: boolean
+  onEditingStateChange: (editing: boolean) => void
 }
 
 const htmlToEditorState = async (html: string): Promise<EditorState> => {
   if (!html) return EditorState.createEmpty()
-  
+
   // Only import and use htmlToDraft on the client side
   if (typeof window !== 'undefined') {
     const htmlToDraft = (await import('html-to-draftjs')).default
     const contentBlock = htmlToDraft(html)
     if (contentBlock) {
-      const contentState = ContentState.createFromBlockArray(
-        contentBlock.contentBlocks,
-        contentBlock.entityMap
-      )
+      const contentState = ContentState.createFromBlockArray(contentBlock.contentBlocks, contentBlock.entityMap)
       return EditorState.createWithContent(contentState)
     }
   }
@@ -78,37 +81,38 @@ const NavTabs: React.FC<NavTabsProps> = ({
   emailData,
   handleInputChange,
   handleEditorChange,
-  isRegenerating = false
+  isRegenerating = false,
+  fetchPendingEmails,
+  currentPage,
+  selectedCampaign,
+  isAnyContentEditing,
+  onEditingStateChange
 }) => {
   const theme = useTheme()
   const [activeTab, setActiveTab] = useState<number>(0)
+  const [isEditing, setIsEditing] = useState(false)
 
   // Group and order contents
-  const emailAndFollowupContents = email.contents
-    .filter(content => content.type === 'email' || content.type === 'followup')
-    .sort((a, b) => {
-      // Put emails first, then sort by order
-      if (a.type === 'email' && b.type !== 'email') return -1
-      if (a.type !== 'email' && b.type === 'email') return 1
-      return a.order - b.order
-    })
+  const emailContents = email.contents.filter(content => content.type === 'email').sort((a, b) => a.order - b.order)
 
-  const linkedInContents = email.contents
-    .filter(
-      content =>
-        content.type === 'linkedin_message' || 
-        content.type === 'linkedin_followup'
-    )
+  const followupContents = email.contents
+    .filter(content => content.type === 'followup')
     .sort((a, b) => a.order - b.order)
 
-  // Combine the arrays in the desired order
-  const orderedContents = [...emailAndFollowupContents, ...linkedInContents]
+  const linkedInContents = email.contents
+    .filter(content => content.type === 'linkedin_message' || content.type === 'linkedin_followup')
+    .sort((a, b) => a.order - b.order)
 
-  // Update totalTabs calculation to exclude connection messages
+  // Combine the arrays in the desired order: emails first, then followups, then LinkedIn content
+  const orderedContents = [...emailContents, ...followupContents, ...linkedInContents]
+
+  // Update totalTabs calculation
   const totalTabs = orderedContents.length
 
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
+      if (isEditing) return
+
       if (event.key === 'ArrowLeft') {
         setActiveTab(prev => Math.max(0, prev - 1))
       } else if (event.key === 'ArrowRight') {
@@ -118,34 +122,42 @@ const NavTabs: React.FC<NavTabsProps> = ({
 
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [totalTabs])
+  }, [totalTabs, isEditing])
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+    if (isAnyContentEditing) {
+      return;
+    }
     setActiveTab(newValue)
+    setIsEditing(false)
   }
 
   const getEditorContent = async (tabIndex: number) => {
-    const content = email.contents[tabIndex]
+    const content = orderedContents[tabIndex]
     if (!content) return EditorState.createEmpty()
 
     // Use emailData if it exists, otherwise create from HTML content
-    return emailData[content.id]?.body || await htmlToEditorState(content.body)
+    return emailData[content.id]?.body || (await htmlToEditorState(content.body))
   }
 
   // Add state to handle editor content loading
   const [currentEditorState, setCurrentEditorState] = useState<EditorState>(EditorState.createEmpty())
 
-  // Use useEffect to load editor content when tab changes
+  // Add new state for local changes
+  const [currentSubject, setCurrentSubject] = useState<string>('')
+
+  // Update useEffect to set initial values
   useEffect(() => {
     const loadEditorContent = async () => {
       const editorState = await getEditorContent(activeTab)
       setCurrentEditorState(editorState)
+      setCurrentSubject(getSubject(activeTab))
     }
     loadEditorContent()
   }, [activeTab, email.contents, emailData])
 
   const getTabLabel = (index: number) => {
-    const content = email.contents[index]
+    const content = orderedContents[index]
     if (!content) return ''
 
     switch (content.type) {
@@ -185,7 +197,7 @@ const NavTabs: React.FC<NavTabsProps> = ({
   }
 
   const getSubject = (tabIndex: number) => {
-    const content = email.contents[tabIndex]
+    const content = orderedContents[tabIndex]
     if (!content) return ''
 
     // Handle null subjects for LinkedIn messages
@@ -196,28 +208,41 @@ const NavTabs: React.FC<NavTabsProps> = ({
     return emailData[content.id]?.subject || content.subject || ''
   }
 
+  // Modify onSubjectChange to only update local state
   const onSubjectChange = (value: string) => {
-    const content = email.contents[activeTab]
+    const content = orderedContents[activeTab]
     if (!content) return
-    handleInputChange(content.id, 'subject', value)
+    // Only update the local state, don't trigger parent updates
+    setCurrentSubject(value)
   }
 
+  // Modify onEditorStateChange to only update local state
   const onEditorStateChange = (editorState: EditorState) => {
-    const content = email.contents[activeTab]
+    const content = orderedContents[activeTab]
     if (!content) return
-    handleEditorChange(content.id, editorState)
+    // Only update the local state, don't trigger parent updates
+    setCurrentEditorState(editorState)
+  }
+
+  const handleContentUpdate = async (contentId: number, body: string, subject: string | null) => {
+    try {
+      await editContent(contentId, body, subject)
+      // Add a small delay before refetching
+      await new Promise(resolve => setTimeout(resolve, 500))
+      // Refetch with current page and campaign
+      await fetchPendingEmails(currentPage, 10, selectedCampaign?.parentId)
+    } catch (error) {
+      console.error('Failed to update content:', error)
+      throw error
+    }
   }
 
   console.log('EMAIL', email)
 
   return (
-    <Box
-      px={0}
-      sx={{
-        width: '100%'
-      }}
-    >
-      <Tooltip title='Use ← → arrow keys to navigate between tabs' followCursor={true} arrow>
+    <Box px={0} sx={{ width: '100%' }}>
+      {/* <Tooltip title='Use ← → arrow keys to navigate between tabs' followCursor={true} arrow> */}
+      <Box>
         <Tabs
           value={activeTab}
           onChange={handleTabChange}
@@ -238,14 +263,17 @@ const NavTabs: React.FC<NavTabsProps> = ({
             },
             '& .MuiTabs-flexContainer': {
               gap: 1
+            },
+            '& .MuiTab-root': {
+              pointerEvents: isAnyContentEditing ? 'none' : 'auto',
+              opacity: isAnyContentEditing ? 0.5 : 1
             }
           }}
         >
-          {/* Generate tabs using orderedContents instead of the original array */}
-          {orderedContents.map((content, index) => (
+          {Array.from({ length: totalTabs }).map((_, index) => (
             <Tab
               key={index}
-              label={getTabLabel(email.contents.indexOf(content))}
+              label={getTabLabel(index)}
               sx={{
                 mt: 3,
                 '&.Mui-selected': {
@@ -257,25 +285,27 @@ const NavTabs: React.FC<NavTabsProps> = ({
             />
           ))}
         </Tabs>
-      </Tooltip>
-      <motion.div
-        key={activeTab}
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{
-          duration: 0.7,
-          ease: 'easeOut'
-        }}
-      >
-        {' '}
-        <SingleTab
-          subject={getSubject(activeTab)}
-          editorState={currentEditorState}
-          onSubjectChange={onSubjectChange}
-          onEditorStateChange={onEditorStateChange}
-          isRegenerating={isRegenerating}
-        />
-      </motion.div>
+
+        {/* Render content for active tab */}
+        <Box sx={{ mt: 2 }}>
+          <SingleTab
+            subject={currentSubject}
+            editorState={currentEditorState}
+            onSubjectChange={onSubjectChange}
+            onEditorStateChange={onEditorStateChange}
+            isRegenerating={isRegenerating}
+            contentId={orderedContents[activeTab].id}
+            onContentUpdate={handleContentUpdate}
+            isEditing={isEditing}
+            setIsEditing={(editing) => {
+              setIsEditing(editing)
+              onEditingStateChange(editing)
+            }}
+            contentType={orderedContents[activeTab].type}
+          />
+        </Box>
+      </Box>
+      {/* </Tooltip> */}
     </Box>
   )
 }
