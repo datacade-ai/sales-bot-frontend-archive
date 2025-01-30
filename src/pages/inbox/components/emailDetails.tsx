@@ -837,26 +837,33 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
               subject: comm.subject || ''
             }
           })) || []
-        : emailData.map((comm, index) => {
-            console.log('Processing communication:', comm)
-            const isLinkedIn = comm.type.toLowerCase().includes('linkedin')
-            
-            return {
-              id: `${index}`,
-              type: mapCommunicationType(comm.type),
-              direction: comm.isIncoming ? 'incoming' : 'outgoing',
-              content: comm.body || '',
-              createdAt: comm.createdAt || new Date().toISOString(),
-              metadata: {
-                subject: comm.subject || '',
-                mailbox: comm.mailbox || '',
-                classificationType: comm.classificationType || '',
-                linkedInAccountName: isLinkedIn ? comm.linkedInAccountName : undefined
+        : emailData
+            .map((comm, index) => {
+              console.log('Processing communication:', comm)
+              const isLinkedIn = comm.type.toLowerCase().includes('linkedin')
+              
+              return {
+                id: `${index}`,
+                type: mapCommunicationType(comm.type),
+                direction: comm.isIncoming ? ('incoming' as const) : ('outgoing' as const),
+                content: comm.body || '',
+                createdAt: comm.createdAt || new Date().toISOString(),
+                metadata: {
+                  subject: comm.subject || '',
+                  mailbox: comm.mailbox || '',
+                  classificationType: comm.classificationType || '',
+                  linkedInAccountName: isLinkedIn ? comm.linkedInAccountName : undefined
+                }
               }
-            }
-          })
+            })
+            .sort((a, b) => {
+              // Sort by createdAt timestamp
+              const dateA = new Date(a.createdAt || '').getTime()
+              const dateB = new Date(b.createdAt || '').getTime()
+              return dateA - dateB // This will sort from oldest to newest
+            })
 
-    console.log('Transformed interactions:', transformedInteractions)
+    console.log('Transformed and sorted interactions:', transformedInteractions)
     setInteractions(transformedInteractions)
   }, [emailData, viewType])
 
