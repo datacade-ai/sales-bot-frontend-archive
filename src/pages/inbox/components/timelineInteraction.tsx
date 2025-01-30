@@ -5,20 +5,19 @@ import DOMPurify from 'dompurify'
 export interface InteractionType {
   id: string
   type: 'email' | 'linkedin_message' | 'linkedin_connection_message'
-  direction?: 'incoming' | 'outgoing'
+  direction: 'incoming' | 'outgoing'
   content: string
-  createdAt?: string
-  metadata?: {
-    subject?: string | null
-    mailbox?: string
-    classificationType?: string
-    linkedInAccountName?: string
+  createdAt: string
+  metadata: {
+    subject: string | null
+    mailbox: string
+    classificationType: string
   }
 }
 
 const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ interaction }) => {
-  console.log('Interaction in TimelineInteraction:', interaction)
-
+  console.log('interaction in timeline', interaction)
+  // console.log('interaction in timeline', interaction)
   const getInteractionIcon = () => {
     switch (interaction.type) {
       case 'email':
@@ -44,18 +43,18 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
   }
 
   const getInteractionTitle = () => {
+    console.log('interaction.type', interaction.type)
+
     if (interaction.type === 'linkedin_connection_message') {
       return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sent'} Connection Request`
     }
 
-    const actionType = interaction.type === 'linkedin_message' 
-      ? 'LinkedIn Message'
-      : interaction.type
-          .split('_')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(' ')
+    const actionType = interaction.type
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ')
 
-    return `${interaction.direction === 'incoming' ? 'Received' : 'Sent'} ${actionType}`
+    return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sent'} ${actionType}`
   }
 
   const isOutgoing = interaction.direction === 'outgoing'
@@ -114,23 +113,21 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
               marginBottom: '8px'
             }}
           >
-            {interaction.metadata?.mailbox && (
-              <div
-                style={{
-                  fontSize: '13px',
-                  color: '#666'
-                }}
-              >
-                {isOutgoing ? `From: ${interaction.metadata.mailbox}` : `To: ${interaction.metadata.mailbox}`}
-              </div>
-            )}
+            <div
+              style={{
+                fontSize: '13px',
+                color: '#666',
+              }}
+            >
+              {isOutgoing ? `From: ${interaction.metadata?.mailbox}` : `To: ${interaction.metadata?.mailbox}`}
+            </div>
             <div
               style={{
                 fontSize: '12px',
-                color: '#666'
+                color: '#666',
               }}
             >
-              {formatTimestamp(interaction.createdAt || '')}
+              {formatTimestamp(interaction.createdAt)}
             </div>
           </div>
 
@@ -144,11 +141,9 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
             Subject: {interaction.metadata?.subject || 'No Subject'}
           </div>
 
-          {interaction.metadata?.classificationType && (
-            <div style={{ fontSize: '12px', color: '#666', marginTop: '4px' }}>
-              Classification: {interaction.metadata.classificationType}
-            </div>
-          )}
+          <div style={{ fontSize: '12px', color: '#666', marginTop: '4px' }}>
+            Classification: {interaction.metadata?.classificationType}
+          </div>
         </div>
 
         {/* Email Body */}
@@ -167,35 +162,14 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
     )
   }
 
-  const renderlinkedInAccountName = () => {
-    if (!interaction.metadata?.linkedInAccountName) {
-      console.log('No LinkedIn account name found:', interaction.metadata)
-      return null;
-    }
-
-    return (
-      <span style={{ 
-        fontSize: '12px',
-        color: '#666',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '4px',
-        marginTop: '4px'
-      }}>
-        <Linkedin size={12} />
-        via {interaction.metadata.linkedInAccountName}
-      </span>
-    );
-  };
-
   // Update the timestamp formatting function
   const formatTimestamp = (timestamp: string) => {
     try {
-      const date = new Date(timestamp)
-
+      const date = new Date(timestamp);
+      
       // Check if it's a valid date
       if (isNaN(date.getTime())) {
-        return timestamp // Return original string if invalid date
+        return timestamp; // Return original string if invalid date
       }
 
       return date.toLocaleDateString('en-US', {
@@ -203,12 +177,12 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit'
-      })
+      });
     } catch (error) {
-      console.error('Error formatting timestamp:', error)
-      return timestamp // Return original string if any error occurs
+      console.error('Error formatting timestamp:', error);
+      return timestamp; // Return original string if any error occurs
     }
-  }
+  };
 
   return (
     <div
@@ -278,43 +252,63 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
           renderEmailContent()
         ) : (
           <>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              marginBottom: '8px',
-              alignItems: 'flex-start',
-              flexDirection: 'column'
-            }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%' }}>
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between',
+            {/* Non-email content - Previous header and content structure */}
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                marginBottom: '8px',
+                alignItems: 'center',
+                flexDirection: interaction.direction === 'outgoing' ? 'row' : 'row'
+              }}
+            >
+              <span
+                style={{
+                  fontWeight: 600,
+                  fontSize: '14px',
+                  color: interaction.direction === 'outgoing' ? '#2e7d32' : '#1976d2'
+                }}
+              >
+                {getInteractionTitle()}
+              </span>
+              <div
+                style={{
+                  display: 'flex',
                   alignItems: 'center',
-                  width: '100%'
-                }}>
-                  <span style={{
-                    fontWeight: 600,
-                    fontSize: '14px',
-                    color: interaction.direction === 'outgoing' ? '#2e7d32' : '#1976d2'
-                  }}>
-                    {getInteractionTitle()}
+                  gap: '8px',
+                  flexDirection: interaction.direction === 'outgoing' ? 'row' : 'row'
+                }}
+              >
+                <span style={{ color: '#666', fontSize: '12px' }}>
+                  {formatTimestamp(interaction.createdAt)}
+                </span>
+
+                {interaction.type === 'linkedin_connection_message' && (
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      backgroundColor: getConnectionStatus() === 'Accepted' ? '#e8f5e9' : '#f5f5f5',
+                      color: getConnectionStatus() === 'Accepted' ? '#2e7d32' : '#666'
+                    }}
+                  >
+                    {getConnectionStatus()}
                   </span>
-                  <span style={{ color: '#666', fontSize: '12px' }}>
-                    {formatTimestamp(interaction.createdAt || '')}
-                  </span>
-                </div>
-                {interaction.type.includes('linkedin') && renderlinkedInAccountName()}
+                )}
               </div>
             </div>
 
             {/* Only show content if not a connection message */}
             {interaction.type !== 'linkedin_connection_message' && (
-              <div style={{
-                fontSize: '14px',
-                lineHeight: '1.5',
-                whiteSpace: 'pre-wrap',
-                marginTop: '8px'
-              }}>
+              <div
+                style={{
+                  fontSize: '14px',
+                  lineHeight: '1.5',
+                  whiteSpace: 'pre-wrap'
+                }}
+              >
                 {interaction.content}
               </div>
             )}

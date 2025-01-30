@@ -200,7 +200,6 @@ export interface CommunicationDetail {
   classificationType: string
   mailbox: string
   createdAt: string
-  linkedInAccountName?: string
 }
 
 // Add the new API method
