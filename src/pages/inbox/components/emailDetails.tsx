@@ -40,6 +40,7 @@ import CommunicationTimeline from './communicationTimeline'
 import TimelineInteraction from './timelineInteraction'
 import { Timeline } from '@mui/lab'
 import { InteractionType } from './timelineInteraction'
+import { Position } from 'reactflow'
 
 // Dynamically import the Editor component
 const Editor = dynamic(() => import('react-draft-wysiwyg').then(mod => mod.Editor), { ssr: false })
@@ -221,8 +222,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
   // Find the scheduled message if in scheduled view
   const scheduledMessage =
     // viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED() === threadId) : undefined
-    viewType === 'scheduled' ? scheduledMessages.find(msg => msg.messageId === selectedId) : undefined
-
+    viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED === selectedId) : undefined
+  console.log('scheduledMessage in emailDetails', scheduledMessage)
   const groupEmails = (emails: CommunicationDetail[]): EmailGroup[] => {
     if (emails.length <= 1) {
       return [
@@ -329,19 +330,19 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
 
     if (viewType === 'scheduled' && scheduledMessage) {
       return [
-        // {
-        //   type: 'group' as const,
-        //   messages: [
-        //     {
-        //       // messageId: scheduledMessage.messageId.toString(),
-        //       createdAt: scheduledMessage.sendingFrom,
-        //       body: scheduledMessage.body,
-        //       isIncoming: false,
-        //       sendFrom: 'You',
-        //       sentTo: scheduledMessage.sendingTo
-        //     }
-        //   ] as CommunicationDetail[]
-        // }
+        {
+          // type: 'group' as const,
+          // messages: [
+          //   {
+          //     messageId: scheduledMessage.organizationLeadId.toString(),
+          //     createdAt: scheduledMessage.sendingFrom,
+          //     body: scheduledMessage.body,
+          //     isIncoming: false,
+          //     sendFrom: 'You',
+          //     sentTo: scheduledMessage.sendingTo
+          //   }
+          // ] as CommunicationDetail[]
+        }
       ] as EmailGroup[]
     }
     return groupEmails(currentEmailData)
@@ -445,9 +446,12 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     <Box
       sx={{
         mt: 2,
-        borderRadius: 3,
-        opacity: isSending ? 0.7 : 1,
-        transition: 'opacity 0.3s ease'
+        position: 'sticky',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        // backgroundColor: 'background.paper',
+        zIndex: 10
       }}
     >
       <Box
@@ -820,42 +824,68 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
   }, [threadId, viewType])
 
   useEffect(() => {
-    // Transform communication details to interactions
-    const transformedInteractions: InteractionType[] = emailData.map((comm, index) => ({
-      id: `${index}`,
-      type: mapCommunicationType(comm.type),
-      direction: comm.isIncoming ? 'incoming' : 'outgoing',
-      content: comm.body,
-      createdAt: comm.createdAt, // Keep the original ISO timestamp for sorting
-      metadata: {
-        subject: comm.subject,
-        mailbox: comm.mailbox,
-        classificationType: comm.classificationType
-      }
-    }))
-    
-    // Sort interactions by date (oldest first)
-    const sortedInteractions = transformedInteractions.sort((a, b) => {
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-      return dateA - dateB;
-    });
-    
-    setInteractions(sortedInteractions);
-  }, [emailData]);
+    console.log('Raw emailData:', emailData)
 
-  // Add a helper function to map communication types
+    const transformedInteractions: InteractionType[] =
+      viewType === 'scheduled'
+        ? scheduledMessage?.content?.map((comm, index) => ({
+            id: `${index}`,
+            type: mapCommunicationType(comm.type || 'email'),
+            direction: 'outgoing' as const,
+            content: comm.body || '',
+            timestamp: new Date().toISOString(),
+            metadata: {
+              subject: comm.subject || ''
+            }
+          })) || []
+        : emailData
+            .map((comm, index) => {
+              console.log('Processing communication:', comm)
+              const isLinkedIn = comm.type.toLowerCase().includes('linkedin')
+
+              return {
+                id: `${index}`,
+                type: mapCommunicationType(comm.type),
+                direction: comm.isIncoming ? ('incoming' as const) : ('outgoing' as const),
+                content: comm.body || '',
+                createdAt: comm.createdAt || new Date().toISOString(),
+                metadata: {
+                  subject: comm.subject || '',
+                  mailbox: comm.mailbox || '',
+                  classificationType: comm.classificationType || '',
+                  linkedInAccountName: isLinkedIn ? comm.linkedInAccountName : undefined
+                }
+              }
+            })
+            .sort((a, b) => {
+              // Sort by createdAt timestamp
+              const dateA = new Date(a.createdAt || '').getTime()
+              const dateB = new Date(b.createdAt || '').getTime()
+              return dateA - dateB // This will sort from oldest to newest
+            })
+
+    console.log('Transformed and sorted interactions:', transformedInteractions)
+    setInteractions(transformedInteractions)
+  }, [emailData, viewType])
+
+  // Update the mapCommunicationType function to ensure it returns valid types
   const mapCommunicationType = (type: string): InteractionType['type'] => {
-    switch (type) {
+    console.log('Mapping type:', type)
+    const mappedType = type.toLowerCase()
+    console.log('Mapped to:', mappedType)
+
+    switch (mappedType) {
       case 'email':
         return 'email'
       case 'linkedin_message':
+      case 'linkedin':
         return 'linkedin_message'
       case 'linkedin_connection_message':
+      case 'linkedin_connect':
         return 'linkedin_connection_message'
-      // Add any other type mappings if needed
       default:
-        return 'linkedin_message' // Default fallback
+        console.log('Defaulting to email for type:', type)
+        return 'email'
     }
   }
 
@@ -886,36 +916,44 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
           onScroll={handleScroll}
           sx={{
             maxWidth: '100%',
-            height: '100vh',
-            overflowY: 'auto',
-            scrollBehavior: 'smooth',
+            height: viewType === 'scheduled' ? '100%' : '95vh',
             position: 'relative',
-            msOverflowStyle: 'none',
-            scrollbarWidth: 'none',
-            '&::-webkit-scrollbar': {
-              display: 'none'
-            },
-            willChange: 'transform',
-            transform: 'translateZ(0)',
-            WebkitOverflowScrolling: 'touch'
+            display: 'flex',
+            flexDirection: 'column'
           }}
         >
-          {/* Render collapse button at the top */}
-          <AnimatePresence>{renderFloatingCollapseButton()}</AnimatePresence>
+          {/* Main scrollable content area */}
+          <Box
+            sx={{
+              flex: 1,
+              overflowY: 'auto',
+              scrollBehavior: 'smooth',
+              msOverflowStyle: 'none',
+              scrollbarWidth: 'none',
+              '&::-webkit-scrollbar': {
+                display: 'none'
+              },
+              willChange: 'transform',
+              transform: 'translateZ(0)',
+              WebkitOverflowScrolling: 'touch',
+              mt: 2
+            }}
+          >
+            {/* Render collapse button at the top */}
+            <AnimatePresence>{renderFloatingCollapseButton()}</AnimatePresence>
 
-          {isLoadingThread ? (
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                height: '100%'
-              }}
-            >
-              <CircularProgress />
-            </Box>
-          ) : (
-            <>
+            {isLoadingThread ? (
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  height: '100%'
+                }}
+              >
+                <CircularProgress />
+              </Box>
+            ) : (
               <Timeline
                 sx={{
                   p: 0,
@@ -939,12 +977,40 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
                   ))}
                 </AnimatePresence>
               </Timeline>
+            )}
+          </Box>
 
-              {/* Reply section */}
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.1 }}>
-                {renderReplySection()}
+          {/* Fixed reply section */}
+          {viewType !== 'scheduled' ? (
+            <Box sx={{ flexShrink: 0 }}>{renderReplySection()}</Box>
+          ) : (
+            <Box sx={{ flexShrink: 0 }}>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.2 }}
+              >
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    p: 4,
+                    mt: 2,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: 2,
+                    bgcolor: '#f8f9fa'
+                  }}
+                >
+                  <Typography variant='body1' color='text.primary' align='center'>
+                    This is a scheduled message that will be sent automatically at the specified time.
+                  </Typography>
+                </Box>
               </motion.div>
-            </>
+            </Box>
           )}
         </Box>
 
