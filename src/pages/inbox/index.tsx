@@ -12,7 +12,7 @@ const Inbox: React.FC = () => {
   return (
     <>
       <div style={{}}>
-        <motion.div
+        {/* <motion.div
           initial={{ opacity: 0, x: -100 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 100 }}
@@ -67,8 +67,18 @@ const Inbox: React.FC = () => {
               <Typography color={'primary.black'}>Managing Messages, Maximizing Productivity</Typography>
             </div>
           </div>
-        </motion.div>
-        <Card sx={{ height: 'auto', overflow: 'hidden', boxShadow: 'none', border: 'none', p: 0, m: 0 }}>
+        </motion.div> */}
+        <Card
+          sx={{
+            height: 'auto',
+            overflow: 'hidden',
+            boxShadow: 'none',
+            border: 'none',
+            p: 0,
+            m: 0,
+            bgColor: 'white !importatnt'
+          }}
+        >
           <CssBaseline />
           <InboxProvider>
             <InboxContent />

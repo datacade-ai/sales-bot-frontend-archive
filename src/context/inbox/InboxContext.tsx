@@ -89,7 +89,7 @@ const InboxProvider = ({ children }: Props) => {
 
     try {
       const response = await getInboxLeadsApi(page, ITEMS_PER_PAGE, classificationTypes)
-      
+
       if (page === 1) {
         setEmailThreads(response.data)
       } else {
@@ -177,10 +177,10 @@ const InboxProvider = ({ children }: Props) => {
   //   }
   // }
 
-  const fetchScheduledMessages = async () => {
+  const fetchScheduledMessages = async (page: number = 1) => {
     setLoading(true)
     try {
-      const response = await getScheduledMessages()
+      const response = await getScheduledMessages(page, ITEMS_PER_PAGE)
       setScheduledMessages(response)
     } catch (error) {
       console.error('Error fetching scheduled messages:', error)
@@ -229,17 +229,17 @@ export const decodeEmailBody = (body: string): string => {
       // Replace URL-safe Base64 characters and add padding
       const base64 = body.replace(/-/g, '+').replace(/_/g, '/')
       const padding = '='.repeat((4 - (base64.length % 4)) % 4)
-      
+
       // Use btoa to check if it's valid base64
       const decoded = atob(base64 + padding)
-      
+
       // Convert the raw binary data to a UTF-8 string
       const bytes = new Uint8Array(decoded.length)
       for (let i = 0; i < decoded.length; i++) {
         bytes[i] = decoded.charCodeAt(i)
       }
       const decodedText = new TextDecoder('utf-8').decode(bytes)
-      
+
       // Decode HTML entities
       return he.decode(decodedText)
     } catch (e) {
