@@ -202,9 +202,9 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
                   <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500} noWrap>
                     {`${message.name}`}
                   </Typography>
-                  <Typography 
-                    variant="caption" 
-                    color="text.secondary"
+                  <Typography
+                    variant='caption'
+                    color='text.secondary'
                     sx={{
                       display: 'flex',
                       alignItems: 'center',
@@ -414,6 +414,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
   return (
     <List
       sx={{
+        pt: 0,
         bgcolor: theme.palette.primary.white,
         width: '100%',
         color: theme.palette.text.primary,

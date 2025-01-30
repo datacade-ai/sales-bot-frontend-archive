@@ -445,6 +445,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
   const renderReplySection = () => (
     <Box
       sx={{
+        mt: 2,
         position: 'sticky',
         bottom: 0,
         left: 0,
@@ -841,7 +842,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
             .map((comm, index) => {
               console.log('Processing communication:', comm)
               const isLinkedIn = comm.type.toLowerCase().includes('linkedin')
-              
+
               return {
                 id: `${index}`,
                 type: mapCommunicationType(comm.type),
@@ -872,7 +873,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     console.log('Mapping type:', type)
     const mappedType = type.toLowerCase()
     console.log('Mapped to:', mappedType)
-    
+
     switch (mappedType) {
       case 'email':
         return 'email'
@@ -915,7 +916,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
           onScroll={handleScroll}
           sx={{
             maxWidth: '100%',
-            height: '95vh',
+            height: viewType === 'scheduled' ? '100%' : '95vh',
             position: 'relative',
             display: 'flex',
             flexDirection: 'column'
@@ -934,7 +935,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
               },
               willChange: 'transform',
               transform: 'translateZ(0)',
-              WebkitOverflowScrolling: 'touch'
+              WebkitOverflowScrolling: 'touch',
+              mt: 2
             }}
           >
             {/* Render collapse button at the top */}
