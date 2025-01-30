@@ -146,7 +146,26 @@ const InboxContent: React.FC = () => {
   }
 
   return (
-    <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        height: '100vh',
+        overflowY: 'scroll',
+        '&::-webkit-scrollbar': {
+          width: '8px'
+        },
+        '&::-webkit-scrollbar-track': {
+          background: 'transparent'
+        },
+        '&::-webkit-scrollbar-thumb': {
+          background: 'transparent'
+        },
+        '&:hover::-webkit-scrollbar-thumb': {
+          background: 'rgba(0, 0, 0, 0.2)',
+          borderRadius: '4px'
+        }
+      }}
+    >
       <Box
         sx={{
           width: { xs: '100%', sm: '470px' },
@@ -372,9 +391,10 @@ const InboxContent: React.FC = () => {
           <EmailDetails
             key={`details-${remountKey}`}
             threadId={selectedThreadId}
-            thread={viewType === 'conversations' ? 
-              emailThreads.find(t => t.organizationLeadId.toString() === selectedThreadId) : 
-              undefined
+            thread={
+              viewType === 'conversations'
+                ? emailThreads.find(t => t.organizationLeadId.toString() === selectedThreadId)
+                : undefined
             }
             onClose={handleCloseEmailDetails}
             viewType={viewType}

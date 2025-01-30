@@ -1,24 +1,12 @@
 import React, { useCallback, useRef, useEffect, useState } from 'react'
-import {
-  List,
-  ListItem,
-  ListItemText,
-  ListItemAvatar,
-  Avatar,
-  Typography,
-  Box,
-  useTheme,
-  useMediaQuery,
-  Chip,
-  Skeleton
-} from '@mui/material'
+import { List, ListItem, Avatar, Typography, Box, useTheme, useMediaQuery, Chip } from '@mui/material'
 import { motion } from 'framer-motion'
 import { formatDistanceToNow } from 'date-fns'
 import { ScheduledMessage } from 'src/services/pending-approval/scheduled.service'
-import { formatDate } from 'src/@core/utils/format'
 import { useInbox } from 'src/context/inbox/InboxContext'
 import EmailListSkeleton from './EmailListSkeleton'
 import { InboxLead } from 'src/services/inbox/inbox.service'
+import { Linkedin, Mail } from 'lucide-react'
 
 // Update the InboxThreadType interface
 // interface InboxThreadType {
@@ -101,23 +89,26 @@ interface EmailListProps {
 }
 
 const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSelect, viewType, isLoading }) => {
-  const { fetchEmailThreads, hasMore, currentPage, loading, isLoadingMore } = useInbox()
+  {
+    viewType === 'scheduled' && console.log('scheduled threads in email list', threads)
+  }
+  const { fetchEmailThreads, hasMore, currentPage, loading, isLoadingMore, setSelectedId } = useInbox()
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
   const observer = useRef<IntersectionObserver | null>(null)
   const lastElementRef = useRef<HTMLDivElement>(null)
   const loadingRef = useRef<HTMLDivElement>(null)
-  
+
   // Improved intersection observer setup
   useEffect(() => {
-    if (loading || isLoadingMore || !hasMore) return;
+    if (loading || isLoadingMore || !hasMore) return
 
     if (observer.current) {
       observer.current.disconnect()
     }
 
     observer.current = new IntersectionObserver(
-      (entries) => {
+      entries => {
         if (entries[0].isIntersecting && hasMore && !loading && !isLoadingMore) {
           fetchEmailThreads(currentPage + 1)
         }
@@ -139,8 +130,8 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
   const handleThreadClick = (thread: InboxLead | ScheduledMessage) => {
     if (viewType === 'scheduled') {
       const scheduledMessage = thread as ScheduledMessage
-      // setSelectedId(scheduledMessage.messageId)
-      onSelect(scheduledMessage.messageId.toString())
+      setSelectedId(scheduledMessage.organizationLeadId)
+      onSelect(scheduledMessage.organizationLeadId.toString())
     } else {
       const leadThread = thread as InboxLead
       onSelect(leadThread.organizationLeadId.toString())
@@ -166,34 +157,27 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
 
   const renderListItem = (item: InboxLead | ScheduledMessage, index: number) => {
     const isLastElement = index === threads.length - 1
-    
+
     if (viewType === 'scheduled') {
       const message = item as ScheduledMessage
       console.log('message in list', message)
       return (
-        <motion.div 
-          key={index} 
-          variants={itemVariants}
-          ref={isLastElement ? lastElementRef : undefined}
-        >
+        <motion.div key={index} variants={itemVariants} ref={isLastElement ? lastElementRef : undefined}>
           <ListItem
             button
             onClick={() => handleThreadClick(message)}
             sx={{
-              bgcolor: selectedThreadId === message.messageId.toString() ? '#F7F3FC' : '#fff',
+              bgcolor: selectedThreadId === message.organizationLeadId.toString() ? '#F7F3FC' : '#fff',
               borderTop: `1px solid ${theme.palette.divider}`,
               borderRadius: '0px',
               height: '100px',
               '&:hover': {
-                bgcolor: selectedThreadId === message.messageId.toString() ? '#F7F3FC' : theme.palette.action.hover
+                bgcolor:
+                  selectedThreadId === message.organizationLeadId.toString() ? '#F7F3FC' : theme.palette.action.hover
               },
               width: '100% !important'
             }}
           >
-            {/* <ListItemAvatar>
-            <Avatar src={message.lead.photoURL || '/default-avatar.png'} />
-          </ListItemAvatar> */}
-            {/* <ListItemText /> */}
             <div
               style={{
                 display: 'flex',
@@ -211,22 +195,40 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
                       height: 56,
                       flexShrink: 0
                     }}
-                    src={message.lead.photoURL || '/default-avatar.png'}
+                    src={message.photoURL || '/default-avatar.png'}
                   />
                 </div>
-                <div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                   <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500} noWrap>
-                    {`${message.lead.firstName} ${message.lead.lastName}`}
+                    {`${message.name}`}
                   </Typography>
-                  <Typography component='span' variant='body2' color='textPrimary'>
-                    {message.subject}
+                  <Typography 
+                    variant="caption" 
+                    color="text.secondary"
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}
+                  >
+                    {message.content[0].type === 'linkedin_message' ? (
+                      <>
+                        <Linkedin size={12} />
+                        LinkedIn Message
+                      </>
+                    ) : message.content[0].type === 'linkedin_connection_message' ? (
+                      <>
+                        <Linkedin size={12} />
+                        LinkedIn Connection
+                      </>
+                    ) : (
+                      <>
+                        <Mail size={12} />
+                        Email
+                      </>
+                    )}
                   </Typography>
                 </div>
-              </div>
-              <div>
-                <Typography component='span' variant='body2' color='textSecondary'>
-                  {message.sendingFrom} - {message.sendingTo}
-                </Typography>
               </div>
             </div>
           </ListItem>
@@ -237,11 +239,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
     // Existing conversation thread rendering
     const thread = item as InboxLead
     return (
-      <motion.div 
-        key={index} 
-        variants={itemVariants}
-        ref={isLastElement ? lastElementRef : undefined}
-      >
+      <motion.div key={index} variants={itemVariants} ref={isLastElement ? lastElementRef : undefined}>
         <ListItem
           button
           onClick={() => handleThreadClick(thread)}
@@ -379,15 +377,9 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
 
   // Sort threads by lastInteractedAt
   const sortedThreads = [...threads].sort((a, b) => {
-    const dateA =
-      viewType === 'scheduled'
-        ? new Date((a as ScheduledMessage).sendingTo).getTime()
-        : new Date((a as InboxLead).lastContactedAt || new Date()).getTime()
+    const dateA = new Date((a as InboxLead).lastContactedAt || new Date()).getTime()
 
-    const dateB =
-      viewType === 'scheduled'
-        ? new Date((b as ScheduledMessage).sendingTo).getTime()
-        : new Date((b as InboxLead).lastContactedAt || new Date()).getTime()
+    const dateB = new Date((b as InboxLead).lastContactedAt || new Date()).getTime()
 
     return dateB - dateA
   })
@@ -435,10 +427,12 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
         scrollbarWidth: 'none'
       }}
     >
-      <motion.div variants={containerVariants} initial="hidden" animate="visible">
-        {sortedThreads.map((item, index) => renderListItem(item, index))}
+      <motion.div variants={containerVariants} initial='hidden' animate='visible'>
+        {viewType === 'conversations'
+          ? sortedThreads.map((item, index) => renderListItem(item, index))
+          : sortedThreads.map((item, index) => renderListItem(item, index))}
       </motion.div>
-      
+
       {/* Loading indicator */}
       <div ref={loadingRef} style={{ height: '20px', margin: '20px 0' }}>
         {(loading || isLoadingMore) && (
@@ -449,13 +443,8 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
       </div>
 
       {/* No more items indicator */}
-      {!hasMore && threads.length > 0 && (
-        <Typography 
-          variant="body2" 
-          color="textSecondary" 
-          align="center" 
-          sx={{ py: 2 }}
-        >
+      {!hasMore && threads.length > 4 && (
+        <Typography variant='body2' color='textSecondary' align='center' sx={{ py: 2 }}>
           No more items to load
         </Typography>
       )}
