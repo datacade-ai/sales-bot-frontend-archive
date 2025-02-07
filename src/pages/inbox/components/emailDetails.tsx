@@ -1103,7 +1103,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
                       exit={{ opacity: 0, y: -20 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <TimelineInteraction key={interaction.id} interaction={interaction} />
+                      <TimelineInteraction key={interaction.id} viewType={viewType} interaction={interaction} />
                     </motion.div>
                   ))}
                 </AnimatePresence>

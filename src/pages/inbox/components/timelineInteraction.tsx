@@ -1,6 +1,6 @@
-import { Mail, UserPlus, UserCheck, MessageSquare, MessageCircle, Circle, Linkedin } from 'lucide-react'
-import { formatDistanceToNow } from 'date-fns'
+import { Mail, Linkedin } from 'lucide-react'
 import DOMPurify from 'dompurify'
+
 // import  '../../../../public/images/companyIcons/gmail.svg'
 export interface InteractionType {
   id: string
@@ -18,7 +18,10 @@ export interface InteractionType {
   }
 }
 
-const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ interaction }) => {
+const TimelineInteraction: React.FC<{ interaction: InteractionType; viewType: 'conversations' | 'scheduled' }> = ({
+  interaction,
+  viewType
+}) => {
   console.log('interaction', interaction)
   const getInteractionIcon = () => {
     switch (interaction.type) {
@@ -46,7 +49,11 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
 
   const getInteractionTitle = () => {
     if (interaction.type === 'linkedin_connection_message') {
-      return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sent'} Connection Request`
+      if (viewType === 'conversations') {
+        return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sent'} Connection Request`
+      } else {
+        return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sending'} Connection Request`
+      }
     }
 
     const actionType =

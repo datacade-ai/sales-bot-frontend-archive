@@ -22,8 +22,8 @@ interface InboxValuesType {
       fromDate?: string
       toDate?: string
       search?: string
-      hasEmail?: boolean
-      hasLinkedin?: boolean
+      isEmail?: boolean
+      isLinkedin?: boolean
       isEngaged?: boolean
     }
   ) => Promise<void>
@@ -40,8 +40,8 @@ interface InboxValuesType {
       fromDate?: string
       toDate?: string
       search?: string
-      hasEmail?: boolean
-      hasLinkedin?: boolean
+      isEmail?: boolean
+      isLinkedin?: boolean
       isEngaged?: boolean
     }
   ) => Promise<void>
@@ -109,11 +109,12 @@ export const InboxProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       fromDate?: string
       toDate?: string
       search?: string
-      hasEmail?: boolean
-      hasLinkedin?: boolean
+      isEmail?: boolean
+      isLinkedin?: boolean
       isEngaged?: boolean
     }
   ) => {
+    console.log('Filters in Context:', filters)
     if (page === 1) {
       setLoading(true)
     } else {
@@ -205,13 +206,14 @@ export const InboxProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       fromDate?: string
       toDate?: string
       search?: string
-      hasEmail?: boolean
-      hasLinkedin?: boolean
+      isEmail?: boolean
+      isLinkedin?: boolean
       isEngaged?: boolean
     }
   ) => {
     setLoading(true)
     try {
+      console.log('Filters in Context:', filters)
       const response = await getScheduledMessages(page, ITEMS_PER_PAGE, filters)
       console.log('Scheduled Messages Response:', response)
       setScheduledMessages(response.scheduledMessages)

@@ -218,8 +218,8 @@ interface InboxQueryParams {
   fromDate?: string
   toDate?: string
   search?: string
-  hasEmail?: boolean
-  hasLinkedin?: boolean
+  isEmail?: boolean
+  isLinkedin?: boolean
   isEngaged?: boolean
 }
 
@@ -232,8 +232,8 @@ export const getInboxLeadsApi = async ({
   fromDate,
   toDate,
   search,
-  hasEmail,
-  hasLinkedin,
+  isEmail,
+  isLinkedin,
   isEngaged
 }: InboxQueryParams): Promise<InboxLeadResponse> => {
   try {
@@ -261,12 +261,12 @@ export const getInboxLeadsApi = async ({
       route += `&search=${encodeURIComponent(search)}`
     }
 
-    if (hasEmail !== undefined) {
-      route += `&hasEmail=${hasEmail}`
+    if (isEmail !== undefined) {
+      route += `&isEmail=${isEmail}`
     }
 
-    if (hasLinkedin !== undefined) {
-      route += `&hasLinkedin=${hasLinkedin}`
+    if (isLinkedin !== undefined) {
+      route += `&isLinkedin=${isLinkedin}`
     }
 
     if (isEngaged !== undefined) {

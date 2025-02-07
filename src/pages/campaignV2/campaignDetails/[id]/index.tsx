@@ -771,31 +771,33 @@ const CampaignDetails: React.FC = () => {
   ]
 
   return (
-    <Box 
-      sx={{ 
-        boxShadow: 'none', 
-        height: '100vh', 
-        width: '100%', 
-        bgcolor: theme.palette.primary.white, 
+    <Box
+      sx={{
+        boxShadow: 'none',
+        height: '100vh',
+        width: '100%',
+        bgcolor: theme.palette.primary.white,
         borderRadius: 2,
         display: 'flex',
         flexDirection: 'column'
       }}
     >
       {/* Header section */}
-      <div style={{
-        boxShadow: 'none',
-        width: '100%',
-        paddingTop: '25px',
-        paddingBottom: '25px',
-        borderBottom: '1px solid #EEEEEE',
-        paddingLeft: '35px',
-        paddingRight: '35px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        marginBottom: '25px',
-        flexShrink: 0 // Prevent header from shrinking
-      }}>
+      <div
+        style={{
+          boxShadow: 'none',
+          width: '100%',
+          paddingTop: '25px',
+          paddingBottom: '25px',
+          borderBottom: '1px solid #EEEEEE',
+          paddingLeft: '35px',
+          paddingRight: '35px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          marginBottom: '25px',
+          flexShrink: 0 // Prevent header from shrinking
+        }}
+      >
         <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
           Campaign Details - {campaign.name}
         </Typography>
@@ -803,6 +805,7 @@ const CampaignDetails: React.FC = () => {
           {/* <Button
             variant='contained'
             sx={{
+              display: 'none',
               background: 'none',
               backgroundColor: theme.palette.primary.white,
               border: `1px solid ${theme.palette.primary.main}`,
