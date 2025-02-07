@@ -1,6 +1,6 @@
-import { Mail, UserPlus, UserCheck, MessageSquare, MessageCircle, Circle, Linkedin } from 'lucide-react'
-import { formatDistanceToNow } from 'date-fns'
+import { Mail, Linkedin } from 'lucide-react'
 import DOMPurify from 'dompurify'
+
 // import  '../../../../public/images/companyIcons/gmail.svg'
 export interface InteractionType {
   id: string
@@ -8,7 +8,9 @@ export interface InteractionType {
   direction?: 'incoming' | 'outgoing'
   content: string
   createdAt?: string
+  estimatedTime?: string
   metadata?: {
+    threadId?: string
     subject?: string | null
     mailbox?: string
     classificationType?: string
@@ -16,9 +18,11 @@ export interface InteractionType {
   }
 }
 
-const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ interaction }) => {
-  console.log('Interaction in TimelineInteraction:', interaction)
-
+const TimelineInteraction: React.FC<{ interaction: InteractionType; viewType: 'conversations' | 'scheduled' }> = ({
+  interaction,
+  viewType
+}) => {
+  console.log('interaction', interaction)
   const getInteractionIcon = () => {
     switch (interaction.type) {
       case 'email':
@@ -45,15 +49,20 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
 
   const getInteractionTitle = () => {
     if (interaction.type === 'linkedin_connection_message') {
-      return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sent'} Connection Request`
+      if (viewType === 'conversations') {
+        return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sent'} Connection Request`
+      } else {
+        return `${interaction.direction === 'incoming' ? 'Accepted' : 'Sending'} Connection Request`
+      }
     }
 
-    const actionType = interaction.type === 'linkedin_message' 
-      ? 'LinkedIn Message'
-      : interaction.type
-          .split('_')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(' ')
+    const actionType =
+      interaction.type === 'linkedin_message'
+        ? 'LinkedIn Message'
+        : interaction.type
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ')
 
     return `${interaction.direction === 'incoming' ? 'Received' : 'Sent'} ${actionType}`
   }
@@ -124,16 +133,31 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
                 {isOutgoing ? `From: ${interaction.metadata.mailbox}` : `To: ${interaction.metadata.mailbox}`}
               </div>
             )}
-            <div
-              style={{
-                fontSize: '12px',
-                color: '#666'
-              }}
-            >
-              {formatTimestamp(interaction.createdAt || '')}
+            <div style={{ display: 'flex', gap: '4px' }}>
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: '#666'
+                }}
+              >
+                {formatTimestamp(interaction.createdAt || '')}
+              </div>
+              {interaction.estimatedTime && (
+                <div
+                  style={{
+                    fontSize: '12px',
+                    color: '#666'
+                  }}
+                >
+                  {/* - {formatTimestamp(interaction.estimatedTime || '')} */}-{' '}
+                  {new Date(interaction.estimatedTime || '').toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </div>
+              )}
             </div>
           </div>
-
           <div
             style={{
               fontSize: '14px',
@@ -169,24 +193,25 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
 
   const renderlinkedInAccountName = () => {
     if (!interaction.metadata?.linkedInAccountName) {
-      console.log('No LinkedIn account name found:', interaction.metadata)
-      return null;
+      return null
     }
 
     return (
-      <span style={{ 
-        fontSize: '12px',
-        color: '#666',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '4px',
-        marginTop: '4px'
-      }}>
+      <span
+        style={{
+          fontSize: '12px',
+          color: '#666',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '4px',
+          marginTop: '4px'
+        }}
+      >
         <Linkedin size={12} />
         via {interaction.metadata.linkedInAccountName}
       </span>
-    );
-  };
+    )
+  }
 
   // Update the timestamp formatting function
   const formatTimestamp = (timestamp: string) => {
@@ -278,25 +303,31 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
           renderEmailContent()
         ) : (
           <>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              marginBottom: '8px',
-              alignItems: 'flex-start',
-              flexDirection: 'column'
-            }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                marginBottom: '8px',
+                alignItems: 'flex-start',
+                flexDirection: 'column'
+              }}
+            >
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%' }}>
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  width: '100%'
-                }}>
-                  <span style={{
-                    fontWeight: 600,
-                    fontSize: '14px',
-                    color: interaction.direction === 'outgoing' ? '#2e7d32' : '#1976d2'
-                  }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    width: '100%'
+                  }}
+                >
+                  <span
+                    style={{
+                      fontWeight: 600,
+                      fontSize: '14px',
+                      color: interaction.direction === 'outgoing' ? '#2e7d32' : '#1976d2'
+                    }}
+                  >
                     {getInteractionTitle()}
                   </span>
                   <span style={{ color: '#666', fontSize: '12px' }}>
@@ -309,12 +340,14 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType }> = ({ inter
 
             {/* Only show content if not a connection message */}
             {interaction.type !== 'linkedin_connection_message' && (
-              <div style={{
-                fontSize: '14px',
-                lineHeight: '1.5',
-                whiteSpace: 'pre-wrap',
-                marginTop: '8px'
-              }}>
+              <div
+                style={{
+                  fontSize: '14px',
+                  lineHeight: '1.5',
+                  whiteSpace: 'pre-wrap',
+                  marginTop: '8px'
+                }}
+              >
                 {interaction.content}
               </div>
             )}

@@ -23,14 +23,17 @@ interface EmailThread {
   } | null
 }
 
-// Add ClassificationType enum
+// Update the ClassificationType enum
 export enum ClassificationType {
   VERY_POSITIVE = 'Very Positive',
   POSITIVE = 'Positive',
   NEUTRAL = 'Neutral',
   NEGATIVE = 'Negative',
   NO_RESPONSE = 'No Response',
-  OUT_OF_OFFICE = 'Out of Office'
+  OUT_OF_OFFICE = 'Out of Office',
+  EMAIL = 'REDACTED',
+  LINKEDIN = 'LinkedIn',
+  CONNECTION = 'Connection'
 }
 
 // Function to fetch emails for a specific thread using threadId
@@ -111,6 +114,10 @@ interface ReplyEmailPayload {
   threadId: string
   reply: string
 }
+interface ReplyLinkedinPayload {
+  organizationLeadId: number
+  message: string
+}
 
 // New function to reply to an email
 export const replyToEmailApi = async (payload: ReplyEmailPayload): Promise<void> => {
@@ -118,11 +125,27 @@ export const replyToEmailApi = async (payload: ReplyEmailPayload): Promise<void>
     if (!payload.threadId) {
       throw new Error('Invalid threadId: threadId is required')
     }
-    const route = '/mail/reply'
+    const route = '/schedule-mail/send-reply'
     const response = await postRequest(route, payload)
     console.log('Reply sent successfully:', response)
   } catch (error) {
     console.error('Error in replyToEmailApi:', error)
+
+    throw error
+  }
+}
+
+export const replyToLinkedinApi = async (payload: ReplyLinkedinPayload): Promise<void> => {
+  try {
+    if (!payload.organizationLeadId) {
+      throw new Error('Invalid organizationLeadId: organizationLeadId is required')
+    }
+    const route = '/linkedin/send-message'
+    const response = await postRequest(route, payload)
+    console.log('Reply sent successfully:', response)
+  } catch (error) {
+    console.error('Error in replyToEmailApi:', error)
+
     throw error
   }
 }
@@ -144,20 +167,39 @@ export const getFollowUpMessagesApi = async (messageId: number): Promise<FollowU
   }
 }
 
-// Add new interfaces for the response structure
+// Update the InboxLeadResponse interface to include stats
 interface InboxLeadResponse {
   data: InboxLead[]
-  meta: PaginationMeta
+  // meta: PaginationMeta
+  stats?: {
+    totalCommunications: string
+    totalLeadsContacted: string
+    totalLeadsEngaged: string
+    totalLeadsLinkedin: string
+    totalLeadsEmail: string
+    totalLeadsLinkedinAndEmail: string
+    totalLeadsLinkedinOnly: string
+    totalLeadsEmailOnly: string
+  }
 }
 
+// Update the InboxLead interface to match the new response structure
 export interface InboxLead {
+  content?: string
   organizationLeadId: number
   type: string
-  lastCommunicationClassification: string
+  classificationType: string
   photoURL: string
   name: string
   lastContactedAt: string | null
-  isRead: boolean
+  hasLinkedin: boolean
+  hasEmail: boolean
+  isEngaged: boolean
+  contentSnippet: string
+  from: string
+  toLinkedin: string
+  toEmail: string
+  communicationCount: string
 }
 
 interface PaginationMeta {
@@ -167,24 +209,84 @@ interface PaginationMeta {
   totalPages: number
 }
 
-// Update the API method to use dynamic pagination
-export const getInboxLeadsApi = async (
-  page: number = 1, 
-  limit: number = 10, // Increased default limit for smoother scrolling
-  classificationTypes?: ClassificationType[]
-): Promise<InboxLeadResponse> => {
+// Add new interface for query parameters
+interface InboxQueryParams {
+  page: number
+  limit: number
+  classifications?: ClassificationType[]
+  orderBy?: number
+  fromDate?: string
+  toDate?: string
+  search?: string
+  isEmail?: boolean
+  isLinkedin?: boolean
+  isEngaged?: boolean
+}
+
+// Update the getInboxLeadsApi function to transform the response
+export const getInboxLeadsApi = async ({
+  page = 1,
+  limit = 10,
+  classifications,
+  orderBy,
+  fromDate,
+  toDate,
+  search,
+  isEmail,
+  isLinkedin,
+  isEngaged
+}: InboxQueryParams): Promise<InboxLeadResponse> => {
   try {
-    let route = `/leads/inbox?page=${page}&limit=${limit}`
-    
-    // Add classification filter if provided
-    if (classificationTypes && classificationTypes.length > 0) {
-      const classificationParam = classificationTypes.join(',')
+    let route = `/communication/inbox?page=${page}&limit=${limit}`
+
+    if (classifications && classifications.length > 0) {
+      // Format classifications as 'value1','value2'
+      const classificationParam = classifications.map(c => `'${c}'`).join(',')
       route += `&classifications=${classificationParam}`
     }
-    
+
+    if (orderBy !== undefined) {
+      route += `&orderBy=${orderBy}`
+    }
+
+    if (fromDate) {
+      route += `&fromDate=${encodeURIComponent(fromDate)}`
+    }
+
+    if (toDate) {
+      route += `&toDate=${encodeURIComponent(toDate)}`
+    }
+
+    if (search) {
+      route += `&search=${encodeURIComponent(search)}`
+    }
+
+    if (isEmail !== undefined) {
+      route += `&isEmail=${isEmail}`
+    }
+
+    if (isLinkedin !== undefined) {
+      route += `&isLinkedin=${isLinkedin}`
+    }
+
+    if (isEngaged !== undefined) {
+      route += `&isEngaged=${isEngaged}`
+    }
+
     const response = await getRequest(route)
     console.log('Inbox leads fetched successfully:', response)
-    return response
+
+    // Transform the response to maintain backward compatibility
+    return {
+      data: response.communications,
+      // meta: {
+      //   total: parseInt(response.stats.totalCommunications),
+      //   page,
+      //   limit,
+      //   totalPages: Math.ceil(parseInt(response.stats.totalCommunications) / limit)
+      // },
+      stats: response.stats
+    }
   } catch (error) {
     console.error('Error in getInboxLeadsApi:', error)
     throw error
@@ -201,6 +303,7 @@ export interface CommunicationDetail {
   mailbox: string
   createdAt: string
   linkedInAccountName?: string
+  metadata?: { threadId?: string }
 }
 
 // Add the new API method

@@ -1,8 +1,5 @@
 import { createContext, useState, ReactNode, useContext, useEffect } from 'react'
 import {
-  getEmailsForThreadApi,
-  sendMailApi,
-  markEmailAsReadApi,
   EmailMessage as ApiEmailMessage,
   ClassificationType,
   getInboxLeadsApi,
@@ -11,24 +8,49 @@ import {
 } from 'src/services/inbox/inbox.service'
 import he from 'he'
 import { getScheduledMessages, ScheduledMessage } from 'src/services/pending-approval/scheduled.service'
-
+import { InboxLead } from 'src/services/inbox/inbox.service'
 interface InboxValuesType {
   loading: boolean
-  emailThreads: InboxThreadType[]
+  emailThreads: InboxLead[]
   emailData: CommunicationDetail[]
   setLoading: (loading: boolean) => void
-  fetchEmailThreads: (page: number, classificationTypes?: ClassificationType[]) => Promise<void>
+  fetchEmailThreads: (
+    page: number,
+    filters?: {
+      classifications?: ClassificationType[]
+      orderBy?: 1 | -1
+      fromDate?: string
+      toDate?: string
+      search?: string
+      isEmail?: boolean
+      isLinkedin?: boolean
+      isEngaged?: boolean
+    }
+  ) => Promise<void>
   hasMore: boolean
   currentPage: number
   fetchEmailsForThread: (leadId: number) => Promise<void>
   sendEmail: (params: { message: string; threadId: string }) => Promise<void>
   // markEmailAsRead: (threadId: string) => Promise<void>
   scheduledMessages: ScheduledMessage[]
-  fetchScheduledMessages: () => Promise<void>
+  fetchScheduledMessages: (
+    page: number,
+    filters?: {
+      orderBy?: 1 | -1
+      fromDate?: string
+      toDate?: string
+      search?: string
+      isEmail?: boolean
+      isLinkedin?: boolean
+      isEngaged?: boolean
+    }
+  ) => Promise<void>
   selectedId: number | null
   setSelectedId: (id: number | null) => void
   isLoadingMore: boolean
   ITEMS_PER_PAGE: number
+  hashId: string
+  setHashId: (id: string) => void
 }
 
 interface InboxThreadType {
@@ -56,22 +78,20 @@ const defaultProvider: InboxValuesType = {
   sendEmail: () => Promise.resolve(),
   // markEmailAsRead: () => Promise.resolve(),
   scheduledMessages: [],
-  fetchScheduledMessages: () => Promise.resolve(),
+  fetchScheduledMessages: (page: number, filter: any) => Promise.resolve(),
   selectedId: null,
   setSelectedId: () => {},
   isLoadingMore: false,
-  ITEMS_PER_PAGE: 20
+  ITEMS_PER_PAGE: 10,
+  hashId: '',
+  setHashId: () => {}
 }
 
-const InboxContext = createContext<InboxValuesType>(defaultProvider)
+const InboxContext = createContext<InboxValuesType | undefined>(undefined)
 
-type Props = {
-  children: ReactNode
-}
-
-const InboxProvider = ({ children }: Props) => {
+export const InboxProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [loading, setLoading] = useState<boolean>(defaultProvider.loading)
-  const [emailThreads, setEmailThreads] = useState<InboxThreadType[]>(defaultProvider.emailThreads)
+  const [emailThreads, setEmailThreads] = useState<InboxLead[]>([])
   const [emailData, setEmailData] = useState<CommunicationDetail[]>([])
   const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessage[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -79,8 +99,22 @@ const InboxProvider = ({ children }: Props) => {
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const ITEMS_PER_PAGE = 10 // Match with API default
+  const [hashId, setHashId] = useState<string>('')
 
-  const fetchEmailThreads = async (page: number = 1, classificationTypes?: ClassificationType[]) => {
+  const fetchEmailThreads = async (
+    page: number = 1,
+    filters?: {
+      classifications?: ClassificationType[]
+      orderBy?: 1 | -1
+      fromDate?: string
+      toDate?: string
+      search?: string
+      isEmail?: boolean
+      isLinkedin?: boolean
+      isEngaged?: boolean
+    }
+  ) => {
+    console.log('Filters in Context:', filters)
     if (page === 1) {
       setLoading(true)
     } else {
@@ -88,48 +122,36 @@ const InboxProvider = ({ children }: Props) => {
     }
 
     try {
-      const response = await getInboxLeadsApi(page, ITEMS_PER_PAGE, classificationTypes)
+      const response = await getInboxLeadsApi({
+        page,
+        // limit: ITEMS_PER_PAGE,
+        limit: 100,
+        ...filters
+      })
+
+      console.log('API Response in Context:', response)
+
+      // Update to use the new response structure
+      const leads = response.data || []
+      const totalCount = response.stats?.totalCommunications ? parseInt(response.stats.totalCommunications) : 0
 
       if (page === 1) {
-        setEmailThreads(response.data)
+        setEmailThreads(leads)
       } else {
-        setEmailThreads(prev => [...prev, ...response.data])
+        setEmailThreads(prev => [...prev, ...leads])
       }
 
-      // Check if we have more pages based on pagination metadata
-      const totalPages = Math.ceil(response.meta.total / ITEMS_PER_PAGE)
+      // Calculate hasMore based on total communications count
+      const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE)
       setHasMore(page < totalPages)
       setCurrentPage(page)
     } catch (error) {
       console.error('Error fetching email threads:', error)
+      setEmailThreads([])
+      setHasMore(false)
     } finally {
       setLoading(false)
       setIsLoadingMore(false)
-    }
-  }
-
-  const handleSelectId = (id: number) => {
-    setSelectedId(id)
-  }
-
-  const decodeEmailBody = (body: string): string => {
-    try {
-      // Replace URL-safe Base64 characters and add padding
-      const base64 = body.replace(/-/g, '+').replace(/_/g, '/')
-      const padding = '='.repeat((4 - (base64.length % 4)) % 4)
-      const decodedBody = atob(base64 + padding)
-
-      // Convert the raw binary data to a UTF-8 string
-      const utf8Decoder = new TextDecoder('utf-8')
-      const utf8Text = utf8Decoder.decode(new Uint8Array([...decodedBody].map(char => char.charCodeAt(0))))
-
-      // Decode HTML entities
-      const decodedHtml = he.decode(utf8Text)
-
-      return decodedHtml
-    } catch (error) {
-      console.error('Error decoding email body:', error)
-      return body // Return original body if decoding fails
     }
   }
 
@@ -138,7 +160,15 @@ const InboxProvider = ({ children }: Props) => {
     try {
       const response = await getCommunicationDetailsApi(leadId)
       setEmailData(response)
+      console.log('Email Data in Context:', emailData)
       console.log('Updated communication details:', response)
+      response.map(item => {
+        if (item.type === 'email') {
+          console.log('Email found', item.metadata?.threadId)
+          setHashId(item.metadata?.threadId || '')
+          // console.log('Hash ID in Context:', hashId)
+        }
+      })
     } catch (error) {
       console.error('Error fetching communication details:', error)
     } finally {
@@ -147,8 +177,13 @@ const InboxProvider = ({ children }: Props) => {
   }
   // Fetch emails for a specific thread
 
+  useEffect(() => {
+    console.log('Hash ID in Context:', hashId)
+  }, [hashId])
+
   const sendEmail = async ({ message, threadId }: { message: string; threadId: string }) => {
     setLoading(true)
+
     try {
       // Temporarily disable email sending functionality
       console.log('Email sending is currently disabled.')
@@ -164,24 +199,25 @@ const InboxProvider = ({ children }: Props) => {
     }
   }
 
-  // const markEmailAsRead = async (threadId: string) => {
-  //   try {
-  //     await markEmailAsReadApi(threadId)
-  //     setEmailThreads(prevThreads =>
-  //       prevThreads.map(thread =>
-  //         thread.threadId === threadId ? { ...thread, isRead: true } : thread
-  //       )
-  //     )
-  //   } catch (error) {
-  //     console.error('Error marking email as read:', error)
-  //   }
-  // }
-
-  const fetchScheduledMessages = async (page: number = 1) => {
+  const fetchScheduledMessages = async (
+    page: number = 1,
+    filters?: {
+      orderBy?: 1 | -1
+      fromDate?: string
+      toDate?: string
+      search?: string
+      isEmail?: boolean
+      isLinkedin?: boolean
+      isEngaged?: boolean
+    }
+  ) => {
     setLoading(true)
     try {
-      const response = await getScheduledMessages(page, ITEMS_PER_PAGE)
-      setScheduledMessages(response)
+      console.log('Filters in Context:', filters)
+      const response = await getScheduledMessages(page, ITEMS_PER_PAGE, filters)
+      console.log('Scheduled Messages Response:', response)
+      setScheduledMessages(response.scheduledMessages)
+      console.log('Scheduled Messages:', scheduledMessages)
     } catch (error) {
       console.error('Error fetching scheduled messages:', error)
     } finally {
@@ -196,30 +232,39 @@ const InboxProvider = ({ children }: Props) => {
     initializeData()
   }, []) // Empty dependency array to run only on mount
 
-  const values = {
+  const value = {
+    emailThreads,
     loading,
     isLoadingMore,
-    emailThreads,
-    emailData,
-    setLoading,
-    fetchEmailThreads,
     hasMore,
     currentPage,
+    emailData,
+    scheduledMessages,
+    fetchEmailThreads,
+    // hasMore,
+    // currentPage,
     ITEMS_PER_PAGE,
     fetchEmailsForThread,
-    sendEmail,
-    scheduledMessages,
     fetchScheduledMessages,
+    setLoading,
     selectedId,
-    setSelectedId
+    setSelectedId,
+    // ITEMS_PER_PAGE,
+    sendEmail,
+    hashId,
+    setHashId
   }
 
-  return <InboxContext.Provider value={values}>{children}</InboxContext.Provider>
+  return <InboxContext.Provider value={value}>{children}</InboxContext.Provider>
 }
 
-const useInbox = () => useContext(InboxContext)
-
-export { InboxProvider, useInbox }
+export const useInbox = () => {
+  const context = useContext(InboxContext)
+  if (context === undefined) {
+    throw new Error('useInbox must be used within an InboxProvider')
+  }
+  return context
+}
 
 // Export the decodeEmailBody function
 export const decodeEmailBody = (body: string): string => {

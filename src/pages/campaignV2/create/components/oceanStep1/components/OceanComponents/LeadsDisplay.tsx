@@ -10,6 +10,7 @@ import PeopleAltIcon from '@mui/icons-material/PeopleAlt'
 import { useTheme } from '@mui/material/styles'
 import router from 'next/router'
 import ClearIcon from '@mui/icons-material/Clear'
+import { useOcean } from 'src/context/OceanCamp/OceanContext'
 
 // Add this new component above the LeadsDisplay component
 const NameCell = React.memo(({ row }: { row: any }) => {
@@ -167,9 +168,11 @@ const NameCell = React.memo(({ row }: { row: any }) => {
 NameCell.displayName = 'NameCell'
 
 function LeadsDisplay() {
+  const { setClearAllFilters, clearAllFilters } = useOcean()
+
   const theme = useTheme()
   const { leads, totalAvailable } = useOceanLeads()
-  console.log('totalAvailable in leads display', totalAvailable)
+
   const [countryNames, setCountryNames] = useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = useState(false)
 
@@ -208,7 +211,6 @@ function LeadsDisplay() {
     loadCountryNames()
   }, [leads])
 
-  console.log('leads in leads display', leads)
   // Type guard to check if leads is the response object
   const isLeadsResponse = (leads: OceanLeadsResponse | OceanLead[]): leads is OceanLeadsResponse => {
     return !Array.isArray(leads) && 'leads' in leads
@@ -216,7 +218,6 @@ function LeadsDisplay() {
 
   // Get the leads array using the type guard
   const leadsArray = isLeadsResponse(leads) ? leads.leads : leads
-  console.log('leads in leads display', leads)
 
   // Add this function to check if an image URL is valid
   const checkImageUrl = useCallback(async (url: string): Promise<boolean> => {
@@ -643,6 +644,7 @@ function LeadsDisplay() {
                 // Dispatch a custom event to clear filters
                 window.dispatchEvent(new CustomEvent('clearFilters'))
               }
+              setClearAllFilters(true)
             }}
             sx={{
               backgroundImage: 'none',

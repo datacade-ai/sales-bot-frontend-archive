@@ -4,7 +4,7 @@ import LeadsDisplay from './OceanComponents/LeadsDisplay'
 import Box from '@mui/material/Box'
 import { OceanLeadsProvider } from 'src/context/oceanLeads/OceanLeadsContext'
 import { peopleFilters, companiesFilters } from 'src/services/campaignV2/campaignV2.service'
-
+import { OceanProvider } from 'src/context/OceanCamp/OceanContext'
 interface CampaignData {
   peopleFilters: peopleFilters
   companiesFilters: companiesFilters
@@ -25,7 +25,7 @@ function FullForm({ campaignData, onUpdate, moveToNext }: OceanStep1Props) {
             xs: 'calc(100vh - 80px)',
             md: 'calc(100vh - 100px)',
             lg: 'calc(100vh - 130px)',
-            xl: 'calc(100vh - 150px)'
+            xl: 'calc(100vh - 250px)'
           },
           width: '100%',
           display: 'flex',

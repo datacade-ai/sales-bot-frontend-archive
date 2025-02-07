@@ -41,8 +41,9 @@ import {
 } from 'src/services/campaignV2/campaignV2.service'
 import { CardProps } from '@mui/material'
 import CampaignLeadGrid from '../../components/CampaignLeadGrid'
-
+import Home from 'src/pages/home'
 import EmailIcon from '@mui/icons-material/Email'
+import CampaignAnalytics from '../../components/CampaignAnalytics'
 // Create a forwarded Card component
 const ForwardedCard = forwardRef<HTMLDivElement, CardProps>((props, ref) => <Card {...props} ref={ref} />)
 
@@ -59,7 +60,16 @@ interface TabPanelProps {
 }
 
 const TabPanel: React.FC<TabPanelProps> = ({ children, value, index, ...other }) => (
-  <div role='tabpanel' hidden={value !== index} {...other}>
+  <div
+    role='tabpanel'
+    hidden={value !== index}
+    style={{
+      height: 'calc(100vh - 200px)', // Adjust this value based on your header height
+      overflowY: 'auto',
+      overflowX: 'hidden'
+    }}
+    {...other}
+  >
     {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
   </div>
 )
@@ -761,19 +771,31 @@ const CampaignDetails: React.FC = () => {
   ]
 
   return (
-    <Box sx={{ boxShadow: 'none', width: '100%', bgcolor: theme.palette.primary.white, borderRadius: 2 }}>
+    <Box
+      sx={{
+        boxShadow: 'none',
+        height: '100vh',
+        width: '100%',
+        bgcolor: theme.palette.primary.white,
+        borderRadius: 2,
+        display: 'flex',
+        flexDirection: 'column'
+      }}
+    >
+      {/* Header section */}
       <div
         style={{
-          // marginBottom: '25px',
           boxShadow: 'none',
           width: '100%',
           paddingTop: '25px',
           paddingBottom: '25px',
           borderBottom: '1px solid #EEEEEE',
           paddingLeft: '35px',
+          paddingRight: '35px',
           display: 'flex',
           justifyContent: 'space-between',
-          marginBottom: '25px'
+          marginBottom: '25px',
+          flexShrink: 0 // Prevent header from shrinking
         }}
       >
         <Typography fontSize={30} color={theme.palette.primary.black} fontWeight={600} sx={{}}>
@@ -783,6 +805,7 @@ const CampaignDetails: React.FC = () => {
           {/* <Button
             variant='contained'
             sx={{
+              display: 'none',
               background: 'none',
               backgroundColor: theme.palette.primary.white,
               border: `1px solid ${theme.palette.primary.main}`,
@@ -823,7 +846,15 @@ const CampaignDetails: React.FC = () => {
         </div>
       </div>
 
-      <Box sx={{ boxShadow: 'none !important', width: '100%' }}>
+      {/* Tabs section */}
+      <Box
+        sx={{
+          boxShadow: 'none !important',
+          paddingLeft: '35px',
+          width: { lg: 'calc(100% - 70px)', md: '100%', xs: '100%' },
+          flexShrink: 0 // Prevent tabs from shrinking
+        }}
+      >
         <div>
           <Tabs
             value={value}
@@ -834,7 +865,7 @@ const CampaignDetails: React.FC = () => {
               sx: { display: 'none' }
             }}
             sx={{
-              width: '100%',
+              // width: '100%',
               borderRadius: '8px',
               border: `1px solid #D0D5DD`,
               '& .MuiTabs-flexContainer': {
@@ -865,118 +896,20 @@ const CampaignDetails: React.FC = () => {
         </div>
       </Box>
 
-      {/* Tab Panels */}
-      <TabPanel value={value} index={0}>
-        {renderIdealCustomerProfile()}
-      </TabPanel>
-      {campaign.leadSource === 'Lead Database' && (
-        <TabPanel value={value} index={1}>
-          {renderICPOverview()}
+      {/* Tab Panels - will scroll independently */}
+      <Box sx={{ flexGrow: 1, overflow: 'hidden' }}>
+        <TabPanel value={value} index={0}>
+          {renderIdealCustomerProfile()}
         </TabPanel>
-      )}
-      {/* <TabPanel value={value} index={campaign.leadSource === 'Lead Database' ? 2 : 1}>
-        {renderOfferAndSettings()}
-      </TabPanel> */}
-      <TabPanel value={value} index={campaign.leadSource === 'Lead Database' ? 2 : 1}>
-        <AnimatedCard
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          sx={{ mb: 3, bgcolor: theme.palette.primary.white, boxShadow: 'none !important' }}
-        >
-          <Card
-            sx={{
-              boxShadow: 'none',
-              border: 'none',
-              overflow: 'hidden'
-            }}
-          >
-            <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
-              <Box sx={{ height: '400px', p: 2 }}>
-                <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
-              </Box>
-            </CardContent>
-          </Card>
-          <BentoGrid>
-            {[
-              {
-                icon: Megaphone,
-                label: 'Emails Sent',
-                value: campaignStats?.totals.totalEmailsSent,
-                color: 'red',
-                bgColor: '#fde8ec',
-                gridArea: '1 / 1 / 3 / 2'
-              },
-              {
-                icon: Users,
-                label: 'Unique Leads Contacted',
-                value: campaignStats?.totals.uniqueLeadsContacted,
-                color: '#d2b478',
-                bgColor: '#fef9da',
-                gridArea: '1 / 2 / 2 / 3'
-              },
-              {
-                icon: UserCheck,
-                label: 'Unique Replies',
-                value: campaignStats?.totals.uniqueReplies,
-                color: '#4388c3',
-                bgColor: '#dbecfc',
-                gridArea: '2 / 2 / 3 / 3'
-              },
-              {
-                icon: MessageCircle,
-                label: 'Unique Positive Replies',
-                value: campaignStats?.totals.uniquePositiveReplies,
-                color: '#51a24f',
-                bgColor: '#e4f5e3',
-                gridArea: '1 / 3 / 2 / 4'
-              },
-              {
-                icon: AlertCircle,
-                label: 'Unique Bounced',
-                value: campaignStats?.totals.uniqueBounced,
-                color: '#ff6b6b',
-                bgColor: '#fde8ec',
-                gridArea: '2 / 3 / 3 / 4'
-              },
-              {
-                icon: Clock,
-                label: 'Out of Office',
-                value: campaignStats?.totals.totalOOOMessages,
-                color: '#845EC2',
-                bgColor: '#fef9da',
-                gridArea: '1 / 4 / 3 / 5'
-              }
-            ].map((stat, index) => (
-              <StatBox key={index} sx={{ gridArea: stat.gridArea, mt: 2 }}>
-                <IconWrapper sx={{ backgroundColor: stat.bgColor }}>
-                  <stat.icon size={24} color={stat.color} />
-                </IconWrapper>
-                <Typography color='#475467' variant='body2' sx={{ mb: 1 }}>
-                  {stat.label}
-                </Typography>
-                <Typography variant='h4' color='primary.black' fontWeight='600'>
-                  {stat.value || 0}
-                </Typography>
-              </StatBox>
-            ))}
-          </BentoGrid>
-          {/* <Card
-          sx={{
-            boxShadow: 'none',
-            border: 'none',
-            overflow: 'hidden'
-          }}
-        >
-          <CardContent sx={{ backgroundColor: theme.palette.primary.white }}>
-            <Box sx={{ height: '400px', p: 2 }}>
-              <ReactApexChart options={chartOptions} series={chartSeries} type='area' height='100%' />
-            </Box>
-          </CardContent>
-        </Card> */}
-          {/* <ComingSoonTab /> */}
-        </AnimatedCard>
-      </TabPanel>
+        {campaign.leadSource === 'Lead Database' && (
+          <TabPanel value={value} index={1}>
+            {renderICPOverview()}
+          </TabPanel>
+        )}
+        <TabPanel value={value} index={campaign.leadSource === 'Lead Database' ? 2 : 1}>
+          <CampaignAnalytics />
+        </TabPanel>
+      </Box>
     </Box>
   )
 }
