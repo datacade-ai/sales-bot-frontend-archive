@@ -26,7 +26,8 @@ import {
   Menu,
   MenuItem,
   CircularProgress,
-  Divider
+  Divider,
+  Skeleton
 } from '@mui/material'
 import { CalendarClock, SendHorizonal, Trash2, ListFilter, RotateCw, Play } from 'lucide-react'
 import { PendingApprovalContext } from 'src/context/PendingApproval/PendingApprovalContext'
@@ -69,6 +70,77 @@ interface CampaignDropdownItem {
 
 // Add a utility function for delay
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+const EmailCardSkeleton = () => {
+  const theme = useTheme()
+
+  return (
+    <Card
+      sx={{
+        marginBottom: 0,
+
+        padding: '16px',
+        marginTop: '20px',
+        boxShadow: 'none',
+        backgroundColor: theme => (theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white)
+      }}
+    >
+      <CardContent
+        sx={{
+          borderRadius: '10px',
+          padding: '0px',
+          boxShadow: 'rgba(99, 99, 99, 0.2) 0px 2px 8px 0px',
+          height: '550px'
+        }}
+      >
+        <Grid container spacing={3}>
+          <Grid item xs={12}>
+            <Box display='flex' flexDirection='column'>
+              {/* Header with avatar and name */}
+              <Box display='flex' alignItems='center' gap={2} pl={5} pt={3} pb={2}>
+                <Skeleton variant='circular' width={45} height={45} />
+                <Box sx={{ flex: 1 }}>
+                  <Skeleton variant='text' width={150} height={24} />
+                  <Skeleton variant='text' width={200} height={20} />
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', width: '200px', mr: 5 }}>
+                  <Skeleton variant='rounded' width={180} height={32} />
+                </Box>
+              </Box>
+
+              {/* Tabs skeleton */}
+              <Box sx={{ px: 2 }}>
+                <Skeleton variant='rectangular' width='100%' height={50} />
+                <Box sx={{ mt: 2 }}>
+                  <Skeleton variant='rectangular' width='100%' height={250} />
+                </Box>
+              </Box>
+
+              {/* Action buttons */}
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  px: 5,
+                  mt: 5
+                }}
+              >
+                {/* Left buttons */}
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Skeleton variant='rounded' width={100} height={40} />
+                  <Skeleton variant='rounded' width={100} height={40} />
+                </Box>
+                {/* Right button */}
+                <Skeleton variant='rounded' width={120} height={40} />
+              </Box>
+            </Box>
+          </Grid>
+        </Grid>
+      </CardContent>
+    </Card>
+  )
+}
 
 const PendingApprovalList: React.FC = () => {
   const router = useRouter()
@@ -500,9 +572,9 @@ const PendingApprovalList: React.FC = () => {
   }
 
   const handleEditingStateChange = (editing: boolean, emailId: number) => {
-    setIsAnyContentEditing(editing);
-    setActiveEditingId(editing ? emailId : null);
-  };
+    setIsAnyContentEditing(editing)
+    setActiveEditingId(editing ? emailId : null)
+  }
 
   return (
     <Box sx={{ position: 'relative' }}>
@@ -690,193 +762,194 @@ const PendingApprovalList: React.FC = () => {
           exit={{ opacity: 0, x: -200 }}
           transition={{ duration: 0.5 }}
         >
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              minHeight: ' 80vh',
-              width: '100%'
-            }}
-          >
-            <CircularProgress />
+          <Box sx={{ px: 2 }}>
+            {[1, 2, 3].map((_, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, x: -100 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+              >
+                <EmailCardSkeleton />
+              </motion.div>
+            ))}
           </Box>
         </motion.div>
       ) : pendingEmails.length > 0 ? (
         pendingEmails.map((email: PendingEmail, index: number) => (
-          <motion.div
-            initial={{ opacity: 0, x: -100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 100 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
+          // <motion.div
+          //   initial={{ opacity: 0, x: -100 }}
+          //   animate={{ opacity: 1, x: 0 }}
+          //   exit={{ opacity: 0, x: 100 }}
+          //   transition={{ duration: 0.5, delay: index * 0.1 }}
+          //   key={email.id}
+          // >
+          <Card
             key={email.id}
+            style={{
+              marginBottom: 20,
+              padding: '16px',
+              marginTop: '20px',
+              // border: '1px solid #e8deef',
+              // boxShadow: '0px 4px 12px rgba(0,0,0,0.5)',
+              boxShadow: 'none',
+              backgroundColor: theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
+              pointerEvents: isAnyContentEditing && activeEditingId !== email.id ? 'none' : 'auto',
+              opacity: isAnyContentEditing && activeEditingId !== email.id ? 0.5 : 1
+              // backgroundColor: 'transparent'
+            }}
           >
-            <Card
-              key={email.id}
-              style={{
-                marginBottom: 20,
-                padding: '16px',
-                marginTop: '20px',
-                // border: '1px solid #e8deef',
-                // boxShadow: '0px 4px 12px rgba(0,0,0,0.5)',
-                boxShadow: 'none',
-                backgroundColor: theme.palette.mode === 'dark' ? '#161616' : theme.palette.primary.white,
-                pointerEvents: isAnyContentEditing && activeEditingId !== email.id ? 'none' : 'auto',
-                opacity: isAnyContentEditing && activeEditingId !== email.id ? 0.5 : 1,
-                // backgroundColor: 'transparent'
+            <CardContent
+              sx={{
+                // border: '1px solid #D0D5DD',
+                borderRadius: '10px',
+                padding: '0px',
+                boxShadow: 'rgba(99, 99, 99, 0.2) 0px 2px 8px 0px'
               }}
             >
-              <CardContent
-                sx={{
-                  // border: '1px solid #D0D5DD',
-                  borderRadius: '10px',
-                  padding: '0px',
-                  boxShadow: 'rgba(99, 99, 99, 0.2) 0px 2px 8px 0px'
-                }}
-              >
-                <Grid container spacing={3}>
-                  <Grid item xs={12}>
-                    <Box display='flex' flexDirection='column'>
-                      <Box
-                        display='flex'
-                        alignItems='center'
-                        gap={2}
-                        pl={5}
-                        pt={3}
-                        pb={2}
-                        onClick={e => handleAvatarClick(e, email)}
-                        sx={{ cursor: 'pointer' }}
-                      >
-                        <Avatar
-                          sx={{
-                            width: 45,
-                            height: 45
-                          }}
-                          src={email.lead.photoURL || '/default-avatar.png'}
-                          alt={`${email.lead.firstName} ${email.lead.lastName}`}
-                        />
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                          <Typography variant='subtitle1' color='primary.black' fontWeight={600}>
-                            {email.lead.firstName} {email.lead.lastName}{' '}
-                          </Typography>
-                          <Typography variant='subtitle1'>{email.lead.email}</Typography>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
-                          <Typography
-                            mr={5}
-                            color='primary.black'
-                            fontWeight={600}
-                            sx={{
-                              // border: '1px solid #D0D5DD',
-                              borderRadius: '50px',
-                              padding: '5px 10px'
-                            }}
-                          >
-                            <span style={{ fontSize: '14px', marginRight: '5px', color: '#808080' }}>Campaign:</span>
-                            {email.campaignName}
-                          </Typography>
-                        </div>
-                      </Box>
-                      {/* <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef', width: '100%' }} /> */}
-                      {/* Use NavTabs component */}
-                      <div>
-                        <NavTabs
-                          email={email}
-                          emailData={emailData}
-                          handleInputChange={handleInputChange}
-                          handleEditorChange={handleEditorChange}
-                          isRegenerating={isRegenerating === email.id}
-                          fetchPendingEmails={fetchPendingEmails}
-                          currentPage={currentPage}
-                          selectedCampaign={selectedCampaign}
-                          isAnyContentEditing={isAnyContentEditing}
-                          onEditingStateChange={(editing) => handleEditingStateChange(editing, email.id)}
-                        />
-                      </div>
-
-                      {/* Buttons */}
-                      <Box
+              <Grid container spacing={3}>
+                <Grid item xs={12}>
+                  <Box display='flex' flexDirection='column'>
+                    <Box
+                      display='flex'
+                      alignItems='center'
+                      gap={2}
+                      pl={5}
+                      pt={3}
+                      pb={2}
+                      onClick={e => handleAvatarClick(e, email)}
+                      sx={{ cursor: 'pointer' }}
+                    >
+                      <Avatar
                         sx={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          px: 5,
-                          mt: 5
+                          width: 45,
+                          height: 45
                         }}
-                      >
-                        {/* Left side button */}
-                        <ButtonGroup variant='contained' aria-label='regenerate action'>
-                          <Button
-                            sx={{
-                              display: 'flex',
-                              justifyContent: 'center',
-                              background: 'none',
-                              backgroundColor: theme.palette.primary.white,
-                              color: theme.palette.primary.black,
-                              borderRadius: '50px',
-                              border: '1px solid #D0D5DD !important',
-                              boxShadow: 'none',
-                              px: 5,
-                              width: '100px',
-                              py: 2,
-                              cursor: 'pointer',
-                              transition: 'transform 0.3s, color 0.3s',
-                              '& svg': {
-                                transition: 'transform 0.3s, color 0.3s',
-                                color: theme.palette.primary.black
-                              },
-                              '&:hover svg': {
-                                color: theme.palette.error.main
-                              },
-                              // borderColor: '#D0D5DD',
-                              '&:hover': {
-                                background: 'none !important',
-                                backgroundColor: `${theme.palette.primary.white} !important`,
-                                border: 'none',
-                                transform: 'scale(1.02)'
-                              }
-                            }}
-                            onClick={event => handleOpenDiscardDialog(event, email.organizationLeadId)}
-                          >
-                            <Trash2 size={22} />
-                          </Button>
-                          <Button
-                            onClick={() => handleRegenerate(email)}
-                            startIcon={
-                              isRegenerating === email.id ? (
-                                <CircularProgress size={20} color='inherit' />
-                              ) : (
-                                <RotateCw size={20} />
-                              )
-                            }
-                            disabled={isRegenerating !== null}
-                            sx={{
-                              background: 'none',
-                              backgroundColor: theme.palette.primary.white,
-                              color: theme.palette.primary.black,
-                              borderRadius: '50px',
-                              border: '1px solid #D0D5DD',
-                              boxShadow: 'none',
-                              transition: 'transform 0.3s, color 0.3s',
-                              '&:hover': {
-                                backgroundImage: 'none !important',
-                                bgcolor: `${theme.palette.primary.main} !important`,
-                                color: theme.palette.primary.white,
-                                transform: 'scale(1.02)'
-                              },
-                              '&:disabled': {
-                                backgroundColor: theme.palette.primary.white,
-                                color: 'rgba(0, 0, 0, 0.26)'
-                              }
-                            }}
-                          >
-                            {isRegenerating === email.id ? 'Rewriting...' : 'Rewrite'}
-                          </Button>
-                        </ButtonGroup>
+                        src={email.lead.photoURL || '/default-avatar.png'}
+                        alt={`${email.lead.firstName} ${email.lead.lastName}`}
+                      />
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                        <Typography variant='subtitle1' color='primary.black' fontWeight={600}>
+                          {email.lead.firstName} {email.lead.lastName}{' '}
+                        </Typography>
+                        <Typography variant='subtitle1'>{email.lead.email}</Typography>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+                        <Typography
+                          mr={5}
+                          color='primary.black'
+                          fontWeight={600}
+                          sx={{
+                            // border: '1px solid #D0D5DD',
+                            borderRadius: '50px',
+                            padding: '5px 10px'
+                          }}
+                        >
+                          <span style={{ fontSize: '14px', marginRight: '5px', color: '#808080' }}>Campaign:</span>
+                          {email.campaignName}
+                        </Typography>
+                      </div>
+                    </Box>
+                    {/* <Divider style={{ marginBottom: '16px', backgroundColor: '#e8deef', width: '100%' }} /> */}
+                    {/* Use NavTabs component */}
+                    <div>
+                      <NavTabs
+                        email={email}
+                        emailData={emailData}
+                        handleInputChange={handleInputChange}
+                        handleEditorChange={handleEditorChange}
+                        isRegenerating={isRegenerating === email.id}
+                        fetchPendingEmails={fetchPendingEmails}
+                        currentPage={currentPage}
+                        selectedCampaign={selectedCampaign}
+                        isAnyContentEditing={isAnyContentEditing}
+                        onEditingStateChange={editing => handleEditingStateChange(editing, email.id)}
+                      />
+                    </div>
 
-                        {/* Right side buttons */}
-                        <ButtonGroup variant='contained' aria-label='email actions'>
-                          {/* <Button
+                    {/* Buttons */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        px: 5,
+                        mt: 5
+                      }}
+                    >
+                      {/* Left side button */}
+                      <ButtonGroup variant='contained' aria-label='regenerate action'>
+                        <Button
+                          sx={{
+                            display: 'flex',
+                            justifyContent: 'center',
+                            background: 'none',
+                            backgroundColor: theme.palette.primary.white,
+                            color: theme.palette.primary.black,
+                            borderRadius: '50px',
+                            border: '1px solid #D0D5DD !important',
+                            boxShadow: 'none',
+                            px: 5,
+                            width: '100px',
+                            py: 2,
+                            cursor: 'pointer',
+                            transition: 'transform 0.3s, color 0.3s',
+                            '& svg': {
+                              transition: 'transform 0.3s, color 0.3s',
+                              color: theme.palette.primary.black
+                            },
+                            '&:hover svg': {
+                              color: theme.palette.error.main
+                            },
+                            // borderColor: '#D0D5DD',
+                            '&:hover': {
+                              background: 'none !important',
+                              backgroundColor: `${theme.palette.primary.white} !important`,
+                              border: 'none',
+                              transform: 'scale(1.02)'
+                            }
+                          }}
+                          onClick={event => handleOpenDiscardDialog(event, email.organizationLeadId)}
+                        >
+                          <Trash2 size={22} />
+                        </Button>
+                        <Button
+                          onClick={() => handleRegenerate(email)}
+                          startIcon={
+                            isRegenerating === email.id ? (
+                              <CircularProgress size={20} color='inherit' />
+                            ) : (
+                              <RotateCw size={20} />
+                            )
+                          }
+                          disabled={isRegenerating !== null}
+                          sx={{
+                            background: 'none',
+                            backgroundColor: theme.palette.primary.white,
+                            color: theme.palette.primary.black,
+                            borderRadius: '50px',
+                            border: '1px solid #D0D5DD',
+                            boxShadow: 'none',
+                            transition: 'transform 0.3s, color 0.3s',
+                            '&:hover': {
+                              backgroundImage: 'none !important',
+                              bgcolor: `${theme.palette.primary.main} !important`,
+                              color: theme.palette.primary.white,
+                              transform: 'scale(1.02)'
+                            },
+                            '&:disabled': {
+                              backgroundColor: theme.palette.primary.white,
+                              color: 'rgba(0, 0, 0, 0.26)'
+                            }
+                          }}
+                        >
+                          {isRegenerating === email.id ? 'Rewriting...' : 'Rewrite'}
+                        </Button>
+                      </ButtonGroup>
+
+                      {/* Right side buttons */}
+                      <ButtonGroup variant='contained' aria-label='email actions'>
+                        {/* <Button
                             onClick={() => handleSmartSchedule(email.id)}
                             startIcon={<CalendarClock size={20} />}
                             sx={{
@@ -895,7 +968,7 @@ const PendingApprovalList: React.FC = () => {
                           >
                             Smart Schedule
                           </Button> */}
-                          {/* <Button
+                        {/* <Button
                             onClick={() => handleOpenDialog(email.id)}
                             startIcon={<SendHorizonal size={20} />}
                             sx={{
@@ -912,42 +985,40 @@ const PendingApprovalList: React.FC = () => {
                               }
                             }}
                           /> */}
-                          <Button
-                            onClick={() => handleStartFlow(email)}
-                            startIcon={
-                              startingFlowId === email.id ? <CircularProgress size={20} /> : <Play size={20} />
+                        <Button
+                          onClick={() => handleStartFlow(email)}
+                          startIcon={startingFlowId === email.id ? <CircularProgress size={20} /> : <Play size={20} />}
+                          disabled={startingFlowId !== null}
+                          sx={{
+                            background: 'none',
+                            backgroundColor: theme.palette.primary.main,
+                            color: theme.palette.primary.white,
+                            borderRadius: '50px',
+                            // border: '1px solid #D0D5DD',
+                            boxShadow: 'none',
+                            transition: 'transform 0.3s, color 0.3s',
+                            '&:hover': {
+                              transform: 'scale(1.1)',
+                              backgroundImage: 'none !important',
+                              bgcolor: `${theme.palette.primary.main} !important`,
+                              color: theme.palette.primary.white
+                            },
+                            '&:disabled': {
+                              backgroundColor: theme.palette.primary.white,
+                              color: 'rgba(0, 0, 0, 0.26)'
                             }
-                            disabled={startingFlowId !== null}
-                            sx={{
-                              background: 'none',
-                              backgroundColor: theme.palette.primary.main,
-                              color: theme.palette.primary.white,
-                              borderRadius: '50px',
-                              // border: '1px solid #D0D5DD',
-                              boxShadow: 'none',
-                              transition: 'transform 0.3s, color 0.3s',
-                              '&:hover': {
-                                transform: 'scale(1.1)',
-                                backgroundImage: 'none !important',
-                                bgcolor: `${theme.palette.primary.main} !important`,
-                                color: theme.palette.primary.white
-                              },
-                              '&:disabled': {
-                                backgroundColor: theme.palette.primary.white,
-                                color: 'rgba(0, 0, 0, 0.26)'
-                              }
-                            }}
-                          >
-                            {startingFlowId === email.id ? 'Starting...' : 'Start Flow'}
-                          </Button>
-                        </ButtonGroup>
-                      </Box>
+                          }}
+                        >
+                          {startingFlowId === email.id ? 'Starting...' : 'Start Flow'}
+                        </Button>
+                      </ButtonGroup>
                     </Box>
-                  </Grid>
+                  </Box>
                 </Grid>
-              </CardContent>
-            </Card>
-          </motion.div>
+              </Grid>
+            </CardContent>
+          </Card>
+          // </motion.div>
         ))
       ) : (
         <Typography pl={9} fontSize={20} fontWeight={400} color={'primary.black'}>

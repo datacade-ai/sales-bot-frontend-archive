@@ -13,18 +13,10 @@ interface Persona {
 }
 
 interface CampaignDetails {
-  // personas: {
-  //   name: string
-  //   jobTitles: string[]
-  //   seniority: string[]
-  //   painPoints: string[]
-  //   keyFeatures: string[]
-  //   proofPoints: string[]
-  // }[]
   productServiceDescription: string
   purpose: string
-  productServiceName: string
-  productService: 'product' | 'service'
+  productServiceName?: string
+  productService?: 'product' | 'service'
   targetCompanyProductService: 'product' | 'service'
   pricePerYearUSD: number
   painPoints: string[]
@@ -580,7 +572,9 @@ export interface PersonaEdit {
 }
 
 export interface CampaignEdit {
-  campaignLinkedinAccounts: never[]
+  companyParams: any
+  personParams: any
+  campaignLinkedinAccounts: any[]
   id: number
   parentId?: number
   createdAt: string
@@ -613,6 +607,9 @@ export interface CampaignEdit {
     followups: Followup[]
     dayOfWeek: number[]
   }
+  painPoints: string[] | null
+  keyFeatures: string[] | null
+
   seniorities: string[] | null
   jobTitles: string[] | null
   excludeJobTitles: string[] | null
