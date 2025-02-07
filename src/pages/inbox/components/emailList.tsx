@@ -1,26 +1,16 @@
-import React, { useCallback, useRef, useEffect, useState } from 'react'
-import { List, ListItem, Avatar, Typography, Box, useTheme, useMediaQuery, Chip } from '@mui/material'
+import React, { useRef, useEffect, useState } from 'react'
+import { List, ListItem, Avatar, Typography, Box, useTheme, useMediaQuery, Chip, Stack, Divider } from '@mui/material'
 import { motion } from 'framer-motion'
 import { formatDistanceToNow } from 'date-fns'
 import { ScheduledMessage } from 'src/services/pending-approval/scheduled.service'
 import { useInbox } from 'src/context/inbox/InboxContext'
 import EmailListSkeleton from './EmailListSkeleton'
-import { InboxLead } from 'src/services/inbox/inbox.service'
-import { Linkedin, Mail } from 'lucide-react'
-
-// Update the InboxThreadType interface
-// interface InboxThreadType {
-//   createdAt: string
-//   threadId: string
-//   subject: string
-//   firstName: string
-//   lastName: string
-//   photoURL: string
-//   email: string
-//   lastInteractedAt: string | null
-//   isRead: boolean // Added isRead property
-//   classificationType: ClassificationType
-// }
+import { InboxLead, ClassificationType, getInboxLeadsApi } from 'src/services/inbox/inbox.service'
+import { Linkedin, Mail, Search, Filter, SortDesc, Calendar } from 'lucide-react'
+import { InputBase, IconButton, Popover, FormGroup, FormControlLabel, Checkbox } from '@mui/material'
+import { DatePicker } from '@mui/x-date-pickers/DatePicker'
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns'
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 
 // Update the animation variants
 const containerVariants = {
@@ -50,54 +40,206 @@ const itemVariants = {
   }
 }
 
-// Add ClassificationType enum
-export enum ClassificationType {
-  VERY_POSITIVE = 'Very Positive',
-  POSITIVE = 'Positive',
-  NEUTRAL = 'Neutral',
-  NEGATIVE = 'Negative',
-  NO_RESPONSE = 'No Response',
-  OUT_OF_OFFICE = 'Out of Office'
-}
-
 // Add this helper function at the top of the file
-const getClassificationColor = (type: ClassificationType): string => {
-  switch (type) {
-    case ClassificationType.VERY_POSITIVE:
-      return '#4CAF50' // dark green
-    case ClassificationType.POSITIVE:
-      return '#8BC34A' // green
-    case ClassificationType.NEUTRAL:
-      return '#FFC107' // amber
-    case ClassificationType.NEGATIVE:
-      return '#F44336' // red
-    case ClassificationType.NO_RESPONSE:
-      return '#9E9E9E' // grey
-    case ClassificationType.OUT_OF_OFFICE:
-      return '#2196F3' // blue
-    default:
-      return '#9E9E9E'
-  }
+const cleanHtmlContent = (html: string): string => {
+  // First remove HTML tags
+  const tempDiv = document.createElement('div')
+  tempDiv.innerHTML = html
+  const text = tempDiv.textContent || tempDiv.innerText || ''
+  return text.trim()
 }
 
 interface EmailListProps {
   selectedThreadId?: string
-  threads: InboxLead[] | ScheduledMessage[]
+  threads?: (InboxLead | ScheduledMessage)[]
   onSelect: (threadId: string) => void
   viewType: 'conversations' | 'scheduled'
   isLoading: boolean
 }
 
-const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSelect, viewType, isLoading }) => {
-  {
-    viewType === 'scheduled' && console.log('scheduled threads in email list', threads)
-  }
-  const { fetchEmailThreads, hasMore, currentPage, loading, isLoadingMore, setSelectedId } = useInbox()
+// Add this helper function to group threads by time period
+const getTimePeriod = (date: string | null): string => {
+  if (!date) return 'Never Contacted'
+
+  const now = new Date()
+  const threadDate = new Date(date)
+  const diffInDays = Math.floor((now.getTime() - threadDate.getTime()) / (1000 * 60 * 60 * 24))
+
+  if (diffInDays === 0) return 'Today'
+  if (diffInDays === 1) return 'Yesterday'
+  if (diffInDays <= 3) return 'Last 3 Days'
+  if (diffInDays <= 7) return 'Last Week'
+  if (diffInDays <= 30) return 'Last Month'
+  if (diffInDays <= 90) return 'Last 3 Months'
+  return 'Older'
+}
+
+// Add this type for grouped threads
+interface GroupedThreads {
+  [key: string]: (InboxLead | ScheduledMessage)[]
+}
+
+// Add these animation variants for search bar and filters
+const searchBarVariants = {
+  rest: { scale: 1 },
+  hover: { scale: 1.002, transition: { duration: 0.2 } }
+}
+
+const filterButtonVariants = {
+  rest: { scale: 1, rotate: 0 },
+  hover: { scale: 1.1, rotate: 15, transition: { duration: 0.2 } }
+}
+
+const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], onSelect, viewType, isLoading }) => {
+  const [searchTerm, setSearchTerm] = useState('')
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('')
+  const [filters, setFilters] = useState({
+    classifications: [] as ClassificationType[],
+    hasEmail: false,
+    hasLinkedin: false,
+    isEngaged: false,
+    hasOnlyEmail: false,
+    hasOnlyLinkedin: false
+  })
+  const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null])
+  const [startDate, setStartDate] = useState<Date | null>(null)
+  const [endDate, setEndDate] = useState<Date | null>(null)
+  const [sortOrder, setSortOrder] = useState<1 | -1>(-1)
+  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
+  const {
+    fetchScheduledMessages,
+    fetchEmailThreads,
+    hasMore,
+    currentPage,
+    loading,
+    isLoadingMore,
+    setSelectedId,
+    emailThreads,
+    ITEMS_PER_PAGE
+  } = useInbox()
   const theme = useTheme()
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
   const observer = useRef<IntersectionObserver | null>(null)
   const lastElementRef = useRef<HTMLDivElement>(null)
-  const loadingRef = useRef<HTMLDivElement>(null)
+  const [totalCount, setTotalCount] = useState<number>(0)
+
+  // Add debounced search term effect
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm)
+    }, 500)
+
+    return () => clearTimeout(timer)
+  }, [searchTerm])
+
+  // Update the existing search effect to use debouncedSearchTerm
+  useEffect(() => {
+    if (debouncedSearchTerm !== '') {
+      fetchEmailThreads(1, {
+        search: debouncedSearchTerm,
+        orderBy: sortOrder
+      })
+    }
+  }, [debouncedSearchTerm])
+
+  useEffect(() => {
+    if (viewType === 'scheduled') {
+      fetchScheduledMessages(1, {
+        orderBy: sortOrder,
+        fromDate: dateRange[0]?.toISOString().split('T')[0] || undefined,
+        toDate: dateRange[1]?.toISOString().split('T')[0] || undefined,
+        search: debouncedSearchTerm || undefined,
+        hasEmail: filters.hasEmail || undefined,
+        hasLinkedin: filters.hasLinkedin || undefined,
+        isEngaged: filters.isEngaged || undefined
+      })
+    }
+  }, [])
+
+  // Update the filter effect to handle regular and "only" filters differently
+  useEffect(() => {
+    const activeClassifications =
+      filters.classifications.length > 0
+        ? filters.classifications
+        : [
+            ClassificationType.VERY_POSITIVE,
+            ClassificationType.POSITIVE,
+            ClassificationType.NEUTRAL,
+            ClassificationType.NEGATIVE,
+            ClassificationType.NO_RESPONSE,
+            ClassificationType.OUT_OF_OFFICE
+          ]
+
+    // Initialize email and linkedin params
+    let emailParam: boolean | undefined = filters.hasEmail ? true : undefined
+    let linkedinParam: boolean | undefined = filters.hasLinkedin ? true : undefined
+
+    // Handle "only" filters by explicitly setting both parameters
+    if (filters.hasOnlyEmail) {
+      emailParam = true
+      linkedinParam = false
+    } else if (filters.hasOnlyLinkedin) {
+      emailParam = false
+      linkedinParam = true
+    }
+
+    fetchEmailThreads(1, {
+      classifications: activeClassifications,
+      orderBy: sortOrder,
+      fromDate: dateRange[0]?.toISOString().split('T')[0] || undefined,
+      toDate: dateRange[1]?.toISOString().split('T')[0] || undefined,
+      search: debouncedSearchTerm || undefined,
+      hasEmail: emailParam,
+      hasLinkedin: linkedinParam,
+      isEngaged: filters.isEngaged || undefined
+    })
+  }, [filters, sortOrder, dateRange, debouncedSearchTerm])
+
+  const handleClassificationChange = (classification: ClassificationType) => {
+    setFilters(prev => ({
+      ...prev,
+      classifications: prev.classifications.includes(classification)
+        ? prev.classifications.filter(c => c !== classification)
+        : [...prev.classifications, classification]
+    }))
+  }
+
+  const handleBooleanFilterChange = (filterName: 'hasEmail' | 'hasLinkedin' | 'isEngaged') => {
+    setFilters(prev => ({
+      ...prev,
+      [filterName]: !prev[filterName]
+    }))
+  }
+
+  const handleOnlyFilterChange = (filterType: 'hasOnlyEmail' | 'hasOnlyLinkedin') => {
+    setFilters(prev => {
+      // Reset all contact method filters first
+      const resetFilters = {
+        ...prev,
+        hasEmail: false,
+        hasLinkedin: false,
+        hasOnlyEmail: false,
+        hasOnlyLinkedin: false
+      }
+
+      // Then set the selected filter
+      return {
+        ...resetFilters,
+        [filterType]: !prev[filterType]
+      }
+    })
+  }
+
+  const handleFilterClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget)
+  }
+
+  const handleFilterClose = () => {
+    setAnchorEl(null)
+  }
+
+  const handleSortToggle = () => {
+    setSortOrder(prev => (prev === -1 ? 1 : -1))
+  }
 
   // Improved intersection observer setup
   useEffect(() => {
@@ -129,8 +271,8 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
 
   const handleThreadClick = (thread: InboxLead | ScheduledMessage) => {
     if (viewType === 'scheduled') {
+      setSelectedId(thread.organizationLeadId)
       const scheduledMessage = thread as ScheduledMessage
-      setSelectedId(scheduledMessage.organizationLeadId)
       onSelect(scheduledMessage.organizationLeadId.toString())
     } else {
       const leadThread = thread as InboxLead
@@ -138,318 +280,787 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads, onSele
     }
   }
 
-  if (isLoading) {
-    return (
-      <List
-        sx={{
-          bgcolor: theme.palette.primary.white,
-          width: '100%',
-          color: theme.palette.text.primary,
-          height: 'calc(100vh - 64px)',
-          maxHeight: '100%',
-          overflowY: 'auto'
-        }}
-      >
-        <EmailListSkeleton size={20} />
-      </List>
-    )
+  // Add this type guard function
+  const isInboxLead = (thread: InboxLead | ScheduledMessage): thread is InboxLead => {
+    return 'classificationType' in thread
   }
 
-  const renderListItem = (item: InboxLead | ScheduledMessage, index: number) => {
-    const isLastElement = index === threads.length - 1
+  // Update the helper functions to handle both types
+  const getThreadContent = (thread: InboxLead | ScheduledMessage): string => {
+    if (isInboxLead(thread)) {
+      // console.log('thread in getThreadContent', thread)
+      return cleanHtmlContent(thread.contentSnippet)
+      // return cleanHtmlContent(thread.content || '')
+    }
+    return 'Scheduled message' // Default text for scheduled messages
+  }
 
-    if (viewType === 'scheduled') {
-      const message = item as ScheduledMessage
-      console.log('message in list', message)
-      return (
-        <motion.div key={index} variants={itemVariants} ref={isLastElement ? lastElementRef : undefined}>
-          <ListItem
-            button
-            onClick={() => handleThreadClick(message)}
-            sx={{
-              bgcolor: selectedThreadId === message.organizationLeadId.toString() ? '#F7F3FC' : '#fff',
-              borderTop: `1px solid ${theme.palette.divider}`,
-              borderRadius: '0px',
-              height: '100px',
-              '&:hover': {
-                bgcolor:
-                  selectedThreadId === message.organizationLeadId.toString() ? '#F7F3FC' : theme.palette.action.hover
-              },
-              width: '100% !important'
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                justifyContent: 'space-between',
-                width: '100%'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div>
-                  <Avatar
-                    sx={{
-                      width: 56,
-                      height: 56,
-                      flexShrink: 0
-                    }}
-                    src={message.photoURL || '/default-avatar.png'}
-                  />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500} noWrap>
-                    {`${message.name}`}
-                  </Typography>
-                  <Typography
-                    variant='caption'
-                    color='text.secondary'
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px'
-                    }}
-                  >
-                    {message.content[0].type === 'linkedin_message' ? (
-                      <>
-                        <Linkedin size={12} />
-                        LinkedIn Message
-                      </>
-                    ) : message.content[0].type === 'linkedin_connection_message' ? (
-                      <>
-                        <Linkedin size={12} />
-                        LinkedIn Connection
-                      </>
-                    ) : (
-                      <>
-                        <Mail size={12} />
-                        Email
-                      </>
-                    )}
-                  </Typography>
-                </div>
-              </div>
-            </div>
-          </ListItem>
-        </motion.div>
-      )
+  const getThreadCommunicationCount = (thread: InboxLead | ScheduledMessage): string => {
+    if (isInboxLead(thread)) {
+      return `${thread.communicationCount} messages`
+    }
+    return 'Scheduled' // Or any other appropriate text for scheduled messages
+  }
+
+  // Helper function to get classification color with type checking
+  const getThreadClassificationColor = (thread: InboxLead | ScheduledMessage): string => {
+    // If it's a scheduled message, return a specific color
+    if (!isInboxLead(thread)) {
+      return '#6366F1' // indigo color for scheduled messages
     }
 
-    // Existing conversation thread rendering
-    const thread = item as InboxLead
-    return (
-      <motion.div key={index} variants={itemVariants} ref={isLastElement ? lastElementRef : undefined}>
-        <ListItem
-          button
-          onClick={() => handleThreadClick(thread)}
-          sx={{
-            bgcolor: selectedThreadId === thread.organizationLeadId.toString() ? '#F7F3FC' : '#fff',
-            borderTop: `1px solid ${theme.palette.divider}`,
-            borderRadius: '0px',
-            height: '100px',
-            '&:hover': {
-              bgcolor:
-                selectedThreadId === thread.organizationLeadId.toString() ? '#F7F3FC' : theme.palette.action.hover
-            },
-            width: '100% !important',
-            transition: 'background-color 0.2s',
-            my: 0,
-            // padding: 2,
-            position: 'relative',
-            minHeight: '90px'
-          }}
-        >
-          <Box width='100%'>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                width: '100%',
-                gap: '8px'
+    // Handle InboxLead classifications
+    switch (thread.classificationType) {
+      case 'Very Positive':
+        return '#22C55E' // green
+      case 'Positive':
+        return '#10B981' // emerald
+      case 'Neutral':
+        return '#F59E0B' // amber
+      case 'Negative':
+        return '#EF4444' // red
+      case 'No Response':
+        return '#6B7280' // gray
+      case 'Out of Office':
+        return '#9333EA' // purple
+      default:
+        return '#CBD5E1' // slate
+    }
+  }
+
+  // Helper function to get formatted date
+  const getFormattedDate = (thread: InboxLead | ScheduledMessage) => {
+    if (isInboxLead(thread)) {
+      return thread.lastContactedAt
+        ? formatDistanceToNow(new Date(thread.lastContactedAt), { addSuffix: true })
+        : 'Never'
+    }
+    return 'Scheduled' // Or any other appropriate text for scheduled messages
+  }
+
+  // Add console logs for debugging
+
+  // Update the filter popover content
+  const filterPopoverContent = (
+    <Box sx={{ p: 2, minWidth: 280 }}>
+      {/* Date Range Section */}
+      <Typography variant='subtitle2' sx={{ mb: 1.5, display: viewType === 'scheduled' ? 'none' : 'auto' }}>
+        Date Range
+      </Typography>
+      <Box sx={{ mb: 2, display: viewType === 'scheduled' ? 'none' : 'auto' }}>
+        <LocalizationProvider dateAdapter={AdapterDateFns}>
+          <Stack spacing={2}>
+            <DatePicker
+              label='Start Date'
+              value={startDate}
+              onChange={newValue => {
+                setStartDate(newValue)
+                handleDateRangeChange([newValue, endDate])
               }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                  gap: 10,
-                  flex: 1,
-                  minWidth: 0
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    backgroundColor: getClassificationColor(
-                      thread.lastCommunicationClassification as ClassificationType
-                    ),
-                    flexShrink: 0
-                  }}
-                />
-                <Avatar
-                  src={thread.photoURL}
-                  sx={{
-                    width: 56,
-                    height: 56,
-                    flexShrink: 0
-                  }}
-                >
-                  {thread.name.charAt(0).toUpperCase()}
-                </Avatar>
-                <div
-                  style={{
-                    width: '75%',
-                    minWidth: 0
-                  }}
-                >
-                  <Typography variant={isMobile ? 'body1' : 'subtitle1'} fontWeight={500} noWrap>
-                    {`${thread.name} `}
-                  </Typography>
-                  <Typography
-                    variant='body2'
-                    color='primary.black'
-                    fontWeight={thread.isRead ? 'regular' : 'bold'}
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    <span style={{ fontWeight: 'regular !important' }}>latest interaction :</span>{' '}
-                    {thread.type === 'linkedin_connection_message'
-                      ? 'Connection Request'
-                      : thread.type.replace('_', ' ')}
-                  </Typography>
-                </div>
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-end',
-                  justifyContent: 'flex-end',
-                  gap: '8px'
-                }}
-              >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
-                  <Typography variant='caption' color='text.secondary' fontWeight={thread.isRead ? 'regular' : 'bold'}>
-                    {thread.lastContactedAt
-                      ? formatDistanceToNow(new Date(thread.lastContactedAt), {
-                          addSuffix: true
-                        })
-                      : 'Never contacted'}
-                  </Typography>
-                  <Chip
-                    label={
-                      thread.isRead || selectedThreadId === thread.organizationLeadId.toString() ? 'Read' : 'Unread'
+              slotProps={{
+                textField: {
+                  size: 'small',
+                  fullWidth: true,
+                  sx: {
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: '8px',
+                      backgroundColor: '#FFFFFF',
+                      '&:hover': {
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderColor: '#CBD5E1'
+                        }
+                      }
+                    },
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#E2E8F0'
                     }
-                    size='small'
-                    sx={{
-                      bgcolor:
-                        thread.isRead || selectedThreadId === thread.organizationLeadId.toString()
-                          ? 'primary.white'
-                          : 'primary.main',
-                      border: `1px solid ${theme.palette.divider}`,
-                      borderRadius: '4px',
-                      color:
-                        thread.isRead || selectedThreadId === thread.organizationLeadId.toString()
-                          ? 'text.secondary'
-                          : 'white',
-                      height: '24px',
-                      maxWidth: '70px',
-                      fontSize: '0.75rem',
-                      flexShrink: 0
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </Box>
-        </ListItem>
-      </motion.div>
-    )
-  }
+                  }
+                }
+              }}
+            />
+            <DatePicker
+              label='End Date'
+              value={endDate}
+              onChange={newValue => {
+                setEndDate(newValue)
+                handleDateRangeChange([startDate, newValue])
+              }}
+              minDate={startDate || undefined}
+              slotProps={{
+                textField: {
+                  size: 'small',
+                  fullWidth: true,
+                  sx: {
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: '8px',
+                      backgroundColor: '#FFFFFF',
+                      '&:hover': {
+                        '& .MuiOutlinedInput-notchedOutline': {
+                          borderColor: '#CBD5E1'
+                        }
+                      }
+                    },
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#E2E8F0'
+                    }
+                  }
+                }
+              }}
+            />
+          </Stack>
+        </LocalizationProvider>
+      </Box>
 
-  // Sort threads by lastInteractedAt
-  const sortedThreads = [...threads].sort((a, b) => {
-    const dateA = new Date((a as InboxLead).lastContactedAt || new Date()).getTime()
+      <Divider sx={{ my: 2, display: viewType === 'scheduled' ? 'none' : 'auto' }} />
 
-    const dateB = new Date((b as InboxLead).lastContactedAt || new Date()).getTime()
+      <Typography variant='subtitle2' sx={{ display: viewType === 'scheduled' ? 'none' : 'auto', mb: 1.5 }}>
+        Classifications
+      </Typography>
+      <FormGroup sx={{ display: viewType === 'scheduled' ? 'none' : 'auto' }}>
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={filters.classifications.includes(ClassificationType.VERY_POSITIVE)}
+              onChange={() => handleClassificationChange(ClassificationType.VERY_POSITIVE)}
+            />
+          }
+          label='Very Positive'
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={filters.classifications.includes(ClassificationType.POSITIVE)}
+              onChange={() => handleClassificationChange(ClassificationType.POSITIVE)}
+            />
+          }
+          label='Positive'
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={filters.classifications.includes(ClassificationType.NEUTRAL)}
+              onChange={() => handleClassificationChange(ClassificationType.NEUTRAL)}
+            />
+          }
+          label='Neutral'
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={filters.classifications.includes(ClassificationType.NEGATIVE)}
+              onChange={() => handleClassificationChange(ClassificationType.NEGATIVE)}
+            />
+          }
+          label='Negative'
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={filters.classifications.includes(ClassificationType.NO_RESPONSE)}
+              onChange={() => handleClassificationChange(ClassificationType.NO_RESPONSE)}
+            />
+          }
+          label='No Response'
+        />
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={filters.classifications.includes(ClassificationType.OUT_OF_OFFICE)}
+              onChange={() => handleClassificationChange(ClassificationType.OUT_OF_OFFICE)}
+            />
+          }
+          label='Out of Office'
+        />
+      </FormGroup>
 
-    return dateB - dateA
-  })
+      <Divider sx={{ my: 2, display: viewType === 'scheduled' ? 'none' : 'auto' }} />
 
-  // const sidebarVariants = {
-  //   hidden: { x: '-100%', opacity: 0 },
-  //   visible: { x: 0, opacity: 1 },
-  //   exit: { x: '-100%', opacity: 0 }
-  // }
+      <Typography variant='subtitle2' sx={{ mb: 1.5 }}>
+        Contact Method Filters
+      </Typography>
+      <FormGroup>
+        <FormControlLabel
+          control={<Checkbox checked={filters.hasEmail} onChange={() => handleBooleanFilterChange('hasEmail')} />}
+          label='Has Email'
+        />
+        <FormControlLabel
+          control={<Checkbox checked={filters.hasLinkedin} onChange={() => handleBooleanFilterChange('hasLinkedin')} />}
+          label='Has LinkedIn'
+        />
+        <FormControlLabel
+          control={<Checkbox checked={filters.hasOnlyEmail} onChange={() => handleOnlyFilterChange('hasOnlyEmail')} />}
+          label='Has Only Email'
+        />
+        <FormControlLabel
+          control={<Checkbox checked={filters.hasOnlyLinkedin} onChange={() => handleOnlyFilterChange('hasOnlyLinkedin')} />}
+          label='Has Only LinkedIn'
+        />
+        <FormControlLabel
+          sx={{ display: viewType === 'scheduled' ? 'none' : 'auto' }}
+          control={<Checkbox checked={filters.isEngaged} onChange={() => handleBooleanFilterChange('isEngaged')} />}
+          label='Is Engaged'
+        />
+      </FormGroup>
+    </Box>
+  )
 
-  // const userVariants = {
-  //   hidden: { opacity: 0, y: 10 },
-  //   visible: { opacity: 1, y: 0 }
-  // }
+  // Add effect to update total count when threads change
+  useEffect(() => {
+    const fetchTotalCount = async () => {
+      try {
+        // const response = await getInboxLeadsApi({ page: 1, limit: ITEMS_PER_PAGE })
+        const response = await getInboxLeadsApi({ page: 1, limit: 100 })
+        if (response.stats?.totalCommunications) {
+          // setTotalCount(parseInt(response.stats.totalCommunications))
+          setTotalCount(parseInt(response.stats.totalLeadsContacted))
+        }
+      } catch (error) {
+        console.error('Error fetching total count:', error)
+      }
+    }
+    fetchTotalCount()
+  }, [])
 
-  const sidebarVariants = {
-    hidden: { x: '-100%', opacity: 0 },
-    visible: { x: 0, opacity: 1 },
-    transition: {
-      type: 'spring',
-      stiffness: 60,
-      damping: 15
-    },
-    exit: { x: '-100%', opacity: 0 }
-  }
+  // Update the handleDateRangeChange function
+  const handleDateRangeChange = (dates: [Date | null, Date | null]) => {
+    const [start, end] = dates
 
-  const userVariants = {
-    hidden: { opacity: 0, scale: 0.8 },
-    visible: { opacity: 1, scale: 1 }
+    if (start) {
+      const fromDate = start.toISOString().split('T')[0]
+      const toDate = end ? new Date(end.setHours(23, 59, 59)).toISOString() : undefined
+
+      // Fetch threads with date range
+      fetchEmailThreads(1, {
+        ...filters,
+        fromDate,
+        toDate
+      })
+    }
   }
 
   return (
-    <List
-      sx={{
-        pt: 0,
-        bgcolor: theme.palette.primary.white,
-        width: '100%',
-        color: theme.palette.text.primary,
-        height: 'calc(100vh - 64px)',
-        maxHeight: '100%',
-        overflowY: 'auto',
-        '&::-webkit-scrollbar': {
-          display: 'none'
-        },
-        msOverflowStyle: 'none',
-        scrollbarWidth: 'none'
-      }}
-    >
-      <motion.div variants={containerVariants} initial='hidden' animate='visible'>
-        {viewType === 'conversations'
-          ? sortedThreads.map((item, index) => renderListItem(item, index))
-          : sortedThreads.map((item, index) => renderListItem(item, index))}
-      </motion.div>
+    <Box sx={{ height: '100%' }}>
+      <Box
+        sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 2,
+          bgcolor: '#F8FAFC', // Light gray background
+          // bgcolor: 'red', // Light gray background
+          backdropFilter: 'blur(10px)',
+          borderBottom: '1px solid #E2E8F0',
+          px: 2,
+          py: 1.5
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 1,
+            alignItems: 'center',
+            mb: 1
+            // height: '40px'
+            // bgColor: 'red !important'
+          }}
+        >
+          <motion.div style={{ flex: 1 }} variants={searchBarVariants} initial='rest' whileHover='hover'>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                bgcolor: '#FFFFFF',
+                px: 2,
+                py: 1,
+                borderRadius: '12px',
+                border: '1px solid #E2E8F0',
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  bgcolor: '#FFFFFF',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
+                  borderColor: '#CBD5E1'
+                }
+              }}
+            >
+              <Search size={16} color='#64748B' style={{ opacity: 0.7 }} />
+              <InputBase
+                placeholder='Search conversations...'
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                sx={{
+                  ml: 1.5,
+                  flex: 1,
+                  fontSize: '0.875rem',
+                  color: '#1E293B',
+                  '& input': {
+                    padding: '2px 0',
+                    '&::placeholder': {
+                      color: '#94A3B8',
+                      opacity: 0.7
+                    }
+                  }
+                }}
+              />
+            </Box>
+          </motion.div>
 
-      {/* Loading indicator */}
-      <div ref={loadingRef} style={{ height: '20px', margin: '20px 0' }}>
-        {(loading || isLoadingMore) && (
-          <Box sx={{ py: 2 }}>
-            <EmailListSkeleton size={3} />
-          </Box>
-        )}
-      </div>
+          <motion.div variants={filterButtonVariants} initial='rest' whileHover='hover'>
+            <IconButton
+              size='small'
+              onClick={handleFilterClick}
+              sx={{
+                bgcolor: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: '10px',
+                p: 1,
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  bgcolor: '#FFFFFF',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
+                }
+              }}
+            >
+              <Filter size={16} style={{ color: '#64748B', opacity: 0.7 }} />
+            </IconButton>
+          </motion.div>
 
-      {/* No more items indicator */}
-      {!hasMore && threads.length > 4 && (
-        <Typography variant='body2' color='textSecondary' align='center' sx={{ py: 2 }}>
-          No more items to load
+          <motion.div variants={filterButtonVariants} initial='rest' whileHover='hover'>
+            <IconButton
+              size='small'
+              onClick={handleSortToggle}
+              sx={{
+                bgcolor: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: '10px',
+                p: 1,
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  bgcolor: '#FFFFFF',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
+                }
+              }}
+            >
+              <SortDesc size={16} style={{ color: '#64748B', opacity: 0.7 }} />
+            </IconButton>
+          </motion.div>
+        </Box>
+
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 0.75,
+            flexWrap: 'wrap'
+          }}
+        >
+          {filters.classifications.map(classification => (
+            <motion.div key={classification} variants={itemVariants} initial='hidden' animate='visible'>
+              <Chip
+                label={classification}
+                size='small'
+                onDelete={() => handleClassificationChange(classification)}
+                sx={{
+                  height: 24,
+                  fontSize: '0.75rem',
+                  bgcolor: '#FFFFFF',
+                  border: `1px solid ${theme.palette.primary.main}`,
+                  color: 'primary.main',
+
+                  '& .MuiChip-deleteIcon': {
+                    fontSize: '16px',
+                    color: 'primary.main',
+                    opacity: 0.7,
+                    transition: 'transform 0.3s ease',
+                    '&:hover': {
+                      transform: 'rotate(360deg) scale(1.2)',
+                      opacity: 1,
+                      color: 'primary.main'
+                    }
+                  }
+                }}
+              />
+            </motion.div>
+          ))}
+
+          {/* Add a combined filters chip if any filters are active */}
+
+          {startDate && (
+            <Chip
+              label={`From ${startDate?.toLocaleDateString()}`}
+              size='small'
+              onDelete={() => {
+                setStartDate(null)
+
+                setEndDate(null)
+                setFilters(prev => ({
+                  ...prev,
+                  hasEmail: false,
+                  hasLinkedin: false,
+                  isEngaged: false
+                }))
+              }}
+              sx={{
+                height: 24,
+                fontSize: '0.75rem',
+                bgcolor: '#FFFFFF',
+                border: `1px solid ${theme.palette.primary.main}`,
+                color: 'primary.main',
+
+                '& .MuiChip-deleteIcon': {
+                  fontSize: '16px',
+                  color: 'primary.main',
+                  opacity: 0.7,
+                  transition: 'transform 0.3s ease',
+                  '&:hover': {
+                    transform: 'rotate(360deg) scale(1.2)',
+                    opacity: 1,
+                    color: 'primary.main'
+                  }
+                }
+              }}
+            />
+          )}
+          {endDate && (
+            <Chip
+              label={`To ${endDate?.toLocaleDateString()}`}
+              size='small'
+              onDelete={() => {
+                setStartDate(null)
+                setEndDate(null)
+                setFilters(prev => ({
+                  ...prev,
+                  hasEmail: false,
+                  hasLinkedin: false,
+                  isEngaged: false
+                }))
+              }}
+              sx={{
+                height: 24,
+                fontSize: '0.75rem',
+                bgcolor: '#FFFFFF',
+                border: `1px solid ${theme.palette.primary.main}`,
+                color: 'primary.main',
+
+                '& .MuiChip-deleteIcon': {
+                  fontSize: '16px',
+                  color: 'primary.main',
+                  opacity: 0.7,
+                  transition: 'transform 0.3s ease',
+                  '&:hover': {
+                    transform: 'rotate(360deg) scale(1.2)',
+                    opacity: 1,
+                    color: 'primary.main'
+                  }
+                }
+              }}
+            />
+          )}
+          {filters.hasEmail && (
+            <Chip
+              label='HasEmail'
+              size='small'
+              onDelete={() => {
+                setStartDate(null)
+                setEndDate(null)
+                setFilters(prev => ({
+                  ...prev,
+                  hasEmail: false,
+                  hasLinkedin: false,
+                  isEngaged: false
+                }))
+              }}
+              sx={{
+                height: 24,
+                fontSize: '0.75rem',
+                bgcolor: '#FFFFFF',
+                border: `1px solid ${theme.palette.primary.main}`,
+                color: 'primary.main',
+
+                '& .MuiChip-deleteIcon': {
+                  fontSize: '16px',
+                  color: 'primary.main',
+                  opacity: 0.7,
+                  transition: 'transform 0.3s ease',
+                  '&:hover': {
+                    transform: 'rotate(360deg) scale(1.2)',
+                    opacity: 1,
+                    color: 'primary.main'
+                  }
+                }
+              }}
+            />
+          )}
+          {filters.hasLinkedin && (
+            <Chip
+              label='Has Linkedin'
+              size='small'
+              onDelete={() => {
+                setStartDate(null)
+                setEndDate(null)
+                setFilters(prev => ({
+                  ...prev,
+                  hasEmail: false,
+                  hasLinkedin: false,
+                  isEngaged: false
+                }))
+              }}
+              sx={{
+                height: 24,
+                fontSize: '0.75rem',
+                bgcolor: '#FFFFFF',
+                border: `1px solid ${theme.palette.primary.main}`,
+                color: 'primary.main',
+
+                '& .MuiChip-deleteIcon': {
+                  fontSize: '16px',
+                  color: 'primary.main',
+                  opacity: 0.7,
+                  transition: 'transform 0.3s ease',
+                  '&:hover': {
+                    transform: 'rotate(360deg) scale(1.2)',
+                    opacity: 1,
+                    color: 'primary.main'
+                  }
+                }
+              }}
+            />
+          )}
+          {filters.isEngaged && (
+            <Chip
+              label='Engaged'
+              size='small'
+              onDelete={() => {
+                setStartDate(null)
+                setEndDate(null)
+                setFilters(prev => ({
+                  ...prev,
+                  hasEmail: false,
+                  hasLinkedin: false,
+                  isEngaged: false
+                }))
+              }}
+              sx={{
+                height: 24,
+                fontSize: '0.75rem',
+                bgcolor: '#FFFFFF',
+                border: `1px solid ${theme.palette.primary.main}`,
+                color: 'primary.main',
+
+                '& .MuiChip-deleteIcon': {
+                  fontSize: '16px',
+                  color: 'primary.main',
+                  opacity: 0.7,
+                  transition: 'transform 0.3s ease',
+                  '&:hover': {
+                    transform: 'rotate(360deg) scale(1.2)',
+                    opacity: 1,
+                    color: 'primary.main'
+                  }
+                }
+              }}
+            />
+          )}
+        </Box>
+
+        {/* Add total count display */}
+        <Typography
+          variant='caption'
+          sx={{
+            mt: '10px',
+            color: 'primary.black',
+            fontSize: '0.75rem',
+            fontWeight: 500,
+            display: 'block',
+            mb: 1
+          }}
+        >
+          {/* {totalCount > 0 ? `${totalCount} total conversations` : 'No conversations'} */}
+          {totalCount > 0 ? `${totalCount} total conversations` : 'No conversations'}
         </Typography>
-      )}
-    </List>
+      </Box>
+
+      <List
+        component={motion.div}
+        variants={containerVariants}
+        initial='hidden'
+        animate='visible'
+        sx={{
+          p: 0,
+          bgcolor: '#F8FAFC',
+          // Add padding at the bottom to ensure last item is visible
+          pb: 8,
+          // Ensure the list takes remaining height
+          height: 'calc(100% - 140px)', // Adjust this value based on your header height
+          overflowY: 'auto'
+        }}
+      >
+        {isLoading ? (
+          <EmailListSkeleton size={10} />
+        ) : (
+          threads.map((thread, index) => (
+            <motion.div
+              key={thread.organizationLeadId}
+              variants={itemVariants}
+              ref={index === threads.length - 1 ? lastElementRef : undefined}
+              style={{ padding: '4px 16px' }}
+            >
+              <ListItem
+                button
+                onClick={() => handleThreadClick(thread)}
+                selected={selectedThreadId === thread.organizationLeadId.toString()}
+                sx={{
+                  borderRadius: '12px',
+                  mb: 1,
+                  bgcolor: '#FFFFFF',
+                  p: 2,
+                  '&:hover': {
+                    bgcolor: '#F8FAFC'
+                  },
+                  '&.Mui-selected': {
+                    bgcolor: '#EFF6FF',
+                    '&:hover': {
+                      bgcolor: '#DBEAFE'
+                    }
+                  }
+                }}
+              >
+                <Stack direction='row' spacing={3} alignItems='flex-start' width='100%'>
+                  <Box position='relative'>
+                    <Avatar
+                      src={thread.photoURL}
+                      sx={{
+                        width: 40,
+                        height: 40,
+                        fontSize: '1.1rem',
+                        bgcolor: '#E2E8F0',
+                        border: '2px solid #FFFFFF',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+                      }}
+                    >
+                      {thread.name?.charAt(0)}
+                    </Avatar>
+                    <Box
+                      sx={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: '50%',
+                        bgcolor: getThreadClassificationColor(thread),
+                        position: 'absolute',
+                        bottom: -1,
+                        right: -1,
+                        border: '2px solid #FFFFFF',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                      }}
+                    />
+                  </Box>
+
+                  <Box flex={1} minWidth={0}>
+                    <Stack direction='row' alignItems='flex-start' justifyContent='space-between' spacing={2}>
+                      <Box>
+                        <Typography
+                          variant='subtitle1'
+                          sx={{
+                            fontWeight: 600,
+                            color: '#1E293B',
+                            fontSize: '0.9375rem',
+                            mb: 0.5
+                          }}
+                        >
+                          {thread.name}
+                        </Typography>
+
+                        <Stack direction='row' spacing={1} alignItems='center' mb={1}>
+                          {thread.type === 'linkedin_message' || thread.type === 'linkedin_connection_message' ? (
+                            <Linkedin size={14} style={{ color: '#0A66C2' }} />
+                          ) : (
+                            <Mail size={14} style={{ color: '#4B5563' }} />
+                          )}
+                          <Typography
+                            variant='caption'
+                            sx={{
+                              color: '#64748B',
+                              fontSize: '0.75rem',
+                              fontWeight: 500
+                            }}
+                          >
+                            {thread.type.replace(/_/g, ' ').toLowerCase()}
+                          </Typography>
+                          <Box
+                            sx={{
+                              width: '4px',
+                              height: '4px',
+                              borderRadius: '50%',
+                              bgcolor: '#CBD5E1'
+                            }}
+                          />
+                          <Typography
+                            variant='caption'
+                            sx={{
+                              color: '#64748B',
+                              fontSize: '0.75rem',
+                              fontWeight: 500
+                            }}
+                          >
+                            {getThreadCommunicationCount(thread)}
+                          </Typography>
+                        </Stack>
+
+                        <Typography
+                          variant='body2'
+                          noWrap
+                          sx={{
+                            color: '#64748B',
+                            // color: 'red',
+                            fontSize: '0.8125rem',
+                            maxWidth: '250px',
+                            lineHeight: 1.5
+                          }}
+                        >
+                          {getThreadContent(thread)}
+                        </Typography>
+                      </Box>
+
+                      <Typography
+                        variant='caption'
+                        sx={{
+                          color: '#94A3B8',
+                          fontSize: '0.75rem',
+                          fontWeight: 500,
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {getFormattedDate(thread)}
+                      </Typography>
+                    </Stack>
+                  </Box>
+                </Stack>
+              </ListItem>
+            </motion.div>
+          ))
+        )}
+      </List>
+
+      <Popover
+        open={Boolean(anchorEl)}
+        anchorEl={anchorEl}
+        onClose={handleFilterClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'right'
+        }}
+        transformOrigin={{
+          vertical: 'top',
+          horizontal: 'right'
+        }}
+        sx={{
+          '& .MuiPopover-paper': {
+            boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+            borderRadius: '12px',
+            border: '1px solid #E2E8F0'
+          }
+        }}
+      >
+        {filterPopoverContent}
+      </Popover>
+    </Box>
   )
 }
 

@@ -1,35 +1,20 @@
 import React, { useState, forwardRef, useImperativeHandle, useEffect, useRef } from 'react'
-import {
-  Box,
-  Typography,
-  TextField,
-  Grid,
-  Chip,
-  Button,
-  Select,
-  MenuItem,
-  SelectChangeEvent,
-  FormHelperText,
-  Alert
-} from '@mui/material'
+import { Box, Typography, Grid, Chip, Select, FormHelperText, Alert, Tooltip } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { motion } from 'framer-motion'
-import AddIcon from '@mui/icons-material/Add'
-import RemoveIcon from '@mui/icons-material/Remove'
+import dayjs, { Dayjs } from 'dayjs'
+
 import { styled } from '@mui/material/styles'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
-import HorizontalRuleIcon from '@mui/icons-material/HorizontalRule'
-import EmailIcon from '@mui/icons-material/Email'
-import { TimePicker } from '@mui/x-date-pickers/TimePicker'
-import { DesktopTimePicker } from '@mui/x-date-pickers/DesktopTimePicker'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-import dayjs from 'dayjs'
+
 import { Step3Validation, validateStep3, ValidationError } from 'src/utils/formValidation'
 import WorkflowBuilder from '../../components/workflow/index'
-import { postWorkflow, WorkflowPayload } from 'src/services/campaignV2/workflow/workflow.service'
+import { postWorkflow } from 'src/services/campaignV2/workflow/workflow.service'
 import { WorkflowProvider } from 'src/context/campaignV2/workflow/workflowContext'
+import { InfoIcon } from 'lucide-react'
 
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
+import { StaticTimePicker } from '@mui/x-date-pickers/StaticTimePicker'
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 const daysOfWeek = [
   { label: 'Monday', value: 'monday' },
   { label: 'Tuesday', value: 'tuesday' },
@@ -94,8 +79,10 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
 
   const [purpose, setPurpose] = useState(campaignData.campaignDetails?.purpose || '')
   const [selectedDays, setSelectedDays] = useState<string[]>(campaignData.campaignSettings?.dayOfWeek || [])
-  const [selectedTimeRangeStart, setSelectedTimeRangeStart] = useState<string | null>(
-    campaignData.campaignSettings?.allowSendingFrom || ''
+  const [selectedTimeRangeStart, setSelectedTimeRangeStart] = useState<Dayjs | null>(
+    campaignData.campaignSettings?.allowSendingFrom
+      ? dayjs(campaignData.campaignSettings.allowSendingFrom, 'HH:mm')
+      : null
   )
   const [selectedTimeRangeEnd, setSelectedTimeRangeEnd] = useState<string | null>(
     campaignData.campaignSettings?.allowSendingTo || ''
@@ -103,7 +90,11 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
   const [workflowData, setWorkflowData] = useState<any>(null)
 
   useEffect(() => {
-    setSelectedTimeRangeStart(campaignData.campaignSettings?.allowSendingFrom || '')
+    setSelectedTimeRangeStart(
+      campaignData.campaignSettings?.allowSendingFrom
+        ? dayjs(campaignData.campaignSettings.allowSendingFrom, 'HH:mm')
+        : null
+    )
     setSelectedTimeRangeEnd(campaignData.campaignSettings?.allowSendingTo || '')
     setWorkflowData(campaignData.campaignSettings?.workflow || null)
   }, [
@@ -119,7 +110,7 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
       purpose,
       selectedDays,
       timeRange: {
-        start: selectedTimeRangeStart,
+        start: selectedTimeRangeStart?.format('HH:mm') || null,
         end: selectedTimeRangeEnd
       },
       followups: []
@@ -142,7 +133,7 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
         purpose: campaignData.campaignDetails?.purpose || '',
         selectedDays: selectedDays,
         timeRange: {
-          start: selectedTimeRangeStart || null,
+          start: selectedTimeRangeStart?.format('HH:mm') || null,
           end: selectedTimeRangeEnd || null
         },
         followups: []
@@ -159,7 +150,9 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
 
       // Update time range
       if (data.campaignSettings) {
-        setSelectedTimeRangeStart(data.campaignSettings.allowSendingFrom || '')
+        setSelectedTimeRangeStart(
+          data.campaignSettings.allowSendingFrom ? dayjs(data.campaignSettings.allowSendingFrom, 'HH:mm') : null
+        )
         setSelectedTimeRangeEnd(data.campaignSettings.allowSendingTo || '')
         setSelectedDays(data.campaignSettings.dayOfWeek || [])
       }
@@ -209,7 +202,7 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
 
   const handleTimeChange = (type: 'start' | 'end', value: string) => {
     if (type === 'start') {
-      setSelectedTimeRangeStart(value)
+      setSelectedTimeRangeStart(dayjs(value, 'HH:mm'))
       onUpdate({
         campaignSettings: {
           ...campaignData.campaignSettings,
@@ -222,7 +215,7 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
       onUpdate({
         campaignSettings: {
           ...campaignData.campaignSettings,
-          allowSendingFrom: selectedTimeRangeStart,
+          allowSendingFrom: selectedTimeRangeStart?.format('HH:mm') || '',
           allowSendingTo: value
         }
       })
@@ -335,83 +328,54 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
         Select time ranges:
       </Typography>
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} md={2}>
-          <div
-            style={{
-              width: '100%',
-              height: '38px',
-              borderRadius: '8px',
-              border:
-                showErrors && getErrorMessage('timeRange.start')
-                  ? `1px solid ${theme.palette.error.main}`
-                  : '1px solid rgba(0, 0, 0, 0.13)',
-              padding: '0px 14px',
-              display: 'flex',
-              alignItems: 'center'
-            }}
-          >
-            <input
-              aria-label='Start Time'
-              type='time'
-              step='1800'
-              value={selectedTimeRangeStart || ''}
-              onChange={e => {
-                const time = e.target.value
-                const [hours, minutes] = time.split(':')
-                const roundedMinutes = Math.round(parseInt(minutes) / 30) * 30
-                const adjustedTime = `${hours}:${roundedMinutes === 0 ? '00' : '30'}`
-                handleTimeChange('start', adjustedTime)
+        <Grid item xs={12} md={12} lg={5}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <StaticTimePicker
+              value={selectedTimeRangeStart}
+              onChange={(newValue: Dayjs | null) => {
+                console.log('New time selected:', newValue)
+                setSelectedTimeRangeStart(newValue)
+                handleTimeChange('start', newValue?.format('HH:mm') || '')
+                console.log('Updated selectedTimeRangeStart:', selectedTimeRangeStart)
               }}
-              style={{
-                fontFamily: 'sans-serif',
-
-                width: '100%',
-                height: '100%',
-                border: 'none',
-                outline: 'none'
+              sx={{ backgroundColor: 'transparent' }}
+              orientation='landscape'
+              views={['hours', 'minutes']}
+              minutesStep={30}
+              slotProps={{
+                actionBar: {
+                  sx: {
+                    display: 'none'
+                  }
+                }
               }}
             />
-          </div>
-          {showErrors && getErrorMessage('timeRange.start') && (
-            <FormHelperText error>{getErrorMessage('timeRange.start')}</FormHelperText>
-          )}
+          </LocalizationProvider>
         </Grid>
-        <Grid item xs={12} md={2}>
-          <div
-            style={{
-              width: '100%',
-              height: '38px',
-              borderRadius: '8px',
-              border:
-                showErrors && getErrorMessage('timeRange.end')
-                  ? `1px solid ${theme.palette.error.main}`
-                  : '1px solid rgba(0, 0, 0, 0.13)',
-              padding: '0px 14px',
-              display: 'flex',
-              alignItems: 'center'
-            }}
-          >
-            <input
-              aria-label='End Time'
-              type='time'
-              step='1800'
-              value={selectedTimeRangeEnd || ''}
-              onChange={e => {
-                const time = e.target.value
-                const [hours, minutes] = time.split(':')
-                const roundedMinutes = Math.round(parseInt(minutes) / 30) * 30
-                const adjustedTime = `${hours}:${roundedMinutes === 0 ? '00' : '30'}`
-                handleTimeChange('end', adjustedTime)
+
+        <Grid item xs={12} md={12} lg={5}>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <StaticTimePicker
+              value={selectedTimeRangeEnd ? dayjs(selectedTimeRangeEnd, 'HH:mm') : null}
+              onChange={(newValue: Dayjs | null) => {
+                console.log('New time selected:', newValue)
+                setSelectedTimeRangeEnd(newValue?.format('HH:mm') || '')
+                handleTimeChange('end', newValue?.format('HH:mm') || '')
+                console.log('Updated selectedTimeRangeEnd:', selectedTimeRangeEnd)
               }}
-              style={{
-                fontFamily: 'sans-serif',
-                width: '100%',
-                height: '50%',
-                border: 'none',
-                outline: 'none'
+              sx={{ backgroundColor: 'transparent' }}
+              orientation='landscape'
+              views={['hours', 'minutes']}
+              minutesStep={30}
+              slotProps={{
+                actionBar: {
+                  sx: {
+                    display: 'none'
+                  }
+                }
               }}
             />
-          </div>
+          </LocalizationProvider>
           {showErrors && getErrorMessage('timeRange.end') && (
             <FormHelperText error>{getErrorMessage('timeRange.end')}</FormHelperText>
           )}
@@ -419,10 +383,36 @@ const Step3 = forwardRef<Step3Ref, Step3Props>(({ campaignData, onUpdate, onWork
       </Grid>
 
       <Box sx={{ mb: 0, position: 'relative', mt: 10, borderTop: '1px solid #EEEEEE', pt: 4 }}>
-        <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={2}>
-          Campaign Workflow
-        </Typography>
-        <Box sx={{ height: '600px', border: '1px solid #EEEEEE', borderRadius: '8px', overflow: 'hidden', width: '1400px' }}>
+        {!window.location.href.includes('edit') ? (
+          <Typography fontSize={18} fontWeight={'500'} color={'primary.black'} mb={2}>
+            Campaign Workflow
+          </Typography>
+        ) : (
+          <Typography
+            fontSize={18}
+            fontWeight={'500'}
+            color={'primary.black'}
+            mt={2}
+            display={'flex'}
+            alignItems={'center'}
+            gap={1}
+          >
+            Workflow Disabled
+            <Tooltip title='Workflow can not be edited' placement='top'>
+              <InfoIcon size={16} />
+            </Tooltip>
+          </Typography>
+        )}
+        <Box
+          sx={{
+            display: window.location.href.includes('edit') ? 'none' : 'block',
+            height: '600px',
+            border: '1px solid #EEEEEE',
+            borderRadius: '8px',
+            overflow: 'hidden',
+            width: '1400px'
+          }}
+        >
           <WorkflowProvider>
             <WorkflowBuilder workflow={workflowData} onChange={handleWorkflowUpdate} />
           </WorkflowProvider>

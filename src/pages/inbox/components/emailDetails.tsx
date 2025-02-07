@@ -28,10 +28,10 @@ import { EditorState, convertToRaw, ContentState } from 'draft-js'
 import dynamic from 'next/dynamic'
 import draftToHtml from 'draftjs-to-html'
 import 'react-draft-wysiwyg/dist/react-draft-wysiwyg.css'
-import { replyToEmailApi } from 'src/services/inbox/inbox.service'
+import { replyToEmailApi, replyToLinkedinApi } from 'src/services/inbox/inbox.service'
 import { domToReact } from 'html-react-parser'
 import { decodeEmailBody } from 'src/context/inbox/InboxContext'
-import { SendHorizonal, X } from 'lucide-react'
+import { SendHorizonal, X, Mail, Linkedin, Paperclip, Image } from 'lucide-react'
 import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
 import { useEffect, useMemo } from 'react'
 import { useRef } from 'react'
@@ -79,12 +79,12 @@ interface EmailDetailsProps {
 }
 
 const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, viewType }) => {
+  console.log('thread in emailDetails', thread)
   const theme = useTheme()
   const [isCollapsed, setIsCollapsed] = useState(true)
   const [editorState, setEditorState] = useState(EditorState.createEmpty())
-  const { emailData, scheduledMessages, fetchEmailsForThread, selectedId } = useInbox()
+  const { emailData, scheduledMessages, fetchEmailsForThread, selectedId, hashId } = useInbox()
   console.log('scheduledMessages in emailDetails', scheduledMessages)
-  console.log('selectedId in emailDetails', selectedId)
   const [lastVisibleEmailId, setLastVisibleEmailId] = useState<string | null>(null)
   const [visibleEmailId, setVisibleEmailId] = useState<string | null>(null)
   const observerRef = useRef<IntersectionObserver | null>(null)
@@ -100,6 +100,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
   const [showCollapseButton, setShowCollapseButton] = useState(false)
   const [lastScrollTop, setLastScrollTop] = useState(0)
   const [isLeadDrawerOpen, setIsLeadDrawerOpen] = useState(false)
+  const [mode, setMode] = useState<'email' | 'linkedin'>('email')
   const [alertState, setAlertState] = useState<{
     open: boolean
     message: string
@@ -110,6 +111,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     severity: 'success'
   })
   const [interactions, setInteractions] = useState<InteractionType[]>([])
+  const [isReplyOpen, setIsReplyOpen] = useState(false)
 
   // Add these helper functions
   // const getSenderDisplay = (email: CommunicationDetail) => {
@@ -168,29 +170,49 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     if (!content.trim()) return
 
     setIsSending(true)
-
     try {
-      await replyToEmailApi({
-        threadId: threadId,
-        reply: content
-      })
+      if (mode === 'email') {
+        console.log('threadId in handleSendReply', threadId)
+        console.log('thread in handleSendReply', thread)
+        console.log('content in handleSendReply', content)
+        console.log('hashId in handleSendReply', hashId)
 
-      const newEmail: CommunicationDetail = {
-        isIncoming: false,
-        type: 'email',
-        body: content,
-        subject: null,
-        classificationType: 'No Response',
-        mailbox: thread?.type || '',
-        createdAt: new Date().toISOString()
+        await replyToEmailApi({
+          threadId: hashId,
+          reply: content
+        })
+      } else {
+        // For LinkedIn, strip HTML tags and convert HTML entities
+        const tempDiv = document.createElement('div')
+        tempDiv.innerHTML = content
+        const plainText = tempDiv.textContent || tempDiv.innerText || ''
+
+        await replyToLinkedinApi({
+          organizationLeadId: Number(threadId),
+          message: plainText
+        })
       }
 
-      setCurrentEmailData(prevEmails => [...prevEmails, newEmail])
+      const newInteraction: InteractionType = {
+        id: Date.now().toString(),
+        type: mode === 'email' ? 'email' : 'REDACTED',
+        direction: 'outgoing',
+        content: content,
+        createdAt: new Date().toISOString(),
+        metadata: {
+          subject: null,
+          mailbox: thread?.type || '',
+          classificationType: 'No Response'
+        }
+      }
+
+      setInteractions(prev => [...prev, newInteraction])
       setEditorState(EditorState.createEmpty())
+      setIsReplyOpen(false)
 
       setAlertState({
         open: true,
-        message: 'Reply sent but it may take a minute to update the thread',
+        message: `${mode === 'email' ? 'Email' : 'REDACTED'} sent successfully`,
         severity: 'success'
       })
 
@@ -207,7 +229,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
       console.error('Error sending reply:', error)
       setAlertState({
         open: true,
-        message: 'Failed to send reply. Please try again.',
+        message: `Failed to send ${mode === 'email' ? 'email' : 'REDACTED'}. Please try again.`,
         severity: 'error'
       })
     } finally {
@@ -223,7 +245,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
   const scheduledMessage =
     // viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED() === threadId) : undefined
     viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED === selectedId) : undefined
-  console.log('scheduledMessage in emailDetails', scheduledMessage)
+
   const groupEmails = (emails: CommunicationDetail[]): EmailGroup[] => {
     if (emails.length <= 1) {
       return [
@@ -329,6 +351,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     if (isLoadingThread) return []
 
     if (viewType === 'scheduled' && scheduledMessage) {
+      console.log('Sm', scheduledMessage)
       return [
         {
           // type: 'group' as const,
@@ -442,6 +465,10 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
 
   // Update the renderReplySection function to include the Lead Details button
 
+  const toggleReply = () => {
+    setIsReplyOpen(!isReplyOpen)
+  }
+
   const renderReplySection = () => (
     <Box
       sx={{
@@ -450,110 +477,214 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
         bottom: 0,
         left: 0,
         right: 0,
-        // backgroundColor: 'background.paper',
-        zIndex: 10
+        zIndex: 10,
+        bgcolor: '#FAF8FE',
+        borderRadius: '16px'
+        // p: 2
       }}
     >
-      <Box
-        sx={{
-          border: '1px solid',
-          borderColor: 'divider',
-          borderRadius: 3
-        }}
-      >
-        <div style={{ backgroundColor: '#F2F6FC', padding: 10, borderRadius: '25px 25px 0 0' }}>
-          <Typography variant='body2' color='primary.black' fontWeight={500} sx={{ pl: 4, my: 2 }}>
-            Write your reply here...
-          </Typography>
-        </div>
-        <Box sx={{ position: 'relative', mb: 6 }}>
-          <Editor
-            editorState={editorState}
-            onEditorStateChange={handleEditorChange}
-            toolbar={{
-              options: ['inline', 'list'],
-              inline: {
-                options: ['bold', 'italic', 'underline']
-              }
-            }}
-            editorStyle={{
-              minHeight: '180px',
-              paddingLeft: 25,
-              paddingRight: 25
-            }}
-            toolbarStyle={{
-              border: 'none',
-              position: 'absolute',
-              bottom: '-40.5%',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              background: 'none',
-              width: 'fit-content'
-            }}
-            readOnly={isSending} // Disable editor while sending
-          />
-        </Box>
-        <Box
+      {!isReplyOpen ? (
+        // Collapsed state - show reply button
+        <Button
+          fullWidth
+          onClick={toggleReply}
+          startIcon={<SendHorizonal size={16} />}
           sx={{
-            mt: 2,
-            display: 'flex',
-            justifyContent: 'flex-end',
-            borderTop: '1px solid',
-            borderColor: 'divider',
-            py: 3,
-            gap: 2 // Add gap between buttons
+            bgcolor: '#FFFFFF',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            color: '#6B4E99',
+            textTransform: 'none',
+            py: 1.5,
+            borderRadius: '12px',
+            '&:hover': {
+              bgcolor: '#FFFFFF',
+              borderColor: '#6B4E99'
+            }
           }}
         >
-          {/* Lead Details Button */}
-          <Button
-            variant='outlined'
-            size='medium'
-            onClick={() => setIsLeadDrawerOpen(true)}
-            sx={{
-              textTransform: 'none',
-              px: 3,
-              mr: 1,
-              borderRadius: 5,
-              background: 'none',
-              bgcolor: 'primary.white',
-              borderColor: 'primary.main',
-              color: 'primary.main',
-              '&:hover': {
-                borderColor: 'primary.dark',
-                bgcolor: 'primary.white'
-              }
-            }}
+          Reply to this conversation
+        </Button>
+      ) : (
+        // Expanded state - show full reply box
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 20 }}
+          transition={{ duration: 0.2 }}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.2 }}
           >
-            Lead Details
-          </Button>
+            <Box
+              sx={{
+                border: '1px solid',
+                borderColor: 'rgba(226, 232, 240, 0.8)',
+                borderRadius: '12px',
+                bgcolor: '#FFFFFF',
+                overflow: 'hidden'
+              }}
+            >
+              {/* Channel Selector */}
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: 1,
+                  p: 2,
+                  borderBottom: '1px solid',
+                  borderColor: 'rgba(226, 232, 240, 0.8)',
+                  bgcolor: '#F8FAFC'
+                }}
+              >
+                <Button
+                  size='small'
+                  startIcon={<Mail size={16} />}
+                  onClick={() => setMode('email')}
+                  variant={mode === 'email' ? 'contained' : 'outlined'}
+                  sx={{}}
+                >
+                  Reply via Email
+                </Button>
+                <Button
+                  size='small'
+                  startIcon={<Linkedin size={16} />}
+                  onClick={() => setMode('linkedin')}
+                  variant={mode === 'linkedin' ? 'contained' : 'outlined'}
+                  sx={{}}
+                >
+                  Reply on LinkedIn
+                </Button>
+                <IconButton
+                  onClick={toggleReply}
+                  size='small'
+                  sx={{
+                    ml: 'auto',
+                    color: 'text.secondary',
+                    '&:hover': { color: 'text.primary' }
+                  }}
+                >
+                  <X size={16} />
+                </IconButton>
+              </Box>
 
-          {/* Existing Send Button */}
-          <Button
-            variant='contained'
-            size='medium'
-            sx={{
-              textTransform: 'none',
-              px: 3,
-              mr: 3,
-              borderRadius: 5,
-              background: 'none',
-              bgcolor: 'primary.main',
-              '&:hover': {
-                bgcolor: 'primary.main'
-              },
-              '&:disabled': {
-                bgcolor: 'rgba(0, 0, 0, 0.12)',
-                color: 'rgba(0, 0, 0, 0.26)'
-              }
-            }}
-            onClick={handleSendReply}
-            disabled={isSending}
-            endIcon={isSending ? <CircularProgress size={20} color='inherit' /> : <SendHorizonal size={20} />}
-          >
-            {isSending ? 'Sending...' : 'Send'}
-          </Button>
-        </Box>
-      </Box>
+              {/* Rest of the existing reply box content */}
+              <Box sx={{ px: 2, pt: 2 }}>
+                <Editor
+                  editorState={editorState}
+                  onEditorStateChange={handleEditorChange}
+                  toolbar={{
+                    options: ['inline', 'list', 'link'],
+                    inline: {
+                      options: ['bold', 'italic', 'underline'],
+                      bold: { className: 'bordered-option-classname' },
+                      italic: { className: 'bordered-option-classname' },
+                      underline: { className: 'bordered-option-classname' }
+                    },
+                    link: {
+                      showOpenOptionOnHover: true
+                    }
+                  }}
+                  editorStyle={{
+                    minHeight: '120px',
+                    maxHeight: '300px',
+                    padding: '0 8px',
+                    fontSize: '14px',
+                    lineHeight: '1.5',
+                    overflowY: 'auto'
+                  }}
+                  toolbarStyle={{
+                    border: 'none',
+                    borderTop: '1px solid rgba(226, 232, 240, 0.8)',
+                    marginTop: '12px',
+                    padding: '8px 0'
+                  }}
+                  placeholder='Write your reply here...'
+                />
+              </Box>
+
+              {/* Action Buttons */}
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  p: 2,
+                  borderTop: '1px solid rgba(226, 232, 240, 0.8)',
+                  bgcolor: '#F8FAFC'
+                }}
+              >
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  <IconButton
+                    size='small'
+                    sx={{
+                      color: 'text.secondary',
+                      '&:hover': { color: 'text.primary' }
+                    }}
+                  >
+                    <Paperclip size={18} />
+                  </IconButton>
+                  <IconButton
+                    size='small'
+                    sx={{
+                      color: 'text.secondary',
+                      '&:hover': { color: 'text.primary' }
+                    }}
+                  >
+                    <Image size={18} />
+                  </IconButton>
+                </Box>
+
+                <Box sx={{ display: 'flex', gap: 2 }}>
+                  <Button
+                    variant='outlined'
+                    size='small'
+                    onClick={() => setIsLeadDrawerOpen(true)}
+                    sx={{
+                      textTransform: 'none',
+                      px: 3,
+                      py: 1,
+                      borderRadius: '8px',
+                      borderColor: 'rgba(226, 232, 240, 0.8)',
+                      color: 'text.secondary',
+                      '&:hover': {
+                        borderColor: 'text.primary',
+                        bgcolor: 'transparent'
+                      }
+                    }}
+                  >
+                    Lead Details
+                  </Button>
+
+                  <Button
+                    variant='contained'
+                    size='small'
+                    onClick={handleSendReply}
+                    disabled={isSending}
+                    startIcon={isSending ? <CircularProgress size={16} color='inherit' /> : <SendHorizonal size={16} />}
+                    sx={{
+                      textTransform: 'none',
+                      px: 3,
+                      py: 1,
+                      borderRadius: '8px',
+                      bgcolor: '#6B4E99',
+                      '&:hover': {
+                        bgcolor: '#5B4183'
+                      },
+                      '&:disabled': {
+                        bgcolor: 'rgba(107, 78, 153, 0.5)'
+                      }
+                    }}
+                  >
+                    {isSending ? 'Sending...' : 'Send'}
+                  </Button>
+                </Box>
+              </Box>
+            </Box>
+          </motion.div>
+        </motion.div>
+      )}
     </Box>
   )
 
@@ -824,23 +955,25 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
   }, [threadId, viewType])
 
   useEffect(() => {
-    console.log('Raw emailData:', emailData)
-
     const transformedInteractions: InteractionType[] =
       viewType === 'scheduled'
-        ? scheduledMessage?.content?.map((comm, index) => ({
-            id: `${index}`,
-            type: mapCommunicationType(comm.type || 'email'),
-            direction: 'outgoing' as const,
-            content: comm.body || '',
-            timestamp: new Date().toISOString(),
-            metadata: {
-              subject: comm.subject || ''
+        ? [
+            {
+              id: '0',
+              type: mapCommunicationType(scheduledMessage?.type || 'email'),
+              direction: 'outgoing' as const,
+              content: scheduledMessage?.content || '', // Access content directly
+              createdAt: scheduledMessage?.estimaatedSendingFromTime || new Date().toISOString(),
+              estimatedTime: scheduledMessage?.estimaatedSendingToTime || '',
+              metadata: {
+                subject: scheduledMessage?.subject || '',
+                mailbox: scheduledMessage?.to || ''
+                // sendingTime: scheduledMessage?.estimaatedSendingFromTime
+              }
             }
-          })) || []
+          ]
         : emailData
             .map((comm, index) => {
-              console.log('Processing communication:', comm)
               const isLinkedIn = comm.type.toLowerCase().includes('linkedin')
 
               return {
@@ -864,15 +997,12 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
               return dateA - dateB // This will sort from oldest to newest
             })
 
-    console.log('Transformed and sorted interactions:', transformedInteractions)
     setInteractions(transformedInteractions)
   }, [emailData, viewType])
 
   // Update the mapCommunicationType function to ensure it returns valid types
   const mapCommunicationType = (type: string): InteractionType['type'] => {
-    console.log('Mapping type:', type)
     const mappedType = type.toLowerCase()
-    console.log('Mapped to:', mappedType)
 
     switch (mappedType) {
       case 'email':
@@ -915,8 +1045,9 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
           className='email-details-container'
           onScroll={handleScroll}
           sx={{
+            // pt: 10,
             maxWidth: '100%',
-            height: viewType === 'scheduled' ? '100%' : '95vh',
+            height: viewType === 'scheduled' ? '100%' : '80vh',
             position: 'relative',
             display: 'flex',
             flexDirection: 'column'

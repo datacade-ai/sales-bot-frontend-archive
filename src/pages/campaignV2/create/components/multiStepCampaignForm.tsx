@@ -31,6 +31,7 @@ import {
   updateCampaign,
   UpdateCampaignPayload
 } from 'src/services/campaignV2/campaignV2.service'
+import { useOcean } from 'src/context/OceanCamp/OceanContext'
 import { useTheme } from '@mui/material/styles'
 import { useRouter } from 'next/router'
 import { CreateCampaignPayload, CampaignSettings } from 'src/services/campaignV2/campaignV2.service'
@@ -45,6 +46,7 @@ import { useCsvContext } from 'src/context/csvContext/CsvContext'
 import { postRequest, getRequest } from 'src/services/axiosWrapper'
 import { TabProps } from '@mui/material'
 import { WorkflowProvider } from 'src/context/campaignV2/workflow/workflowContext'
+
 const steps = ['ICP', 'Set Offer', 'Campaign Settings', 'Approach Definition', 'Launch']
 interface Feature {
   feature: string
@@ -159,10 +161,21 @@ const isDraftEmpty = (draft: any): boolean => {
 }
 
 const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = false, id }) => {
+  const numberToDayMap: { [key: number]: string } = {
+    0: 'sunday',
+    1: 'monday',
+    2: 'tuesday',
+    3: 'wednesday',
+    4: 'thursday',
+    5: 'friday',
+    6: 'saturday'
+  }
+
+  const { setChangeTab } = useOcean()
   const theme = useTheme()
   const router = useRouter()
   const { csvData } = useCsvContext()
-  console.log('router.query', router.query)
+
   const isCsvMode = router.query.csv === 'true'
 
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
@@ -171,7 +184,7 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
   const [followupsCount, setFollowupsCount] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
   const [activeTab, setActiveTab] = useState(0)
-  const [unlockedTabs, setUnlockedTabs] = useState<number[]>([0])
+  const [unlockedTabs, setUnlockedTabs] = useState<number[]>(isEdit ? [0, 1, 2, 3, 4] : [0])
   const [currentBot, setCurrentBot] = useState('')
   const [currentPrompt, setCurrentPrompt] = useState('')
   const [currentInstructions, setCurrentInstructions] = useState<GenerateEmailInstruction[]>([])
@@ -208,92 +221,14 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
       followupsCount: 1
     },
     searchParameters: {},
-    // peopleFilters: {
-    //   seniorities: [],
-    //   jobTitles: [],
-    //   excludeJobTitles: [],
-    //   departments: [],
-    //   countries: [],
-    //   keywords: []
-    // },
+
     peopleFilters: {},
     companiesFilters: { yearFounded: { to: null, from: null } },
-    // companiesFilters: {
-    //   lookalikeDomains: [''], // maxItems: 10
-    //   includeDomains: [''],
-    //   excludeDomains: [''],
-    //   companySizes: ['1-10'],
-    //   ecommerce: false,
-
-    //   yearFounded: {
-    //     to: 0,
-    //     from: 0
-    //   },
-    //   // countriesCount: {
-    //   //   to: 0,
-    //   //   from: 0
-    //   // },
-    //   revenues: ['0-1M'],
-    //   // employeeCountOcean: {
-    //   //   to: 0,
-    //   //   from: 0
-    //   // },
-    //   // webTrafficVisits: {
-    //   //   to: 0,
-    //   //   from: 0
-    //   // },
-    //   // mobileApps: {
-    //   //   to: 0,
-    //   //   from: 0
-    //   // },
-    //   // headquarterGeolocation: headquarterGeolocation | null
-    //   //   geolocation: geolocation | null
-    //   // locationsCount: {
-    //   //   to: 0,
-    //   //   from: 0
-    //   // },
-    //   departmentSizes: [
-    //     {
-    //       to: 0,
-    //       from: 0,
-    //       department: ''
-    //     }
-    //   ],
-    //   keywords: {
-    //     mode: 'all',
-    //     keywords: ['']
-    //   },
-    //   // states: states[] | null
-    //   employeeCountLinkedin: {
-    //     to: 0,
-    //     from: 0
-    //   },
-    //   countries: [''],
-    //   primaryCountries: [''],
-    //   industries: {
-    //     mode: 'all',
-    //     industries: ['']
-    //   },
-    //   excludeIndustries: [''],
-    //   industryCategories: {
-    //     mode: 'all',
-    //     industryCategories: ['']
-    //   },
-    //   excludeIndustryCategories: [''],
-    //   technologies: {
-    //     mode: 'all',
-    //     technologies: ['']
-    //   },
-    //   fieldsExist: [],
-    //   fieldsNotExist: []
-    // },
     leadSource: isCsvMode ? 'CSV' : 'Lead Database',
     campaignMailboxes: [],
     workflowId: 0,
     campaignLinkedinAccounts: []
   })
-
-  console.log('campaignData', campaignData)
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     if (unlockedTabs.includes(newValue)) {
@@ -455,7 +390,7 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
           },
           campaignDetails: {
             productServiceDescription: campaignData.campaignDetails.productServiceDescription,
-            purpose: campaignData.campaignDetails.purpose || '',
+            purpose: '',
             productServiceName: campaignData.campaignDetails.productServiceName,
             productService: campaignData.campaignDetails.productService,
             targetCompanyProductService: campaignData.campaignDetails.targetCompanyProductService,
@@ -565,7 +500,7 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
           },
           campaignDetails: {
             productServiceDescription: campaignData.campaignDetails.productServiceDescription,
-            purpose: campaignData.campaignDetails.purpose,
+            purpose: '',
             productServiceName: campaignData.campaignDetails.productServiceName,
             productService: campaignData.campaignDetails.productService,
             targetCompanyProductService: campaignData.campaignDetails.targetCompanyProductService,
@@ -577,7 +512,40 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
             personalityId: campaignData.campaignDetails.personalityId || 1,
             languageId: campaignData.campaignDetails.languageId || 1,
             instructions:
-              currentInstructions.length > 0 ? currentInstructions : campaignData.campaignDetails.instructions,
+              currentInstructions.length > 0
+                ? currentInstructions
+                : campaignData.campaignDetails.instructions || [
+                    {
+                      messageType: 'subject',
+                      instruction: '',
+                      isCustom: false
+                    },
+                    {
+                      messageType: 'email',
+                      instruction: '',
+                      isCustom: false
+                    },
+                    {
+                      messageType: 'followup',
+                      instruction: '',
+                      isCustom: false
+                    },
+                    {
+                      messageType: 'linkedin_message',
+                      instruction: '',
+                      isCustom: false
+                    },
+                    {
+                      messageType: 'linkedin_followup',
+                      instruction: '',
+                      isCustom: false
+                    },
+                    {
+                      messageType: 'linkedin_connection_message',
+                      instruction: '',
+                      isCustom: false
+                    }
+                  ],
             leadsPerDay: campaignData.campaignDetails.leadsPerDay || 20
           },
           campaignSettings: {
@@ -610,8 +578,9 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
           leadSource: campaignData.leadSource
         }
       }
-      console.log('updatePayload', updatePayload)
+
       // Call the update API
+      console.log('id', id)
       const response = await updateCampaign(Number(id), updatePayload)
       if (response.success) {
         router.push('/campaignV2/')
@@ -661,12 +630,10 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
     }
 
     const currentStepRef = stepRefs.current[activeTab]
-    console.log('Validating step:', activeTab)
 
     if (activeTab != 0 && currentStepRef?.current?.validateForm) {
       const hasErrors = currentStepRef.current.validateForm()
       if (hasErrors) {
-        console.log('Validation failed for step:', activeTab)
         return
       }
     }
@@ -697,8 +664,9 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
 
   const handleUseDraft = () => {
     if (savedDraft) {
+      // setRemount(true)
       setCampaignData(savedDraft)
-
+      setChangeTab(true)
       setTimeout(() => {
         stepRefs.current.forEach((ref, index) => {
           if (ref?.current?.updateFields) {
@@ -726,157 +694,91 @@ const CreateCampaignForm: React.FC<MultiStepCampaignFormProps> = ({ isEdit = fal
         try {
           setIsLoading(true)
           const response = await getCampaignById(Number(id))
-          const campaign = response as unknown as CampaignEdit
-
-          const featurePainPointPairs: Feature[] = []
-
-          campaign.personas.forEach((persona: Persona) => {
-            const maxLength = Math.max(persona.keyFeatures?.length || 0, persona.painPoints?.length || 0)
-
-            for (let i = 0; i < maxLength; i++) {
-              const feature = persona.keyFeatures?.[i] || ''
-              const painPoint = persona.painPoints?.[i] || ''
-
-              const existingPairIndex = featurePainPointPairs.findIndex(
-                pair => pair.feature === feature && pair.painPoint === painPoint
-              )
-
-              if (existingPairIndex === -1) {
-                featurePainPointPairs.push({
-                  feature,
-                  painPoint,
-                  personas: [persona.name]
-                })
-              } else if (!featurePainPointPairs[existingPairIndex].personas.includes(persona.name)) {
-                featurePainPointPairs[existingPairIndex].personas.push(persona.name)
-              }
-            }
-          })
-
-          const initialInstructions = (campaign.approachInstructions || [])
-            .filter(instruction => {
-              if (instruction.type === 'followup') {
-                const followupsLength = campaign.followups?.length || 0
-                return instruction.order <= followupsLength
-              }
-              return true
-            })
-            .map(instruction => ({
-              type: instruction.type,
-              order: instruction.order,
-              instruction: instruction.instruction || ''
-            }))
-          console.log('initialInstructions', initialInstructions)
-          setFollowupsCount(campaign.followups?.length || 1)
-          setCurrentInstructions(initialInstructions)
-
-          const transformedData = {
-            campaign: {
-              name: campaign.name
-            },
-            campaignDetails: {
-              personas: campaign.personas.map(persona => ({
-                title: persona.name,
-                jobFunction: persona.jobTitles || [],
-                seniority: persona.seniority || []
-              })),
-              productServiceDescription: campaign.productServiceDescription || '',
-              purpose: campaign.purpose || '',
-              productServiceName: campaign.productServiceName || '',
-              productService: campaign.productService || 'product',
-              approach: campaign.approach || '',
-              targetCompanyProductService: campaign.targetCompanyProductService || 'product',
-              pricePerYearUSD: campaign.pricePerYearUSD || 0,
-              jobTitles: campaign.jobTitles || [],
-              keyFeatures: featurePainPointPairs,
-              proofPoints: campaign.proofPoints.map(proof => ({
-                proof,
-                personas: campaign.personas.map(p => p.name)
-              })),
-              toneId: campaign.toneId || 1,
-              personalityId: campaign.personalityId || 1,
-              languageId: campaign.languageId || 1,
-              instructions: initialInstructions,
-              leadsPerDay: campaign.leadsPerDay || 20
-            },
-            campaignSettings: {
-              allowSendingFrom: campaign.allowSendingFrom || '',
-              allowSendingTo: campaign.allowSendingTo || '',
-              followups: [
-                { order: 0, daysAfter: 0 },
-                ...(campaign.followups || []).map(followup => ({
-                  order: followup.order,
-                  daysAfter: followup.daysAfter
-                }))
-              ],
-              dayOfWeek: campaign.dayOfWeek.map(day => {
-                const dayMap: { [key: number]: string } = {
-                  1: 'monday',
-                  2: 'tuesday',
-                  3: 'wednesday',
-                  4: 'thursday',
-                  5: 'friday',
-                  6: 'saturday',
-                  0: 'sunday'
+          if (response) {
+            const campaign = response as unknown as CampaignEdit
+            const featurePainPointPairs: Feature[] = []
+            const initialInstructions = (campaign.approachInstructions || [])
+              .filter(instruction => {
+                if (instruction.type === 'followup') {
+                  const followupsLength = campaign.followups?.length || 0
+                  return instruction.instruction.trim() !== '' && instruction.order <= followupsLength
                 }
-                return dayMap[day] || ''
-              }),
-              followupsCount: (campaign.followups?.length || 0) + 1
-            },
-            searchParameters: {},
-            peopleFilters: {
-              seniorities: campaign.seniorities || [],
-              jobTitles: campaign.jobTitles || [],
-              excludeJobTitles: campaign.excludeJobTitles || [],
-              departments: campaign.departments || [],
-              countries: campaign.countries || [],
+                return instruction.instruction.trim() !== ''
+              })
+              .map(instruction => ({
+                type: instruction.type,
+                order: instruction.order,
+                instruction: instruction.instruction
+              }))
 
-              keywords: campaign.keywordsPeople || []
-            },
-            companiesFilters: {
-              lookalikeDomains: campaign.lookalikeDomains || [],
+            setFollowupsCount(campaign.followups?.length || 1)
+            setCurrentInstructions(initialInstructions)
+            console.log('campaign1', campaign)
 
-              includeDomains: campaign.includeDomains || [],
-              excludeDomains: campaign.excludeDomains || [],
-              companySizes: campaign.companySizes || [],
-              ecommerce: campaign.ecommerce || false,
-              socialMedias: campaign.socialMedias || undefined,
-              yearFounded: campaign.yearFounded || { to: null, from: null },
-
-              revenues: campaign.revenues || [],
-              employeeCountOcean: campaign.employeeCountOcean || { to: null, from: null },
-              webTrafficVisits: campaign.webTrafficVisits || { to: null, from: null },
-
-              departmentSizes: campaign.departmentSizes || [],
-              keywords: {
-                mode: campaign.keywordsCompanies?.mode || 'anyOf',
-                keywords: campaign.keywordsCompanies?.keywords || []
+            function combineKeyPain(keyFeatures: string[], proofPoints: string[]) {
+              const combined = []
+              for (let i = 0; i < keyFeatures.length; i++) {
+                combined.push({
+                  feature: keyFeatures[i],
+                  painPoint: proofPoints[i],
+                  personas: []
+                })
+              }
+              return combined
+            }
+            const combinedKeyPainPoint = combineKeyPain(campaign.keyFeatures || [], campaign.proofPoints || [])
+            console.log('combKeyPainPoint', combinedKeyPainPoint)
+            const transformedData: CampaignState = {
+              campaign: {
+                name: campaign.name
               },
+              campaignDetails: {
+                productServiceDescription: campaign.productServiceDescription,
+                purpose: campaign.purpose,
+                productServiceName: campaign.productServiceName,
+                productService: campaign.productService as 'product' | 'service',
+                approach: campaign.approach,
+                targetCompanyProductService: campaign.targetCompanyProductService as 'product' | 'service',
+                pricePerYearUSD: campaign.pricePerYearUSD,
+                jobTitles: campaign.personParams.jobTitles,
+                keyFeatures: combinedKeyPainPoint,
+                proofPoints: campaign.proofPoints.map(proof => ({ proof, personas: [] })),
+                toneId: campaign.toneId,
+                personalityId: campaign.personalityId,
+                languageId: campaign.languageId,
+                instructions: campaign.approachInstructions,
+                leadsPerDay: campaign.leadsPerDay,
+                workflowId: campaign.workflowId
+              },
+              campaignSettings: {
+                allowSendingFrom: campaign.allowSendingFrom,
+                allowSendingTo: campaign.allowSendingTo,
+                followups: campaign.followups,
+                dayOfWeek: campaign.dayOfWeek.map(day => numberToDayMap[day] || ''),
+                followupsCount: campaign.followups.length
+              },
+              campaignLinkedinAccounts: campaign.campaignLinkedinAccounts,
+              searchParameters: {},
 
-              employeeCountLinkedin: campaign.employeeCountLinkedin || { to: null, from: null },
-              countries: campaign.countries || [],
-              primaryCountries: campaign.primaryCountries || [],
-              industries: campaign.industries || { mode: 'all', keywords: [] },
-              excludeIndustries: campaign.excludeIndustries || [],
-              industryCategories: campaign.industryCategories || { mode: 'all', keywords: [] },
-              excludeIndustryCategories: campaign.excludeIndustryCategories || [],
-              technologies: campaign.technologies || { mode: 'all', keywords: [] },
-              fieldsExist: campaign.fieldsExist || [],
-              fieldsNotExist: campaign.fieldsNotExist || []
-            },
+              // peopleFilters: {},
+              // companiesFilters: {},
+              peopleFilters: campaign.personParams,
+              companiesFilters: campaign.companyParams,
+              campaignMailboxes: campaign.campaignMailboxes,
+              leadSource: campaign.leadSource,
+              workflowId: campaign.workflowId
+            }
 
-            leadSource: campaign.leadSource,
-            campaignMailboxes: campaign.campaignMailboxes || [],
-            workflowId: campaign.workflowId || 0,
-            campaignLinkedinAccounts: campaign.campaignLinkedinAccounts || []
+            console.log('transformedData', transformedData)
+            setCampaignData(transformedData)
+            setCampaign(campaign)
+            setParentId(campaign.parentId || null)
           }
-          console.log('transformedData', transformedData)
-
-          setPreviousMailboxes(transformedData.campaignMailboxes)
-          setCampaignData(transformedData)
-          setCampaign(campaign)
-          setParentId(campaign.parentId || null)
-
+          // campaignStorage.save({
+          //   ...campaign,
+          //   peopleFilters: campaign.personParams || {},
+          //   companiesFilters: campaign.companyParams || {}
+          // })
           setUnlockedTabs([0, 1, 2, 3, 4])
         } catch (error) {
           console.error('Error fetching campaign:', error)
