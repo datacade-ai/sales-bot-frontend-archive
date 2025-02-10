@@ -84,17 +84,124 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType; viewType: 'c
       // Sanitize the HTML first
       const sanitizedContent = DOMPurify.sanitize(interaction.content)
 
-      // Create a temporary div to parse the HTML
-      const tempDiv = document.createElement('div')
-      tempDiv.innerHTML = sanitizedContent
+      // Check if this is an Outlook email by looking for specific Outlook markers
+      const isOutlookEmail = sanitizedContent.includes('ms-outlook-mobile-signature') || 
+                            sanitizedContent.includes('divRplyFwdMsg') ||
+                            sanitizedContent.includes('REDACTED')
 
-      // Remove quoted content (gmail_quote containers)
-      const quoteElements = tempDiv.getElementsByClassName('gmail_quote')
-      while (quoteElements.length > 0) {
-        quoteElements[0].remove()
+      if (isOutlookEmail) {
+        // Create a temporary div to parse the Outlook HTML
+        const tempDiv = document.createElement('div')
+        tempDiv.innerHTML = sanitizedContent
+
+        // Remove Outlook-specific elements and quoted content
+        const outlookElementsToRemove = [
+          '#ms-outlook-mobile-signature',
+          '#divRplyFwdMsg',
+          '.REDACTED',
+          '.REDACTED',
+          'style',
+          'hr',
+          'meta',
+          'head',
+          // Add selectors for quoted content
+          'blockquote',
+          '[id^="divRplyFwdMsg"]', // Matches any id that starts with divRplyFwdMsg
+          '[style*="border-top:solid"]', // Often used for reply separators
+          '.x_origMsg', // Original message container in some Outlook formats
+          '.OutlookMessageHeader', // Outlook message header class
+          '[style*="border-left"]' // Remove quoted content with left border
+        ]
+
+        outlookElementsToRemove.forEach(selector => {
+          const elements = tempDiv.querySelectorAll(selector)
+          elements.forEach(el => el.remove())
+        })
+
+        // Find the main content div (usually the first div with content)
+        const mainContent = tempDiv.querySelector('div[dir="ltr"]') || tempDiv.querySelector('body > div')
+        
+        if (mainContent) {
+          // Remove any content after "From:" or "Sent:" (common markers for quoted content)
+          const content = mainContent.innerHTML
+          const fromIndex = content.toLowerCase().indexOf('<b>from:</b>')
+          const sentIndex = content.toLowerCase().indexOf('<b>sent:</b>')
+          const onIndex = content.toLowerCase().indexOf('on ', 0)
+          const wroteIndex = content.toLowerCase().indexOf(' wrote:', 0)
+          
+          let cleanedContent = content
+          const cutoffIndices = [
+            fromIndex !== -1 ? fromIndex : Infinity,
+            sentIndex !== -1 ? sentIndex : Infinity,
+            onIndex !== -1 && wroteIndex !== -1 ? onIndex : Infinity
+          ]
+          
+          const firstCutoff = Math.min(...cutoffIndices)
+          if (firstCutoff !== Infinity) {
+            cleanedContent = content.substring(0, firstCutoff)
+          }
+
+          // Clean up Outlook-specific formatting
+          return cleanedContent
+            .replace(/\r\n/g, '') // Remove \r\n
+            .replace(/\\r\\n/g, '') // Remove escaped \r\n
+            .replace(/\s+/g, ' ') // Normalize spaces
+            .replace(/<div><br><\/div>/g, '<br/>') // Replace empty divs with line breaks
+            .replace(/<div>&nbsp;<\/div>/g, '<br/>') // Replace nbsp divs with line breaks
+            .replace(/&nbsp;/g, ' ') // Replace &nbsp; with regular spaces
+            .replace(/<div>/g, '<div style="margin: 8px 0">') // Add margin to divs
+            .replace(/â/g, "'") // Fix smart quotes
+            .trim()
+        }
       }
 
-      return tempDiv.innerHTML
+      // If not an Outlook email, handle Gmail format
+      try {
+        // Create a temporary div to parse the HTML
+        const parser = new DOMParser()
+
+        // Clean up escaped characters
+        let cleanedHtml = sanitizedContent.replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\"/g, '"')
+
+        // Parse the HTML string
+        const doc = parser.parseFromString(cleanedHtml, 'text/html')
+
+        // Remove all quote elements and their contents
+        const quoteSelectors = [
+          '.gmail_quote',
+          '.gmail_quote_container',
+          'blockquote',
+          '[style*="border-left"]',
+          '[style*="margin:0px 0px 0px 0.8ex"]'
+        ]
+        
+        quoteSelectors.forEach(selector => {
+          const elements = doc.querySelectorAll(selector)
+          elements.forEach(element => element.remove())
+        })
+
+        // Get the first div[dir="auto"] or the first content div if dir="auto" doesn't exist
+        const firstMessage = doc.querySelector('div[dir="auto"]') || doc.querySelector('body > div')
+
+        if (firstMessage) {
+          // Remove any content after "On" and "wrote:"
+          const content = firstMessage.innerHTML
+          const onIndex = content.toLowerCase().indexOf('on ', 0)
+          const wroteIndex = content.toLowerCase().indexOf(' wrote:', 0)
+
+          if (onIndex !== -1 && wroteIndex !== -1) {
+            return content.substring(0, onIndex).trim()
+          }
+
+          return firstMessage.innerHTML
+        }
+
+        // If no specific formatting is found, return the cleaned HTML
+        return cleanedHtml
+      } catch (error) {
+        console.error('Error parsing email content:', error)
+        return sanitizedContent
+      }
     }
 
     return (
@@ -185,7 +292,12 @@ const TimelineInteraction: React.FC<{ interaction: InteractionType; viewType: 'c
             backgroundColor: '#ffffff'
           }}
         >
-          <div dangerouslySetInnerHTML={{ __html: cleanContent() }} />
+          <div 
+            dangerouslySetInnerHTML={{ __html: cleanContent() }} 
+            style={{
+              margin: '8px 0',
+            }}
+          />
         </div>
       </div>
     )
