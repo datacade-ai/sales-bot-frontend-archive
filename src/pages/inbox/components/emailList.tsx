@@ -545,26 +545,22 @@ const EmailList: React.FC<EmailListProps> = ({
           label='Is Engaged'
         />
         <FormControlLabel
-          disabled={isNotConnected}
           sx={{ display: viewType === 'scheduled' ? 'none' : 'auto' }}
           control={<Checkbox checked={filters.isConnected} onChange={() => handleBooleanFilterChange('isConnected')} />}
           label='Is Connected'
         />
         <FormControlLabel
-          disabled={viewType === 'scheduled' ? filters.isConnected : filters.isConnected}
           sx={{ display: viewType === 'scheduled' ? 'none' : 'auto' }}
           control={<Checkbox checked={isNotConnected} onChange={() => setIsNotConnected(!isNotConnected)} />}
           label='Is Not Connected'
         />
 
         <FormControlLabel
-          disabled={isNotContacted}
           sx={{ display: viewType === 'scheduled' ? 'auto' : 'none' }}
           control={<Checkbox checked={filters.isContacted} onChange={() => handleBooleanFilterChange('isContacted')} />}
           label='Is Contacted'
         />
         <FormControlLabel
-          disabled={viewType === 'scheduled' ? filters.isContacted : filters.isContacted}
           sx={{ display: viewType === 'scheduled' ? 'auto' : 'none' }}
           control={<Checkbox checked={isNotContacted} onChange={() => setIsNotContacted(!isNotContacted)} />}
           label='Is Not Contacted'
@@ -578,65 +574,9 @@ const EmailList: React.FC<EmailListProps> = ({
     const fetchTotalCountConversations = async () => {
       setIsCountLoading(true)
       try {
-        // Get active classifications or use all if none selected
-        const activeClassifications =
-          filters.classifications.length > 0
-            ? filters.classifications
-            : [
-                ClassificationType.POSITIVE,
-                ClassificationType.NEUTRAL,
-                ClassificationType.NEGATIVE,
-                ClassificationType.NO_RESPONSE,
-                ClassificationType.OUT_OF_OFFICE
-              ]
-
-        // Initialize email and linkedin params
-        let emailParam: boolean | undefined = filters.hasEmail ? true : undefined
-        let linkedinParam: boolean | undefined = filters.hasLinkedin ? true : undefined
-
-        // Handle "only" filters
-        if (filters.hasOnlyEmail) {
-          emailParam = true
-          linkedinParam = false
-        } else if (filters.hasOnlyLinkedin) {
-          emailParam = false
-          linkedinParam = true
-        }
-
-        const response = await getInboxLeadsApi({
-          page: 1,
-          limit: 100,
-          classifications: activeClassifications,
-          orderBy: sortOrder,
-          fromDate: dateRange[0]?.toISOString().split('T')[0] || undefined,
-          toDate: dateRange[1]?.toISOString().split('T')[0] || undefined,
-          search: debouncedSearchTerm || undefined,
-          isEmail: emailParam,
-          isLinkedin: linkedinParam,
-          isEngaged: filters.isEngaged || undefined,
-          isConnected: isNotConnected ? false : filters.isConnected || undefined
-        })
-
-        // Update count based on filtered results
-        if (response.stats) {
-          let count = parseInt(response.stats.totalLeadsContacted)
-
-          // Apply additional filter-specific count adjustments
-          if (filters.hasEmail) {
-            count = parseInt(response.stats.totalLeadsEmail)
-          } else if (filters.hasLinkedin) {
-            count = parseInt(response.stats.totalLeadsLinkedin)
-          } else if (filters.hasOnlyEmail) {
-            count = parseInt(response.stats.totalLeadsEmailOnly)
-          } else if (filters.hasOnlyLinkedin) {
-            count = parseInt(response.stats.totalLeadsLinkedinOnly)
-          }
-
-          if (filters.isEngaged) {
-            count = parseInt(response.stats.totalLeadsEngaged)
-          }
-
-          setTotalCount(count)
+        const response = await getInboxLeadsApi({ page: 1, limit: 100 })
+        if (response.stats?.totalLeadsContacted) {
+          setTotalCount(parseInt(response.stats.totalLeadsContacted))
         }
       } catch (error) {
         console.error('Error fetching total count:', error)
@@ -648,30 +588,7 @@ const EmailList: React.FC<EmailListProps> = ({
     const fetchTotalCountScheduled = async () => {
       setIsCountLoading(true)
       try {
-        // Initialize email and linkedin params
-        let emailParam: boolean | undefined = filters.hasEmail ? true : undefined
-        let linkedinParam: boolean | undefined = filters.hasLinkedin ? true : undefined
-
-        // Handle "only" filters
-        if (filters.hasOnlyEmail) {
-          emailParam = true
-          linkedinParam = false
-        } else if (filters.hasOnlyLinkedin) {
-          emailParam = false
-          linkedinParam = true
-        }
-
-        const response = await getScheduledMessages(1, 100, {
-          isEmail: emailParam,
-          isLinkedin: linkedinParam,
-          isEngaged: filters.isEngaged || undefined,
-          orderBy: sortOrder,
-          fromDate: dateRange[0]?.toISOString().split('T')[0] || undefined,
-          toDate: dateRange[1]?.toISOString().split('T')[0] || undefined,
-          search: debouncedSearchTerm || undefined,
-          isContacted: isNotContacted ? false : filters.isContacted || undefined
-        })
-
+        const response = await getScheduledMessages(1, 100)
         if (response.stats?.totalScheduled) {
           setTotalCount(parseInt(response.stats.totalScheduled))
         }
@@ -690,7 +607,7 @@ const EmailList: React.FC<EmailListProps> = ({
     } else {
       fetchTotalCountScheduled()
     }
-  }, [viewType, filters, sortOrder, dateRange, debouncedSearchTerm, isNotConnected, isNotContacted])
+  }, [viewType])
 
   // Update the handleDateRangeChange function
   const handleDateRangeChange = (dates: [Date | null, Date | null]) => {
@@ -793,6 +710,26 @@ const EmailList: React.FC<EmailListProps> = ({
               <Filter size={16} style={{ color: '#64748B', opacity: 0.7 }} />
             </IconButton>
           </motion.div>
+
+          {/* <motion.div variants={filterButtonVariants} initial='rest' whileHover='hover'>
+            <IconButton
+              size='small'
+              onClick={handleSortToggle}
+              sx={{
+                bgcolor: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: '10px',
+                p: 1,
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  bgcolor: '#FFFFFF',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
+                }
+              }}
+            >
+              <SortDesc size={16} style={{ color: '#64748B', opacity: 0.7 }} />
+            </IconButton>
+          </motion.div> */}
         </Box>
 
         <Box
@@ -949,15 +886,25 @@ const EmailList: React.FC<EmailListProps> = ({
           {filters.hasLinkedin && (
             <motion.div variants={itemVariants} initial='hidden' animate='visible'>
               <Chip
-                label='Has LinkedIn'
+                label='Has Linkedin'
                 size='small'
-                onDelete={() => handleBooleanFilterChange('hasLinkedin')}
+                onDelete={() => {
+                  setStartDate(null)
+                  setEndDate(null)
+                  setFilters(prev => ({
+                    ...prev,
+                    hasEmail: false,
+                    hasLinkedin: false,
+                    isEngaged: false
+                  }))
+                }}
                 sx={{
                   height: 24,
                   fontSize: '0.75rem',
                   bgcolor: '#FFFFFF',
                   border: `1px solid ${theme.palette.primary.main}`,
                   color: 'primary.main',
+
                   '& .MuiChip-deleteIcon': {
                     fontSize: '16px',
                     color: 'primary.main',
@@ -974,18 +921,68 @@ const EmailList: React.FC<EmailListProps> = ({
             </motion.div>
           )}
 
-          {filters.hasOnlyEmail && (
+          {/* {filters.isEngaged && (
             <motion.div variants={itemVariants} initial='hidden' animate='visible'>
               <Chip
-                label='Has Only Email'
+                label='Engaged'
                 size='small'
-                onDelete={() => handleOnlyFilterChange('hasOnlyEmail')}
+                onDelete={() => {
+                  setStartDate(null)
+                  setEndDate(null)
+                  setFilters(prev => ({
+                    ...prev,
+                    hasEmail: false,
+                    hasLinkedin: false,
+                    isEngaged: false
+                  }))
+                }}
                 sx={{
                   height: 24,
                   fontSize: '0.75rem',
                   bgcolor: '#FFFFFF',
                   border: `1px solid ${theme.palette.primary.main}`,
                   color: 'primary.main',
+
+                  '& .MuiChip-deleteIcon': {
+                    fontSize: '16px',
+                    color: 'primary.main',
+                    opacity: 0.7,
+                    transition: 'transform 0.3s ease',
+                    '&:hover': {
+                      transform: 'rotate(360deg) scale(1.2)',
+                      opacity: 1,
+                      color: 'primary.main'
+                    }
+                  }
+                }}
+              />
+            </motion.div>
+          )} */}
+
+          {filters.hasOnlyEmail && (
+            <motion.div variants={itemVariants} initial='hidden' animate='visible'>
+              <Chip
+                label='Only Email'
+                size='small'
+                onDelete={() => {
+                  setStartDate(null)
+                  setEndDate(null)
+                  setFilters(prev => ({
+                    ...prev,
+                    hasEmail: false,
+                    hasLinkedin: false,
+                    isEngaged: false,
+                    hasOnlyEmail: false,
+                    hasOnlyLinkedin: false
+                  }))
+                }}
+                sx={{
+                  height: 24,
+                  fontSize: '0.75rem',
+                  bgcolor: '#FFFFFF',
+                  border: `1px solid ${theme.palette.primary.main}`,
+                  color: 'primary.main',
+
                   '& .MuiChip-deleteIcon': {
                     fontSize: '16px',
                     color: 'primary.main',
@@ -1005,155 +1002,27 @@ const EmailList: React.FC<EmailListProps> = ({
           {filters.hasOnlyLinkedin && (
             <motion.div variants={itemVariants} initial='hidden' animate='visible'>
               <Chip
-                label='Has Only LinkedIn'
+                label='Only Linkedin'
                 size='small'
-                onDelete={() => handleOnlyFilterChange('hasOnlyLinkedin')}
-                sx={{
-                  height: 24,
-                  fontSize: '0.75rem',
-                  bgcolor: '#FFFFFF',
-                  border: `1px solid ${theme.palette.primary.main}`,
-                  color: 'primary.main',
-                  '& .MuiChip-deleteIcon': {
-                    fontSize: '16px',
-                    color: 'primary.main',
-                    opacity: 0.7,
-                    transition: 'transform 0.3s ease',
-                    '&:hover': {
-                      transform: 'rotate(360deg) scale(1.2)',
-                      opacity: 1,
-                      color: 'primary.main'
-                    }
-                  }
+                onDelete={() => {
+                  setStartDate(null)
+                  setEndDate(null)
+                  setFilters(prev => ({
+                    ...prev,
+                    hasEmail: false,
+                    hasLinkedin: false,
+                    isEngaged: false,
+                    hasOnlyEmail: false,
+                    hasOnlyLinkedin: false
+                  }))
                 }}
-              />
-            </motion.div>
-          )}
-
-          {filters.isEngaged && viewType !== 'scheduled' && (
-            <motion.div variants={itemVariants} initial='hidden' animate='visible'>
-              <Chip
-                label='Engaged'
-                size='small'
-                onDelete={() => handleBooleanFilterChange('isEngaged')}
                 sx={{
                   height: 24,
                   fontSize: '0.75rem',
                   bgcolor: '#FFFFFF',
                   border: `1px solid ${theme.palette.primary.main}`,
                   color: 'primary.main',
-                  '& .MuiChip-deleteIcon': {
-                    fontSize: '16px',
-                    color: 'primary.main',
-                    opacity: 0.7,
-                    transition: 'transform 0.3s ease',
-                    '&:hover': {
-                      transform: 'rotate(360deg) scale(1.2)',
-                      opacity: 1,
-                      color: 'primary.main'
-                    }
-                  }
-                }}
-              />
-            </motion.div>
-          )}
 
-          {filters.isConnected && viewType !== 'scheduled' && (
-            <motion.div variants={itemVariants} initial='hidden' animate='visible'>
-              <Chip
-                label='Connected'
-                size='small'
-                onDelete={() => handleBooleanFilterChange('isConnected')}
-                sx={{
-                  height: 24,
-                  fontSize: '0.75rem',
-                  bgcolor: '#FFFFFF',
-                  border: `1px solid ${theme.palette.primary.main}`,
-                  color: 'primary.main',
-                  '& .MuiChip-deleteIcon': {
-                    fontSize: '16px',
-                    color: 'primary.main',
-                    opacity: 0.7,
-                    transition: 'transform 0.3s ease',
-                    '&:hover': {
-                      transform: 'rotate(360deg) scale(1.2)',
-                      opacity: 1,
-                      color: 'primary.main'
-                    }
-                  }
-                }}
-              />
-            </motion.div>
-          )}
-
-          {isNotConnected && viewType !== 'scheduled' && (
-            <motion.div variants={itemVariants} initial='hidden' animate='visible'>
-              <Chip
-                label='Not Connected'
-                size='small'
-                onDelete={() => setIsNotConnected(false)}
-                sx={{
-                  height: 24,
-                  fontSize: '0.75rem',
-                  bgcolor: '#FFFFFF',
-                  border: `1px solid ${theme.palette.primary.main}`,
-                  color: 'primary.main',
-                  '& .MuiChip-deleteIcon': {
-                    fontSize: '16px',
-                    color: 'primary.main',
-                    opacity: 0.7,
-                    transition: 'transform 0.3s ease',
-                    '&:hover': {
-                      transform: 'rotate(360deg) scale(1.2)',
-                      opacity: 1,
-                      color: 'primary.main'
-                    }
-                  }
-                }}
-              />
-            </motion.div>
-          )}
-
-          {filters.isContacted && viewType === 'scheduled' && (
-            <motion.div variants={itemVariants} initial='hidden' animate='visible'>
-              <Chip
-                label='Contacted'
-                size='small'
-                onDelete={() => handleBooleanFilterChange('isContacted')}
-                sx={{
-                  height: 24,
-                  fontSize: '0.75rem',
-                  bgcolor: '#FFFFFF',
-                  border: `1px solid ${theme.palette.primary.main}`,
-                  color: 'primary.main',
-                  '& .MuiChip-deleteIcon': {
-                    fontSize: '16px',
-                    color: 'primary.main',
-                    opacity: 0.7,
-                    transition: 'transform 0.3s ease',
-                    '&:hover': {
-                      transform: 'rotate(360deg) scale(1.2)',
-                      opacity: 1,
-                      color: 'primary.main'
-                    }
-                  }
-                }}
-              />
-            </motion.div>
-          )}
-
-          {isNotContacted && viewType === 'scheduled' && (
-            <motion.div variants={itemVariants} initial='hidden' animate='visible'>
-              <Chip
-                label='Not Contacted'
-                size='small'
-                onDelete={() => setIsNotContacted(false)}
-                sx={{
-                  height: 24,
-                  fontSize: '0.75rem',
-                  bgcolor: '#FFFFFF',
-                  border: `1px solid ${theme.palette.primary.main}`,
-                  color: 'primary.main',
                   '& .MuiChip-deleteIcon': {
                     fontSize: '16px',
                     color: 'primary.main',

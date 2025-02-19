@@ -76,31 +76,41 @@ export interface TalkingPointsNewFormat {
 export type TalkingPoints = TalkingPointsOldFormat | TalkingPointsNewFormat
 
 export interface LeadResponse {
+  createdAt: string | number | Date
   id: number
   firstName: string
   lastName: string
-  linkedinURL: string | null
+  linkedinURL: string
   title: string
   photoURL: string
+  twitterURL: string | null
+  githubURL: string | null
+  facebookURL: string | null
+  headline: string
   email: string
   state: string | null
   city: string | null
   country: string
-  domain: string
+  phoneNumbers: string[]
+  companyName: string
+  website: string
+  recipientCompanyLinkedinURL: string
+  recipientCompanyFacebookURL: string | null
+  recipientCompanyTwitterURL: string | null
+  recipientCompanyPhoneNumbers: string[]
+  logoURL: string
+  primaryDomain: string
+  educationHistory: any | null
+  employmentHistory: LeadEmploymentHistoryItem[]
+  talkingPoints: TalkingPoints
+  campaignId: number | null
   communicationHistory: {
     createdAt: string
     organizationLeadId: number
     channel: string
     isIncoming: boolean
   }[]
-  recipientCompany: {
-    companyName: string
-    companyLogoURL: string
-    domain: string
-  }
-  isDiscarded: boolean
-  campaignId: number
-  talkingPoints: TalkingPoints
+  // oid: number
 }
 
 export interface LeadListItem {
@@ -117,7 +127,6 @@ export interface LeadListItem {
   lastCommunication: string | null
   leadStatus: string
   leadTitle: string
-  organizationLeadId: number
 }
 
 export interface LeadsListApiResponse {
@@ -177,9 +186,9 @@ export const getLeadsList = async (
 
 export const getLeadById = async (id: number): Promise<LeadResponse> => {
   try {
-    const response = await getRequest(`/leads/${id}`)
+    const response = await getRequest(`/leads/?leadId=${id}`)
     // Return the response directly without parsing
-    return response as LeadResponse
+    return response.content as LeadResponse
   } catch (error) {
     console.error('Error getting lead by ID:', error)
     throw error
@@ -200,65 +209,3 @@ export const discardLead = async (leadId: number, reasonForDiscard: DiscardReaso
     throw error
   }
 }
-
-export interface CompanyData {
-  medias: {
-    linkedin: {
-      url: string
-      handle: string
-      name: string
-    }
-  }
-  _id: string
-  domain: string
-  name: string
-  countries: string[]
-  primaryCountry: string
-  companySize: string
-  industryCategories: string[]
-  industries: string[]
-  keywords: string[]
-  employeeCountOcean: number
-  employeeCountLinkedin: number
-  yearFounded: number
-  description: string
-  logo: string
-  technologies: string[]
-  technologyCategories: string[]
-  linkedinUrl: string
-  rootUrl: string
-  locations: {
-    primary?: boolean
-    latitude: number
-    longitude: number
-    country: string
-    locality: string
-    region?: string
-    postalCode?: string
-    streetAddress?: string
-    regionCode?: string
-    state?: string
-  }[]
-  departmentSizes: {
-    department: string
-    size: number
-  }[]
-  lastEnrichment: string
-  associatedLeads: string[]
-  createdAt: string
-  updatedAt: string
-  __v: number
-}
-
-export const getLeadsCompanyData = async (domain : string) => 
-{
-  try {
-    const response = await getRequest(`/leads/company?domain=${domain}`)
-    return response as CompanyData
-  }
-  catch( error ){
-    console.error('Error getting leads company data:', error)
-    throw error
-  }
-}
-

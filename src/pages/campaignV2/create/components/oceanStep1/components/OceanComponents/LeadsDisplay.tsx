@@ -2,19 +2,18 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useOceanLeads } from 'src/context/oceanLeads/OceanLeadsContext'
 import { OceanLead, OceanLeadsResponse } from 'src/context/oceanLeads/OceanLeadsContext'
 import { DataGrid } from '@mui/x-data-grid'
-
+import { motion } from 'framer-motion'
 import { Facebook, Twitter, Email, LinkedIn, GitHub, Language } from '@mui/icons-material'
 import { IconButton, Tooltip, Typography, Chip, Box, Skeleton, Button } from '@mui/material'
-
+import Image from 'next/image'
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt'
 import { useTheme } from '@mui/material/styles'
-
+import router from 'next/router'
 import ClearIcon from '@mui/icons-material/Clear'
 import { useOcean } from 'src/context/OceanCamp/OceanContext'
 
 // Add this new component above the LeadsDisplay component
 const NameCell = React.memo(({ row }: { row: any }) => {
-  console.log('row', row)
   const [validPhotoUrl, setValidPhotoUrl] = useState<boolean | null>(null)
   const checkImageUrl = useCallback(async (url: string): Promise<boolean> => {
     if (!url || url.includes('errors.edgesuite.net')) return false
@@ -53,7 +52,7 @@ const NameCell = React.memo(({ row }: { row: any }) => {
         <Box
           component='img'
           src={row.photo_url}
-          alt={`${row.firstName} ${row.lastName}`}
+          alt={`${row.first_name} ${row.last_name}`}
           sx={{
             width: 48,
             height: 48,
@@ -86,7 +85,7 @@ const NameCell = React.memo(({ row }: { row: any }) => {
             border: '2px solid #E2E8F0'
           }}
         >
-          {row.firstName?.[0]?.toUpperCase() || '?'}
+          {row.first_name?.[0]?.toUpperCase() || '?'}
         </Box>
       )}
 
@@ -99,7 +98,7 @@ const NameCell = React.memo(({ row }: { row: any }) => {
             lineHeight: 1.4
           }}
         >
-          {`${row.firstName} ${row.lastName}`}
+          {`${row.first_name} ${row.last_name}`}
         </Typography>
 
         <Box
@@ -118,14 +117,14 @@ const NameCell = React.memo(({ row }: { row: any }) => {
             }
           }}
         >
-          {row.facebookUrl && (
+          {row.facebook_url && (
             <Tooltip title='Facebook'>
               <IconButton size='small' href={row.facebook_url} target='_blank'>
                 <Facebook fontSize='small' />
               </IconButton>
             </Tooltip>
           )}
-          {row.twitterUrl && (
+          {row.twitter_url && (
             <Tooltip title='Twitter'>
               <IconButton size='small' href={row.twitter_url} target='_blank'>
                 <Twitter fontSize='small' />
@@ -146,17 +145,14 @@ const NameCell = React.memo(({ row }: { row: any }) => {
               </IconButton>
             </Tooltip>
           )}
-          {row.linkedinUrl && (
+          {row.linkedin_url && (
             <Tooltip title='LinkedIn'>
               <IconButton size='small' href={row.linkedin_url} target='_blank'>
-                <LinkedIn
-                  sx={{ color: 'gray', transition: 'color 0.2s ease', '&:hover': { color: '#004182' } }}
-                  fontSize='small'
-                />
+                <LinkedIn fontSize='small' />
               </IconButton>
             </Tooltip>
           )}
-          {row.githubUrl && (
+          {row.github_url && (
             <Tooltip title='GitHub'>
               <IconButton size='small' href={row.github_url} target='_blank'>
                 <GitHub fontSize='small' />
@@ -217,14 +213,34 @@ function LeadsDisplay() {
 
   // Type guard to check if leads is the response object
   const isLeadsResponse = (leads: OceanLeadsResponse | OceanLead[]): leads is OceanLeadsResponse => {
-    console.log('leadsssss', leads)
-
     return !Array.isArray(leads) && 'leads' in leads
   }
 
   // Get the leads array using the type guard
-  console.log('leadss12', leads)
   const leadsArray = isLeadsResponse(leads) ? leads.leads : leads
+
+  // Add this function to check if an image URL is valid
+  const checkImageUrl = useCallback(async (url: string): Promise<boolean> => {
+    if (!url || url.includes('errors.edgesuite.net')) return false
+
+    try {
+      // Use GET instead of HEAD to better handle redirects
+      const response = await fetch(url, {
+        method: 'GET',
+        // Add mode: 'no-cors' to handle CORS restrictions
+        mode: 'no-cors',
+        // Add credentials: 'omit' to avoid sending cookies
+        credentials: 'omit'
+      })
+
+      // With no-cors, we can't check response.ok
+      // Instead, check if we got any response at all
+      return response !== undefined
+    } catch (error) {
+      console.error('Error checking image URL:', error)
+      return false
+    }
+  }, [])
 
   // Add this effect to listen for loading state changes
   useEffect(() => {
@@ -273,16 +289,16 @@ function LeadsDisplay() {
                 cursor: 'pointer'
               }}
               onClick={() => {
-                const companyName = params.row.domain
+                const companyName = params.row.recipient_company.name
                 const url = companyName.startsWith('http') ? companyName : `https://example.invalid${companyName}`
                 window.open(url, '_blank')
               }}
             >
-              {params.row.domain?.[0]?.toUpperCase() || '?'}
+              {params.row.recipient_company?.name?.[0]?.toUpperCase() || '?'}
             </div>
           )}
           <div>
-            <div>{params.row.domain || 'N/A'}</div>
+            <div>{params.row.recipient_company?.name || 'N/A'}</div>
             <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
               {params.row.recipient_company?.linkedin_url && (
                 <Tooltip title='Company LinkedIn'>
@@ -709,7 +725,6 @@ function LeadsDisplay() {
         <DataGrid
           rows={leadsArray}
           columns={columns}
-          getRowId={row => row.referenceId}
           initialState={{
             pagination: {
               paginationModel: {

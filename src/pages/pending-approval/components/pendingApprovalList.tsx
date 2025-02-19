@@ -220,7 +220,6 @@ const PendingApprovalList: React.FC = () => {
   useEffect(() => {
     // This will run only after the component has mounted on the client side
     setIsClient(true)
-    console.log("selectedLead",selectedLead)
   }, [selectedLead])
 
   useEffect(() => {
@@ -1192,7 +1191,7 @@ const PendingApprovalList: React.FC = () => {
         </Alert>
       </Snackbar>
 
-      <LeadInfoDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} leadId={selectedLead?.organizationLeadId} />
+      <LeadInfoDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} leadId={selectedLead?.leadId} />
     </Box>
   )
 }

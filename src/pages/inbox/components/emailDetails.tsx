@@ -12,10 +12,7 @@ import {
   CircularProgress,
   Alert,
   Snackbar,
-  IconButton,
-  Tabs,
-  Tab,
-  ButtonGroup
+  IconButton
 } from '@mui/material'
 import { formatDistanceToNow } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -104,7 +101,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
   const [lastScrollTop, setLastScrollTop] = useState(0)
   const [isLeadDrawerOpen, setIsLeadDrawerOpen] = useState(false)
   const [mode, setMode] = useState<'email' | 'linkedin'>('email')
-  const [replyType, setReplyType] = useState<'email' | 'linkedin' | 'both' | 'no_reply'>('email')
   const [alertState, setAlertState] = useState<{
     open: boolean
     message: string
@@ -116,6 +112,12 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
   })
   const [interactions, setInteractions] = useState<InteractionType[]>([])
   const [isReplyOpen, setIsReplyOpen] = useState(false)
+
+  // Add these helper functions
+  // const getSenderDisplay = (email: CommunicationDetail) => {
+  //   if (!email.sendFrom) return 'You' // Default to 'You' if sendFrom is undefined
+  //   return email.isIncoming ? email.sendFrom.split('@')[0] : 'You'
+  // }
 
   const parseEmailBody = (body: string, isScheduled: boolean = false) => {
     if (isScheduled) {
@@ -239,77 +241,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     setAlertState(prev => ({ ...prev, open: false }))
   }
 
-  console.log('interactions in emailDetails', interactions)
-
-  const checkReplyType = () => {
-    if (interactions.length === 0) return 'no_reply'
-
-    const types = interactions.map(interaction => interaction.type)
-    const hasEmail = types.includes('email')
-    const hasLinkedInMessage = types.includes('linkedin_message')
-    const hasLinkedInConnection = types.includes('linkedin_connection_message')
-
-    // Case 1: Has both email and LinkedIn (message or incoming connection)
-    if (
-      hasEmail &&
-      (hasLinkedInMessage ||
-        (hasLinkedInConnection &&
-          interactions.find(
-            interaction => interaction.type === 'linkedin_connection_message' && interaction.direction === 'incoming'
-          )))
-    ) {
-      return 'both'
-    }
-
-    // Case 2: Only email interactions
-    if (hasEmail && !hasLinkedInMessage && !hasLinkedInConnection) {
-      return 'email'
-    }
-
-    // Case 3: Only LinkedIn message interactions
-    if (!hasEmail && hasLinkedInMessage && !hasLinkedInConnection) {
-      return 'linkedin'
-    }
-
-    if (hasEmail && hasLinkedInMessage && hasLinkedInConnection) {
-      return 'both'
-    }
-
-    // Case 4: Only LinkedIn connection request (incoming)
-    if (hasEmail && hasLinkedInMessage && hasLinkedInConnection) {
-      return 'both'
-    }
-
-    if (hasEmail && !hasLinkedInMessage && hasLinkedInConnection) {
-      const connectionRequest = interactions.find(interaction => interaction.type === 'linkedin_connection_message')
-      if (connectionRequest?.direction === 'incoming') {
-        return 'both'
-      }
-      return 'email'
-    }
-
-    if (!hasEmail && !hasLinkedInMessage && hasLinkedInConnection) {
-      const connectionRequest = interactions.find(interaction => interaction.type === 'linkedin_connection_message')
-      if (connectionRequest?.direction === 'incoming') {
-        return 'linkedin'
-      }
-    }
-
-    if (!hasEmail && hasLinkedInMessage && hasLinkedInConnection) {
-      return 'linkedin'
-    }
-
-    // Default case: No valid reply options
-    return 'no_reply'
-  }
-
-  useEffect(() => {
-    setReplyType(checkReplyType())
-    setIsReplyOpen(false)
-    console.log('replyType in emailDetails', replyType)
-  }, [interactions])
-
-  // Find the scheduled message if in scheduled vie
   // Find the scheduled message if in scheduled view
   const scheduledMessage =
     // viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED() === threadId) : undefined
@@ -536,17 +467,13 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
 
   // Update the renderReplySection function to include the Lead Details button
 
-  const toggleReply = (mode?: 'email' | 'linkedin') => {
-    if (mode) {
-      setMode(mode)
-    }
+  const toggleReply = () => {
     setIsReplyOpen(!isReplyOpen)
   }
 
   const renderReplySection = () => (
     <Box
       sx={{
-        display: replyType === 'no_reply' ? 'none' : 'auto',
         mt: 2,
         position: 'sticky',
         bottom: 0,
@@ -560,64 +487,25 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     >
       {!isReplyOpen ? (
         // Collapsed state - show reply button
-        <ButtonGroup fullWidth>
-          <Button
-            onClick={() => toggleReply('email')}
-            sx={{
-              display: replyType === 'email' || replyType === 'both' ? 'auto' : 'none',
+        <Button
+          fullWidth
+          onClick={toggleReply}
+          startIcon={<SendHorizonal size={16} />}
+          sx={{
+            bgcolor: '#FFFFFF',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            color: '#6B4E99',
+            textTransform: 'none',
+            py: 1.5,
+            borderRadius: '12px',
+            '&:hover': {
               bgcolor: '#FFFFFF',
-              border: '1px solid rgba(226, 232, 240, 0.8)',
-              color: '#6B4E99',
-              textTransform: 'none',
-              py: 1.5,
-              borderRadius: '12px',
-              '&:hover': {
-                bgcolor: '#FFFFFF',
-                borderColor: '#6B4E99'
-              }
-            }}
-          >
-            Reply via Email
-          </Button>
-          <Button
-            onClick={() => toggleReply('linkedin')}
-            sx={{
-              display: replyType === 'linkedin' || replyType === 'both' ? 'auto' : 'none',
-              bgcolor: '#FFFFFF',
-              border: '1px solid rgba(226, 232, 240, 0.8)',
-              color: '#6B4E99',
-              textTransform: 'none',
-              py: 1.5,
-              borderRadius: '12px',
-              '&:hover': {
-                bgcolor: '#FFFFFF',
-                borderColor: '#6B4E99'
-              }
-            }}
-          >
-            Reply via LinkedIn
-          </Button>
-
-          {/* <Button
-            fullWidth
-            onClick={toggleReply}
-            startIcon={<SendHorizonal size={16} />}
-            sx={{
-              bgcolor: '#FFFFFF',
-              border: '1px solid rgba(226, 232, 240, 0.8)',
-              color: '#6B4E99',
-              textTransform: 'none',
-              py: 1.5,
-              borderRadius: '12px',
-              '&:hover': {
-                bgcolor: '#FFFFFF',
-                borderColor: '#6B4E99'
-              }
-            }}
-          >
-            Reply to this conversation
-          </Button> */}
-        </ButtonGroup>
+              borderColor: '#6B4E99'
+            }
+          }}
+        >
+          Reply to this conversation
+        </Button>
       ) : (
         // Expanded state - show full reply box
         <motion.div
@@ -644,64 +532,37 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
               {/* Channel Selector */}
               <Box
                 sx={{
+                  display: 'flex',
+                  gap: 1,
+                  p: 2,
                   borderBottom: '1px solid',
                   borderColor: 'rgba(226, 232, 240, 0.8)',
-                  bgcolor: '#F8FAFC',
-                  display: 'flex',
-                  alignItems: 'center'
+                  bgcolor: '#F8FAFC'
                 }}
               >
-                <Tabs
-                  value={mode}
-                  onChange={(_, newValue) => setMode(newValue)}
-                  sx={{
-                    minHeight: '40px',
-                    '& .MuiTab-root': {
-                      minHeight: '40px',
-                      textTransform: 'none',
-                      fontSize: '14px',
-                      px: 3
-                    },
-                    '& .MuiTabs-indicator': {
-                      backgroundColor: mode === 'linkedin' ? 'rgb(10, 102, 194)' : undefined
-                    }
-                  }}
+                <Button
+                  size='small'
+                  startIcon={<Mail size={16} />}
+                  onClick={() => setMode('email')}
+                  variant={mode === 'email' ? 'contained' : 'outlined'}
+                  sx={{}}
                 >
-                  <Tab
-                    icon={<Mail size={16} />}
-                    iconPosition='start'
-                    label='Reply via Email'
-                    value='email'
-                    sx={{
-                      display: replyType === 'email' || replyType === 'both' ? 'auto' : 'none',
-                      transition: 'all 0.2s ease',
-                      '&.Mui-selected': {
-                        bgcolor: '#f5efff'
-                      }
-                    }}
-                  />
-                  <Tab
-                    icon={<Linkedin size={16} />}
-                    iconPosition='start'
-                    label='Reply via LinkedIn'
-                    value='linkedin'
-                    sx={{
-                      display: replyType === 'linkedin' || replyType === 'both' ? 'auto' : 'none',
-                      transition: 'all 0.2s ease',
-                      '&.Mui-selected': {
-                        bgcolor: '#e0eefd',
-
-                        color: 'rgb(10, 102, 194)'
-                      }
-                    }}
-                  />
-                </Tabs>
+                  Reply via Email
+                </Button>
+                <Button
+                  size='small'
+                  startIcon={<Linkedin size={16} />}
+                  onClick={() => setMode('linkedin')}
+                  variant={mode === 'linkedin' ? 'contained' : 'outlined'}
+                  sx={{}}
+                >
+                  Reply on LinkedIn
+                </Button>
                 <IconButton
-                  onClick={() => toggleReply()}
+                  onClick={toggleReply}
                   size='small'
                   sx={{
                     ml: 'auto',
-                    mr: 1,
                     color: 'text.secondary',
                     '&:hover': { color: 'text.primary' }
                   }}
@@ -837,11 +698,11 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
           top: containerRef.current.scrollHeight,
           behavior: 'smooth'
         })
-      }, 0) // Delay scroll until after transition
+      }, 300) // Delay scroll until after transition
 
       return () => clearTimeout(scrollTimeout)
     }
-  }, [emailData, isTransitioning, isReplyOpen])
+  }, [emailData, isTransitioning])
 
   // Update the scroll handler to show button on any scroll when expanded
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -1181,6 +1042,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
         }}
       >
         <Box
+          ref={containerRef}
           className='email-details-container'
           onScroll={handleScroll}
           sx={{
@@ -1194,7 +1056,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
         >
           {/* Main scrollable content area */}
           <Box
-            ref={containerRef}
             sx={{
               flex: 1,
               overflowY: 'auto',
@@ -1212,6 +1073,7 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
           >
             {/* Render collapse button at the top */}
             <AnimatePresence>{renderFloatingCollapseButton()}</AnimatePresence>
+
             {isLoadingThread ? (
               <Box
                 sx={{

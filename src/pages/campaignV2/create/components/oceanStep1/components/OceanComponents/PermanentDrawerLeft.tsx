@@ -12,7 +12,6 @@ import { postRequest } from 'src/services/axiosWrapper'
 import PeopleFilter from './DrawerComponents/PeopleFilter'
 import { useOcean } from 'src/context/OceanCamp/OceanContext'
 import CompaniesFilter from './DrawerComponents/CompaniesFilter'
-import getSampleLeads from 'src/services/campaignV2/Ocean/ocean.service'
 
 interface CampaignData {
   peopleFilters: peopleFilters
@@ -335,7 +334,7 @@ export default function PermanentDrawerLeft({ onUpdate, moveToNext }: OceanStep1
         companiesFilters: companiesFilter
       })
       console.log('finalFilter before post request', finalFilter)
-      const response = await getSampleLeads(finalFilter)
+      const response = await postRequest('/content/search-sample-leads', finalFilter)
       console.log('response from post request', response)
       setLeads(response)
       setTotalAvailable(response.totalAvailable)

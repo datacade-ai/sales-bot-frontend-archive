@@ -228,154 +228,47 @@ export const pausePlayCampaign = async (campaignId: number, isActive: boolean) =
 }
 
 // New interfaces for the getCampaigns response
-interface CompanyKeywords {
-  mode: 'anyOf' | 'allOf'
-  keywords: string[]
-}
-
-interface Industries {
-  mode: 'anyOf' | 'allOf'
-  industries: string[]
-}
-
-interface IndustryCategories {
-  mode: 'anyOf' | 'allOf'
-  industryCategories: string[]
-}
-
-interface Technologies {
-  mode: 'anyOf' | 'allOf'
-  technologies: string[]
-}
-
-interface DepartmentSize {
-  to: number
-  from: number
-  department: string
-}
-
-interface CompanyParams {
-  keywords?: CompanyKeywords
-  revenues?: string[]
-  countries?: string[]
-  ecommerce?: boolean
-  industries?: Industries
-  yearFounded?: {
-    to: number
-    from: number
-  }
-  companySizes?: string[]
-  technologies?: Technologies
-  excludeDomains?: string[]
-  departmentSizes?: DepartmentSize[]
-  primaryCountries?: string[]
-  webTrafficVisits?: {
-    to: number
-    from: number
-  }
-  excludeIndustries?: string[]
-  industryCategories?: IndustryCategories
-  excludeIndustryCategories?: string[]
-}
-
-interface PersonParams {
-  keywords?: string[]
-  countries?: string[]
-  jobTitles?: string[]
-  departments?: string[]
-  seniorities?: string[]
-  excludeJobTitles?: string[]
-}
-
 export interface CampaignV2 {
   id: number
   createdAt: string
   updatedAt: string
-  createdBy: number | null
+  createdBy: number
   updatedBy: number | null
   isDeleted: boolean
   name: string
   status: string
-  painPoints: string[]
-  proofPoints: string[]
-  keyFeatures: string[]
+  version: number
+  reason: string | null
   isActive: boolean
-  approchId: number | null
-  approachInstructions: ApproachInstruction[]
+  approach: string
   productServiceDescription: string
   purpose: string
   productServiceName: string
   productService: 'product' | 'service'
   targetCompanyProductService: 'product' | 'service'
   pricePerYearUSD: number
-  jobTitles: string[] | null
+  jobTitles: string[]
   targetPreviousLeads: boolean
+  painPoints: string[]
+  keyFeatures: string[]
+  proofPoints: string[]
   allowSendingFrom: string
   allowSendingTo: string
   followups: FollowUp[]
   dayOfWeek: number[]
-  keywords: string[] | null
-  locations: string[] | null
+  keywords: string[]
+  locations: string[]
+  personas?: any[]
   leadPerCompany: number
-  numEmployeesRange: NumEmployeesRange | null
-  leadsPerDay: number
-  lastProcessedAt: string
   toneId: number
   personalityId: number
-  languageId: number
   parentId: number
-  isCurrent: boolean
+  languageId: number
+  instructions: GenerateEmailInstruction[]
+  leadsPerDay: number
+  numEmployeesRange: NumEmployeesRange
+  campaignMailboxes: any[]
   leadSource: 'CSV' | 'Lead Database'
-  personParams: PersonParams
-  companyParams: CompanyParams
-  totalEstimatedLeads: number
-  totalGeneratedLeads: number
-  totalEmailReply: number
-  totalLinkedinReply: number
-  totalConnectionAccepted: number
-  campaignPlatforms: ('EMAIL' | 'LINKEDIN')[]
-  baseColumn: {
-    userOrganizationId: number | null
-  }
-  tone?: {
-    id: number
-    type: string
-    createdAt: string
-    updatedAt: string
-    createdBy: number | null
-    updatedBy: number | null
-    isDeleted: boolean
-  }
-  personality?: {
-    id: number
-    type: string
-    createdAt: string
-    updatedAt: string
-    createdBy: number | null
-    updatedBy: number | null
-    isDeleted: boolean
-  }
-  campaignMailboxes: Array<{
-    id: number
-    createdAt: string
-    updatedAt: string
-    createdBy: number | null
-    updatedBy: number | null
-    isDeleted: boolean
-    campaignId: number
-    mailboxId: number
-  }>
-  linkedinAccounts: Array<{
-    id: number
-    createdAt: string
-    updatedAt: string
-    createdBy: number | null
-    updatedBy: number | null
-    isDeleted: boolean
-    campaignId: number
-    linkedinAccountId: number
-  }>
-  workflows: any[]
 }
 
 interface GetCampaignsV2Response {

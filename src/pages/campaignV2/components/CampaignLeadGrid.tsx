@@ -37,6 +37,7 @@ import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'
 import LeadInfoDrawer from 'src/sharedComponents/leadInfoDrawer'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useNotifications } from 'src/context/notifications/NotificationsContext'
 
 enum LeadStatus { //just keeping them for the search
   CONTACTED = 'contacted',
@@ -114,7 +115,7 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
   const [newLeadIds, setNewLeadIds] = useState<number[]>([])
   const [lastNotificationId, setLastNotificationId] = useState<string | null>(null)
 
-  // const { notifications } = useNotifications()
+  const { notifications } = useNotifications()
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget)
@@ -202,7 +203,7 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
   }
 
   const handleRowClick = (params: GridRowParams) => {
-    setSelectedLeadId(Number(params.row.organizationLeadId))
+    setSelectedLeadId(Number(params.id))
     setDrawerOpen(true)
   }
 
@@ -367,27 +368,27 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
     }
   }, [paginationModel.page, paginationModel.pageSize, searchValue, parentId, fetchLeads])
 
-  // useEffect(() => {
-  //   const lastNotification = notifications[0]
-  //   console.log('Current notification:', lastNotification, 'parentId:', parentId)
+  useEffect(() => {
+    const lastNotification = notifications[0]
+    console.log('Current notification:', lastNotification, 'parentId:', parentId)
 
-  //   const shouldRefresh =
-  //     (lastNotification?.type === 'Lead Replied' && lastNotification?.id !== lastNotificationId) ||
-  //     (lastNotification?.data?.campaignId === parentId && lastNotification?.id !== lastNotificationId && !loading)
+    const shouldRefresh =
+      (lastNotification?.type === 'Lead Replied' && lastNotification?.id !== lastNotificationId) ||
+      (lastNotification?.data?.campaignId === parentId && lastNotification?.id !== lastNotificationId && !loading)
 
-  //   if (shouldRefresh) {
-  //     console.log('Notification triggered refresh:', lastNotification)
-  //     setLastNotificationId(lastNotification.id)
-  //     fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
-  //   } else {
-  //     console.log('Notification did not trigger refresh. Conditions:', {
-  //       isLeadReplied: lastNotification?.type === 'Lead Replied',
-  //       campaignIdMatch: lastNotification?.data?.campaignId === parentId,
-  //       notificationIdDifferent: lastNotification?.id !== lastNotificationId,
-  //       notLoading: !loading
-  //     })
-  //   }
-  // }, [notifications, parentId, lastNotificationId, paginationModel, searchValue, loading, fetchLeads])
+    if (shouldRefresh) {
+      console.log('Notification triggered refresh:', lastNotification)
+      setLastNotificationId(lastNotification.id)
+      fetchLeads(paginationModel.page + 1, paginationModel.pageSize, searchValue)
+    } else {
+      console.log('Notification did not trigger refresh. Conditions:', {
+        isLeadReplied: lastNotification?.type === 'Lead Replied',
+        campaignIdMatch: lastNotification?.data?.campaignId === parentId,
+        notificationIdDifferent: lastNotification?.id !== lastNotificationId,
+        notLoading: !loading
+      })
+    }
+  }, [notifications, parentId, lastNotificationId, paginationModel, searchValue, loading, fetchLeads])
 
   useEffect(() => {
     const handleLeadReplied = (event: CustomEvent) => {
@@ -560,7 +561,7 @@ const CampaignLeadGrid: React.FC<CampaignLeadGridProps> = ({ parentId }) => {
             onPaginationModelChange={handlePaginationModelChange}
             pageSizeOptions={[10, 25, 50, 100]}
             onRowClick={handleRowClick}
-            getRowId={(row: LeadListItem) => row.organizationLeadId}
+            getRowId={(row: LeadListItem) => row.leadId}
             disableColumnFilter
             disableColumnSelector
             disableDensitySelector
