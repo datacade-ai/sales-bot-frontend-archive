@@ -25,7 +25,6 @@ interface EmailThread {
 
 // Update the ClassificationType enum
 export enum ClassificationType {
-  VERY_POSITIVE = 'Very Positive',
   POSITIVE = 'Positive',
   NEUTRAL = 'Neutral',
   NEGATIVE = 'Negative',
@@ -33,7 +32,9 @@ export enum ClassificationType {
   OUT_OF_OFFICE = 'Out of Office',
   EMAIL = 'REDACTED',
   LINKEDIN = 'LinkedIn',
-  CONNECTION = 'Connection'
+  CONNECTION = 'Connection',
+  CONTACTED = 'Contacted',
+  ENGAGED = 'Engaged'
 }
 
 // Function to fetch emails for a specific thread using threadId
@@ -221,6 +222,7 @@ interface InboxQueryParams {
   isEmail?: boolean
   isLinkedin?: boolean
   isEngaged?: boolean
+  isConnected?: boolean
 }
 
 // Update the getInboxLeadsApi function to transform the response
@@ -234,7 +236,8 @@ export const getInboxLeadsApi = async ({
   search,
   isEmail,
   isLinkedin,
-  isEngaged
+  isEngaged,
+  isConnected
 }: InboxQueryParams): Promise<InboxLeadResponse> => {
   try {
     let route = `/communication/inbox?page=${page}&limit=${limit}`
@@ -271,6 +274,10 @@ export const getInboxLeadsApi = async ({
 
     if (isEngaged !== undefined) {
       route += `&isEngaged=${isEngaged}`
+    }
+
+    if (isConnected !== undefined) {
+      route += `&isConnected=${isConnected}`
     }
 
     const response = await getRequest(route)

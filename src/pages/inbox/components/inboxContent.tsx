@@ -16,11 +16,12 @@ interface ClassificationFilter {
 const InboxContent: React.FC = () => {
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
   const [engaged, setEngaged] = useState(false)
+  const [isContacted, setIsContacted] = useState(false)
 
   const [viewType, setViewType] = useState<'conversations' | 'scheduled'>('conversations')
+  const [isConnected, setIsConnected] = useState(false)
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
   const [classificationFilters, setClassificationFilters] = useState<ClassificationFilter[]>([
-    { label: 'Very Positive', value: ClassificationType.VERY_POSITIVE, selected: false },
     { label: 'Positive', value: ClassificationType.POSITIVE, selected: false },
     { label: 'Neutral', value: ClassificationType.NEUTRAL, selected: false },
     { label: 'Negative', value: ClassificationType.NEGATIVE, selected: false },
@@ -39,6 +40,22 @@ const InboxContent: React.FC = () => {
     fetchEmailThreads
   } = useInbox()
   const theme = useTheme()
+
+  useEffect(() => {
+    if (isConnected) {
+      setIsConnected(false)
+      fetchEmailThreads(1)
+    }
+
+    if (isContacted) {
+      setIsContacted(false)
+      fetchScheduledMessages(1)
+    }
+
+    if (engaged) {
+      setEngaged(false)
+    }
+  }, [viewType])
 
   useEffect(() => {
     const handleLeadReplied = () => {
@@ -63,7 +80,8 @@ const InboxContent: React.FC = () => {
       }
     }
     loadData()
-  }, [emailThreads?.length])
+  }, [])
+  // }, [emailThreads?.length])
 
   const handleSelectThread = async (threadId: string) => {
     setSelectedThreadId(threadId)
@@ -92,32 +110,27 @@ const InboxContent: React.FC = () => {
     handleFilterClose()
   }
 
-  const handleClassificationFilterChange = (value: ClassificationType) => {
-    setClassificationFilters(prev =>
-      prev.map(filter => (filter.value === value ? { ...filter, selected: !filter.selected } : filter))
-    )
+  // const handleClassificationFilterChange = (value: ClassificationType) => {
+  //   setClassificationFilters(prev =>
+  //     prev.map(filter => (filter.value === value ? { ...filter, selected: !filter.selected } : filter))
+  //   )
 
-    // Get selected filters
-    const selectedFilters = classificationFilters
-      .filter(f => (f.value === value ? !f.selected : f.selected))
-      .map(f => f.value)
+  //   // Get selected filters
+  //   const selectedFilters = classificationFilters
+  //     .filter(f => (f.value === value ? !f.selected : f.selected))
+  //     .map(f => f.value)
 
-    // Pass filters as an object
-    fetchEmailThreads(1, {
-      classifications: selectedFilters.length > 0 ? selectedFilters : undefined
-    })
-  }
+  //   // Pass filters as an object
+  //   fetchEmailThreads(1, {
+  //     classifications: selectedFilters.length > 0 ? selectedFilters : undefined
+  //   })
+  // }
 
   const handleContactedFilter = () => {
     setShowContactedOnly(prev => !prev)
     const selectedFilters = showContactedOnly
       ? []
-      : [
-          ClassificationType.VERY_POSITIVE,
-          ClassificationType.POSITIVE,
-          ClassificationType.NEUTRAL,
-          ClassificationType.NEGATIVE
-        ]
+      : [ClassificationType.POSITIVE, ClassificationType.NEUTRAL, ClassificationType.NEGATIVE]
 
     setClassificationFilters(prev =>
       prev.map(filter => ({
@@ -363,12 +376,21 @@ const InboxContent: React.FC = () => {
             onClick={() => {
               const newEngagedState = !engaged
               setEngaged(newEngagedState)
-              fetchEmailThreads(1, {
-                isEngaged: newEngagedState
-              })
+
+              if (viewType === 'conversations') {
+                fetchEmailThreads(1, {
+                  isEngaged: newEngagedState
+                })
+              } else {
+                // Ensure we're passing the correct filter structure for scheduled messages
+                fetchScheduledMessages(1, {
+                  isEngaged: newEngagedState
+                })
+              }
             }}
             size='small'
             sx={{
+              display: viewType === 'scheduled' ? 'none' : 'auto',
               backgroundColor: engaged ? 'primary.dark' : 'primary.lighter',
               height: '32px',
               borderRadius: '16px',
@@ -384,6 +406,38 @@ const InboxContent: React.FC = () => {
               }
             }}
           />
+          {viewType === 'scheduled' && (
+            <Chip
+              label='Is Contacted'
+              color='primary'
+              variant={isContacted ? 'filled' : 'outlined'}
+              clickable
+              onClick={() => {
+                const newIsContactedState = !isContacted
+                console.log('newIsContactedState', newIsContactedState)
+                console.log('viewType', viewType)
+                setIsContacted(newIsContactedState)
+                fetchScheduledMessages(1, {
+                  isContacted: newIsContactedState
+                })
+              }}
+              size='small'
+              sx={{
+                height: '32px',
+                borderRadius: '16px',
+                '& .MuiChip-label': {
+                  px: 2,
+                  fontSize: '0.875rem',
+                  fontWeight: 500
+                },
+                transition: 'all 0.2s ease-in-out',
+                '&:hover': {
+                  backgroundColor: 'primary.lighter',
+                  transform: 'translateY(-1px)'
+                }
+              }}
+            />
+          )}
           <Chip
             label='In Progress'
             color='primary'
@@ -409,31 +463,42 @@ const InboxContent: React.FC = () => {
               }
             }}
           />
-          <Chip
-            label='Terminated'
-            color='primary'
-            variant='outlined'
-            clickable
-            onClick={() => {
-              /* Add handler */
-            }}
-            size='small'
-            sx={{
-              display: 'none',
-              height: '32px',
-              borderRadius: '16px',
-              '& .MuiChip-label': {
-                px: 2,
-                fontSize: '0.875rem',
-                fontWeight: 500
-              },
-              transition: 'all 0.2s ease-in-out',
-              '&:hover': {
-                backgroundColor: 'primary.lighter',
-                transform: 'translateY(-1px)'
-              }
-            }}
-          />
+          {viewType === 'conversations' && (
+            <Chip
+              label='Connected'
+              color='primary'
+              variant={isConnected ? 'filled' : 'outlined'}
+              clickable
+              onClick={() => {
+                const newIsConnectedState = !isConnected
+                setIsConnected(newIsConnectedState)
+                if (newIsConnectedState) {
+                  console.log('newIsConnectedState', newIsConnectedState)
+                  fetchEmailThreads(1, {
+                    isConnected: newIsConnectedState
+                  })
+                } else {
+                  fetchEmailThreads(1)
+                }
+              }}
+              size='small'
+              sx={{
+                height: '32px',
+
+                borderRadius: '16px',
+                '& .MuiChip-label': {
+                  px: 2,
+                  fontSize: '0.875rem',
+                  fontWeight: 500
+                },
+                transition: 'all 0.2s ease-in-out',
+                '&:hover': {
+                  backgroundColor: 'primary.lighter',
+                  transform: 'translateY(-1px)'
+                }
+              }}
+            />
+          )}
         </Box>
       </Box>
       <Box
@@ -484,9 +549,41 @@ const InboxContent: React.FC = () => {
               onSelect={handleSelectThread}
               viewType={viewType}
               isLoading={isLoading}
+              engaged={engaged}
+              isConnected={isConnected}
+              isContacted={isContacted}
+              onEngagedChange={value => {
+                setEngaged(value)
+                if (viewType === 'conversations') {
+                  fetchEmailThreads(1, {
+                    isEngaged: value
+                  })
+                } else {
+                  fetchScheduledMessages(1, {
+                    isEngaged: value
+                  })
+                }
+              }}
+              onConnectedChange={value => {
+                setIsConnected(value)
+                if (viewType === 'conversations') {
+                  fetchEmailThreads(1, {
+                    isConnected: value
+                  })
+                }
+              }}
+              onContactedChange={value => {
+                setIsContacted(value)
+                if (viewType === 'scheduled') {
+                  fetchScheduledMessages(1, {
+                    isContacted: value
+                  })
+                }
+              }}
             />
           </Box>
         </Box>
+
         <Box
           sx={{
             flexGrow: 1,

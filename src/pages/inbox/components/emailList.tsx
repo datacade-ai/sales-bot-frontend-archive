@@ -55,6 +55,12 @@ interface EmailListProps {
   onSelect: (threadId: string) => void
   viewType: 'conversations' | 'scheduled'
   isLoading: boolean
+  engaged: boolean
+  isConnected: boolean
+  isContacted: boolean
+  onEngagedChange: (value: boolean) => void
+  onConnectedChange: (value: boolean) => void
+  onContactedChange: (value: boolean) => void
 }
 
 // Add this type for grouped threads
@@ -73,7 +79,19 @@ const filterButtonVariants = {
   hover: { scale: 1.1, rotate: 15, transition: { duration: 0.2 } }
 }
 
-const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], onSelect, viewType, isLoading }) => {
+const EmailList: React.FC<EmailListProps> = ({
+  selectedThreadId,
+  threads = [],
+  onSelect,
+  viewType,
+  isLoading,
+  engaged,
+  isConnected,
+  isContacted,
+  onEngagedChange,
+  onConnectedChange,
+  onContactedChange
+}) => {
   const [searchTerm, setSearchTerm] = useState('')
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('')
   const [filters, setFilters] = useState({
@@ -82,10 +100,14 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
     hasLinkedin: false,
     isEngaged: false,
     hasOnlyEmail: false,
-    hasOnlyLinkedin: false
+    hasOnlyLinkedin: false,
+    isConnected: false,
+    isContacted: false,
+    engaged: false
   })
   const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null])
   const [startDate, setStartDate] = useState<Date | null>(null)
+
   const [endDate, setEndDate] = useState<Date | null>(null)
   const [sortOrder, setSortOrder] = useState<1 | -1>(-1)
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
@@ -96,8 +118,10 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
   const lastElementRef = useRef<HTMLDivElement>(null)
   const [totalCount, setTotalCount] = useState<number>(0)
   const [isCountLoading, setIsCountLoading] = useState(false)
-
+  const [isNotConnected, setIsNotConnected] = useState(false)
+  const [isNotContacted, setIsNotContacted] = useState(false)
   // Add debounced search term effect
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm)
@@ -125,7 +149,8 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
         search: debouncedSearchTerm || undefined,
         isEmail: filters.hasEmail || undefined,
         isLinkedin: filters.hasLinkedin || undefined,
-        isEngaged: filters.isEngaged || undefined
+        isEngaged: filters.isEngaged || undefined,
+        isContacted: filters.isContacted || undefined
       })
     }
   }, [])
@@ -136,7 +161,6 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
       filters.classifications.length > 0
         ? filters.classifications
         : [
-            ClassificationType.VERY_POSITIVE,
             ClassificationType.POSITIVE,
             ClassificationType.NEUTRAL,
             ClassificationType.NEGATIVE,
@@ -156,20 +180,68 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
       emailParam = false
       linkedinParam = true
     }
-    console.log('linkedinParam', linkedinParam)
-    console.log('emailParam', emailParam)
-    fetchEmailThreads(1, {
-      classifications: activeClassifications,
-      orderBy: sortOrder,
+    console.log('isNotConnected', isNotConnected)
+    console.log('isNotContacted', isNotContacted)
+    viewType === 'conversations'
+      ? fetchEmailThreads(1, {
+          classifications: activeClassifications,
+          orderBy: sortOrder,
+          fromDate: dateRange[0]?.toISOString().split('T')[0] || undefined,
+          toDate: dateRange[1]?.toISOString().split('T')[0] || undefined,
+          search: debouncedSearchTerm || undefined,
+          isEmail: emailParam,
+          isLinkedin: linkedinParam,
+          isEngaged: filters.isEngaged || undefined,
+          isConnected: isNotConnected ? false : filters.isConnected || undefined
+        })
+      : fetchScheduledMessages(1, {
+          isEmail: emailParam,
+          isLinkedin: linkedinParam,
+          isEngaged: filters.isEngaged || undefined,
+          orderBy: sortOrder,
+          fromDate: dateRange[0]?.toISOString().split('T')[0] || undefined,
+          toDate: dateRange[1]?.toISOString().split('T')[0] || undefined,
+          search: debouncedSearchTerm || undefined,
+          isContacted: isNotContacted ? false : filters.isContacted || undefined
+        })
+  }, [filters, sortOrder, dateRange, debouncedSearchTerm, isNotConnected, isNotContacted])
 
-      fromDate: dateRange[0]?.toISOString().split('T')[0] || undefined,
-      toDate: dateRange[1]?.toISOString().split('T')[0] || undefined,
-      search: debouncedSearchTerm || undefined,
-      isEmail: emailParam,
-      isLinkedin: linkedinParam,
-      isEngaged: filters.isEngaged || undefined
-    })
-  }, [filters, sortOrder, dateRange, debouncedSearchTerm])
+  // Update useEffect to sync with parent chip states
+  useEffect(() => {
+    setFilters(prev => ({
+      ...prev,
+      isEngaged: engaged,
+      isConnected: isConnected,
+      isContacted: isContacted
+    }))
+  }, [engaged, isConnected, isContacted])
+
+  // Update handleBooleanFilterChange to call parent handlers
+  const handleBooleanFilterChange = (
+    filterName: 'hasEmail' | 'hasLinkedin' | 'isEngaged' | 'isContacted' | 'isConnected',
+    not?: any
+  ) => {
+    if (not) {
+      setFilters(prev => ({
+        ...prev,
+        [filterName]: false
+      }))
+    } else {
+      // Call the appropriate parent handler
+      if (filterName === 'isEngaged') {
+        onEngagedChange(!filters.isEngaged)
+      } else if (filterName === 'isConnected') {
+        onConnectedChange(!filters.isConnected)
+      } else if (filterName === 'isContacted') {
+        onContactedChange(!filters.isContacted)
+      }
+
+      setFilters(prev => ({
+        ...prev,
+        [filterName]: !prev[filterName]
+      }))
+    }
+  }
 
   const handleClassificationChange = (classification: ClassificationType) => {
     setFilters(prev => ({
@@ -177,13 +249,6 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
       classifications: prev.classifications.includes(classification)
         ? prev.classifications.filter(c => c !== classification)
         : [...prev.classifications, classification]
-    }))
-  }
-
-  const handleBooleanFilterChange = (filterName: 'hasEmail' | 'hasLinkedin' | 'isEngaged') => {
-    setFilters(prev => ({
-      ...prev,
-      [filterName]: !prev[filterName]
     }))
   }
 
@@ -288,8 +353,8 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
 
     // Handle InboxLead classifications
     switch (thread.classificationType) {
-      case 'Very Positive':
-        return '#22C55E' // green
+      // case 'Very Positive':
+      //   return '#22C55E' // green
       case 'Positive':
         return '#10B981' // emerald
       case 'Neutral':
@@ -394,7 +459,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
         Classifications
       </Typography>
       <FormGroup sx={{ display: viewType === 'scheduled' ? 'none' : 'auto' }}>
-        <FormControlLabel
+        {/* <FormControlLabel
           control={
             <Checkbox
               checked={filters.classifications.includes(ClassificationType.VERY_POSITIVE)}
@@ -402,7 +467,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
             />
           }
           label='Very Positive'
-        />
+        /> */}
         <FormControlLabel
           control={
             <Checkbox
@@ -478,6 +543,27 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
           sx={{ display: viewType === 'scheduled' ? 'none' : 'auto' }}
           control={<Checkbox checked={filters.isEngaged} onChange={() => handleBooleanFilterChange('isEngaged')} />}
           label='Is Engaged'
+        />
+        <FormControlLabel
+          sx={{ display: viewType === 'scheduled' ? 'none' : 'auto' }}
+          control={<Checkbox checked={filters.isConnected} onChange={() => handleBooleanFilterChange('isConnected')} />}
+          label='Is Connected'
+        />
+        <FormControlLabel
+          sx={{ display: viewType === 'scheduled' ? 'none' : 'auto' }}
+          control={<Checkbox checked={isNotConnected} onChange={() => setIsNotConnected(!isNotConnected)} />}
+          label='Is Not Connected'
+        />
+
+        <FormControlLabel
+          sx={{ display: viewType === 'scheduled' ? 'auto' : 'none' }}
+          control={<Checkbox checked={filters.isContacted} onChange={() => handleBooleanFilterChange('isContacted')} />}
+          label='Is Contacted'
+        />
+        <FormControlLabel
+          sx={{ display: viewType === 'scheduled' ? 'auto' : 'none' }}
+          control={<Checkbox checked={isNotContacted} onChange={() => setIsNotContacted(!isNotContacted)} />}
+          label='Is Not Contacted'
         />
       </FormGroup>
     </Box>
@@ -625,7 +711,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
             </IconButton>
           </motion.div>
 
-          <motion.div variants={filterButtonVariants} initial='rest' whileHover='hover'>
+          {/* <motion.div variants={filterButtonVariants} initial='rest' whileHover='hover'>
             <IconButton
               size='small'
               onClick={handleSortToggle}
@@ -643,7 +729,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
             >
               <SortDesc size={16} style={{ color: '#64748B', opacity: 0.7 }} />
             </IconButton>
-          </motion.div>
+          </motion.div> */}
         </Box>
 
         <Box
@@ -835,7 +921,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
             </motion.div>
           )}
 
-          {filters.isEngaged && (
+          {/* {filters.isEngaged && (
             <motion.div variants={itemVariants} initial='hidden' animate='visible'>
               <Chip
                 label='Engaged'
@@ -871,7 +957,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
                 }}
               />
             </motion.div>
-          )}
+          )} */}
 
           {filters.hasOnlyEmail && (
             <motion.div variants={itemVariants} initial='hidden' animate='visible'>
@@ -912,6 +998,7 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
               />
             </motion.div>
           )}
+
           {filters.hasOnlyLinkedin && (
             <motion.div variants={itemVariants} initial='hidden' animate='visible'>
               <Chip
@@ -985,7 +1072,6 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
           </Typography>
         </motion.div>
       </Box>
-
       <List
         component={motion.div}
         variants={containerVariants}
@@ -1090,7 +1176,9 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
                               fontWeight: 500
                             }}
                           >
-                            {thread.type.replace(/_/g, ' ').toLowerCase()}
+                            {thread.type === 'linkedin_connection_message'
+                              ? 'Linkedin Connection'
+                              : thread.type.replace(/_/g, ' ').toLowerCase()}
                           </Typography>
                           <Box
                             sx={{
@@ -1112,19 +1200,21 @@ const EmailList: React.FC<EmailListProps> = ({ selectedThreadId, threads = [], o
                           </Typography>
                         </Stack>
 
-                        <Typography
-                          variant='body2'
-                          noWrap
-                          sx={{
-                            color: '#64748B',
-                            // color: 'red',
-                            fontSize: '0.8125rem',
-                            maxWidth: '250px',
-                            lineHeight: 1.5
-                          }}
-                        >
-                          {getThreadContent(thread)}
-                        </Typography>
+                        {thread.type !== 'linkedin_connection_message' && (
+                          <Typography
+                            variant='body2'
+                            noWrap
+                            sx={{
+                              color: '#64748B',
+                              // color: 'red',
+                              fontSize: '0.8125rem',
+                              maxWidth: '250px',
+                              lineHeight: 1.5
+                            }}
+                          >
+                            {getThreadContent(thread)}
+                          </Typography>
+                        )}
                       </Box>
 
                       <Typography

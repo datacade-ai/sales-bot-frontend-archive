@@ -25,9 +25,11 @@ interface InboxValuesType {
       isEmail?: boolean
       isLinkedin?: boolean
       isEngaged?: boolean
+      isConnected?: boolean
     }
   ) => Promise<void>
   hasMore: boolean
+
   currentPage: number
   fetchEmailsForThread: (leadId: number) => Promise<void>
   sendEmail: (params: { message: string; threadId: string }) => Promise<void>
@@ -43,9 +45,11 @@ interface InboxValuesType {
       isEmail?: boolean
       isLinkedin?: boolean
       isEngaged?: boolean
+      isContacted?: boolean
     }
   ) => Promise<void>
   selectedId: number | null
+
   setSelectedId: (id: number | null) => void
   isLoadingMore: boolean
   ITEMS_PER_PAGE: number
@@ -112,9 +116,11 @@ export const InboxProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isEmail?: boolean
       isLinkedin?: boolean
       isEngaged?: boolean
+      isConnected?: boolean
     }
   ) => {
     console.log('Filters in Context:', filters)
+
     if (page === 1) {
       setLoading(true)
     } else {
@@ -209,9 +215,11 @@ export const InboxProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isEmail?: boolean
       isLinkedin?: boolean
       isEngaged?: boolean
+      isContacted?: boolean
     }
   ) => {
     setLoading(true)
+
     try {
       console.log('Filters in Context:', filters)
       const response = await getScheduledMessages(page, ITEMS_PER_PAGE, filters)

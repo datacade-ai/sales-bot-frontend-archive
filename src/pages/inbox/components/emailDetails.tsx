@@ -246,6 +246,8 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
     // viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED() === threadId) : undefined
     viewType === 'scheduled' ? scheduledMessages.find(msg => mREDACTED === selectedId) : undefined
 
+  console.log('scheduledMessage in emailDetails', scheduledMessage)
+
   const groupEmails = (emails: CommunicationDetail[]): EmailGroup[] => {
     if (emails.length <= 1) {
       return [
@@ -968,7 +970,6 @@ const EmailDetails: React.FC<EmailDetailsProps> = ({ thread, threadId, onClose, 
               metadata: {
                 subject: scheduledMessage?.subject || '',
                 mailbox: scheduledMessage?.to || ''
-                // sendingTime: scheduledMessage?.estimaatedSendingFromTime
               }
             }
           ]
