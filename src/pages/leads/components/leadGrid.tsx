@@ -663,7 +663,7 @@ const LeadGrid: React.FC = () => {
             onPaginationModelChange={handlePaginationModelChange}
             pageSizeOptions={[10, 25, 50, 100]}
             onRowClick={handleRowClick}
-            getRowId={(row: LeadListItem) => row.leadId}
+            getRowId={(row: LeadListItem) => row.organizationLeadId}
             disableColumnFilter
             disableColumnSelector
             disableDensitySelector
