@@ -126,7 +126,7 @@ const NavTabs: React.FC<NavTabsProps> = ({
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     if (isAnyContentEditing) {
-      return;
+      return
     }
     setActiveTab(newValue)
     setIsEditing(false)
@@ -237,7 +237,7 @@ const NavTabs: React.FC<NavTabsProps> = ({
     }
   }
 
-  console.log('EMAIL', email)
+  // console.log('EMAIL....', email)
 
   return (
     <Box px={0} sx={{ width: '100%' }}>
@@ -297,7 +297,7 @@ const NavTabs: React.FC<NavTabsProps> = ({
             contentId={orderedContents[activeTab].id}
             onContentUpdate={handleContentUpdate}
             isEditing={isEditing}
-            setIsEditing={(editing) => {
+            setIsEditing={editing => {
               setIsEditing(editing)
               onEditingStateChange(editing)
             }}

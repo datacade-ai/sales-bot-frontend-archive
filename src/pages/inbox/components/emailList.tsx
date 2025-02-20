@@ -578,7 +578,6 @@ const EmailList: React.FC<EmailListProps> = ({
     const fetchTotalCountConversations = async () => {
       setIsCountLoading(true)
       try {
-        // Get active classifications or use all if none selected
         const activeClassifications =
           filters.classifications.length > 0
             ? filters.classifications
@@ -590,11 +589,9 @@ const EmailList: React.FC<EmailListProps> = ({
                 ClassificationType.OUT_OF_OFFICE
               ]
 
-        // Initialize email and linkedin params
         let emailParam: boolean | undefined = filters.hasEmail ? true : undefined
         let linkedinParam: boolean | undefined = filters.hasLinkedin ? true : undefined
 
-        // Handle "only" filters
         if (filters.hasOnlyEmail) {
           emailParam = true
           linkedinParam = false
@@ -608,8 +605,8 @@ const EmailList: React.FC<EmailListProps> = ({
           limit: 100,
           classifications: activeClassifications,
           orderBy: sortOrder,
-          fromDate: dateRange[0]?.toISOString().split('T')[0] || undefined,
-          toDate: dateRange[1]?.toISOString().split('T')[0] || undefined,
+          fromDate: startDate?.toISOString().split('T')[0] || undefined,
+          toDate: endDate?.toISOString().split('T')[0] || undefined,
           search: debouncedSearchTerm || undefined,
           isEmail: emailParam,
           isLinkedin: linkedinParam,
@@ -617,23 +614,25 @@ const EmailList: React.FC<EmailListProps> = ({
           isConnected: isNotConnected ? false : filters.isConnected || undefined
         })
 
-        // Update count based on filtered results
         if (response.stats) {
           let count = parseInt(response.stats.totalLeadsContacted)
 
-          // Apply additional filter-specific count adjustments
-          if (filters.hasEmail) {
-            count = parseInt(response.stats.totalLeadsEmail)
-          } else if (filters.hasLinkedin) {
-            count = parseInt(response.stats.totalLeadsLinkedin)
-          } else if (filters.hasOnlyEmail) {
-            count = parseInt(response.stats.totalLeadsEmailOnly)
-          } else if (filters.hasOnlyLinkedin) {
-            count = parseInt(response.stats.totalLeadsLinkedinOnly)
-          }
+          if (startDate || endDate) {
+            count = parseInt(response.stats.totalLeadsContacted)
+          } else {
+            if (filters.hasEmail) {
+              count = parseInt(response.stats.totalLeadsEmail)
+            } else if (filters.hasLinkedin) {
+              count = parseInt(response.stats.totalLeadsLinkedin)
+            } else if (filters.hasOnlyEmail) {
+              count = parseInt(response.stats.totalLeadsEmailOnly)
+            } else if (filters.hasOnlyLinkedin) {
+              count = parseInt(response.stats.totalLeadsLinkedinOnly)
+            }
 
-          if (filters.isEngaged) {
-            count = parseInt(response.stats.totalLeadsEngaged)
+            if (filters.isEngaged) {
+              count = parseInt(response.stats.totalLeadsEngaged)
+            }
           }
 
           setTotalCount(count)
@@ -690,18 +689,26 @@ const EmailList: React.FC<EmailListProps> = ({
     } else {
       fetchTotalCountScheduled()
     }
-  }, [viewType, filters, sortOrder, dateRange, debouncedSearchTerm, isNotConnected, isNotContacted])
+  }, [viewType, filters, sortOrder, dateRange, debouncedSearchTerm, isNotConnected, isNotContacted, startDate, endDate])
 
   // Update the handleDateRangeChange function
   const handleDateRangeChange = (dates: [Date | null, Date | null]) => {
     const [start, end] = dates
+    setDateRange(dates)
 
-    if (start) {
-      const fromDate = start.toISOString().split('T')[0]
-      const toDate = end ? new Date(end.setHours(23, 59, 59)).toISOString() : undefined
+    // Handle both setting and removing dates
+    const fromDate = start ? start.toISOString().split('T')[0] : undefined
+    const toDate = end ? new Date(end.setHours(23, 59, 59)).toISOString() : undefined
 
-      // Fetch threads with date range
+    // Always fetch threads, even when removing dates
+    if (viewType === 'conversations') {
       fetchEmailThreads(1, {
+        ...filters,
+        fromDate,
+        toDate
+      })
+    } else {
+      fetchScheduledMessages(1, {
         ...filters,
         fromDate,
         toDate
@@ -840,14 +847,21 @@ const EmailList: React.FC<EmailListProps> = ({
                 size='small'
                 onDelete={() => {
                   setStartDate(null)
-
                   setEndDate(null)
-                  setFilters(prev => ({
-                    ...prev,
-                    hasEmail: false,
-                    hasLinkedin: false,
-                    isEngaged: false
-                  }))
+                  // Trigger a new fetch without date filters
+                  if (viewType === 'conversations') {
+                    fetchEmailThreads(1, {
+                      ...filters,
+                      fromDate: undefined,
+                      toDate: undefined
+                    })
+                  } else {
+                    fetchScheduledMessages(1, {
+                      ...filters,
+                      fromDate: undefined,
+                      toDate: undefined
+                    })
+                  }
                 }}
                 sx={{
                   height: 24,
@@ -879,12 +893,20 @@ const EmailList: React.FC<EmailListProps> = ({
                 onDelete={() => {
                   setStartDate(null)
                   setEndDate(null)
-                  setFilters(prev => ({
-                    ...prev,
-                    hasEmail: false,
-                    hasLinkedin: false,
-                    isEngaged: false
-                  }))
+                  // Trigger a new fetch without date filters
+                  if (viewType === 'conversations') {
+                    fetchEmailThreads(1, {
+                      ...filters,
+                      fromDate: undefined,
+                      toDate: undefined
+                    })
+                  } else {
+                    fetchScheduledMessages(1, {
+                      ...filters,
+                      fromDate: undefined,
+                      toDate: undefined
+                    })
+                  }
                 }}
                 sx={{
                   height: 24,

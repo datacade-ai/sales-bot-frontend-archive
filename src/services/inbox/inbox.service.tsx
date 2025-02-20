@@ -34,7 +34,9 @@ export enum ClassificationType {
   LINKEDIN = 'LinkedIn',
   CONNECTION = 'Connection',
   CONTACTED = 'Contacted',
-  ENGAGED = 'Engaged'
+  ENGAGED = 'Engaged',
+  ONTIME = 'Ontime',
+  OFFTIME = 'Offtime'
 }
 
 // Function to fetch emails for a specific thread using threadId

@@ -3,7 +3,6 @@ import { Box, Typography, Tabs, Tab, useTheme, Chip } from '@mui/material'
 import EmailList from './emailList'
 import EmailDetails from './emailDetails'
 import { useInbox } from 'src/context/inbox/InboxContext'
-
 import { ClassificationType } from 'src/services/inbox/inbox.service'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -31,14 +30,8 @@ const InboxContent: React.FC = () => {
   const [showContactedOnly, setShowContactedOnly] = useState(false)
   const [remountKey, setRemountKey] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
-  const {
-    emailData,
-    fetchEmailsForThread,
-    emailThreads,
-    scheduledMessages,
-    fetchScheduledMessages,
-    fetchEmailThreads
-  } = useInbox()
+  const { fetchEmailsForThread, emailThreads, scheduledMessages, fetchScheduledMessages, fetchEmailThreads } =
+    useInbox()
   const theme = useTheme()
 
   useEffect(() => {
@@ -110,15 +103,18 @@ const InboxContent: React.FC = () => {
     handleFilterClose()
   }
 
-  // const handleClassificationFilterChange = (value: ClassificationType) => {
-  //   setClassificationFilters(prev =>
-  //     prev.map(filter => (filter.value === value ? { ...filter, selected: !filter.selected } : filter))
-  //   )
+  // const handleContactedFilter = () => {
+  //   setShowContactedOnly(prev => !prev)
+  //   const selectedFilters = showContactedOnly
+  //     ? []
+  //     : [ClassificationType.POSITIVE, ClassificationType.NEUTRAL, ClassificationType.NEGATIVE]
 
-  //   // Get selected filters
-  //   const selectedFilters = classificationFilters
-  //     .filter(f => (f.value === value ? !f.selected : f.selected))
-  //     .map(f => f.value)
+  //   setClassificationFilters(prev =>
+  //     prev.map(filter => ({
+  //       ...filter,
+  //       selected: selectedFilters.includes(filter.value)
+  //     }))
+  //   )
 
   //   // Pass filters as an object
   //   fetchEmailThreads(1, {
@@ -126,24 +122,6 @@ const InboxContent: React.FC = () => {
   //   })
   // }
 
-  const handleContactedFilter = () => {
-    setShowContactedOnly(prev => !prev)
-    const selectedFilters = showContactedOnly
-      ? []
-      : [ClassificationType.POSITIVE, ClassificationType.NEUTRAL, ClassificationType.NEGATIVE]
-
-    setClassificationFilters(prev =>
-      prev.map(filter => ({
-        ...filter,
-        selected: selectedFilters.includes(filter.value)
-      }))
-    )
-
-    // Pass filters as an object
-    fetchEmailThreads(1, {
-      classifications: selectedFilters.length > 0 ? selectedFilters : undefined
-    })
-  }
   console.log('emailThreads in inboxContent', emailThreads)
   return (
     <div style={{ height: '100vh' }}>
@@ -152,7 +130,6 @@ const InboxContent: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ ml: 2, display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Typography color={'primary.black'} variant='body1' fontWeight='500' fontSize={'30px'}>
-                {/* {viewType === 'conversations' ? 'Conversations' : 'Scheduled Messages'} */}
                 Inbox
               </Typography>
               <Box sx={{ p: 0, mt: 2 }}>
@@ -179,33 +156,6 @@ const InboxContent: React.FC = () => {
               </Box>
             </Box>
 
-            {/* <div
-                  onClick={handleFilterClick}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    border: '1px solid',
-                    borderColor:
-                      viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0
-                        ? theme.palette.primary.main
-                        : '#e0e0e0',
-                    borderRadius: '50px',
-                    padding: '4px 8px',
-                    cursor: 'pointer',
-                    gap: '4px',
-                    height: '32px'
-                  }}
-                > */}
-            {/* <FilterListIcon
-                    sx={{
-                      color:
-                        viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0
-                          ? 'primary.main'
-                          : 'inherit',
-                      fontSize: '20px'
-                    }}
-                  /> */}
             <AnimatePresence mode='wait'>
               {viewType === 'conversations' && classificationFilters.filter(f => f.selected).length > 0 && (
                 <motion.div
@@ -214,104 +164,11 @@ const InboxContent: React.FC = () => {
                   exit={{ scale: 0, opacity: 0 }}
                   transition={{ duration: 0.15 }}
                   style={{ display: 'flex', alignItems: 'center' }}
-                >
-                  {/* <Typography
-                        variant='caption'
-                        sx={{
-                          fontWeight: 'bold',
-                          border: '1px solid',
-                          borderRadius: '50%',
-                          px: 1.5,
-                          py: 0.2,
-                          backgroundColor: 'primary.main',
-                          color: 'white',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          minWidth: '20px',
-                          height: '20px',
-                          fontSize: '12px'
-                        }}
-                      >
-                        {classificationFilters.filter(f => f.selected).length}
-                      </Typography> */}
-                </motion.div>
+                ></motion.div>
               )}
             </AnimatePresence>
-            {/* </div> */}
           </div>
-          {/* <Menu
-                anchorEl={anchorEl}
-                open={Boolean(anchorEl)}
-                onClose={handleFilterClose}
-                sx={{ '.MuiPaper-root.MuiMenu-paper': { border: 'NONE', width: '230px' } }}
-              >
-                {viewType === 'conversations' && (
-                  <>
-                    <MenuItem
-                      sx={{
-                        backgroundColor: 'transparent',
-                        cursor: 'default',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <Typography variant='subtitle2' color='primary.black' fontSize={'16px'}>
-                        Conversation Filters
-                      </Typography>
-                    </MenuItem>
-                    <Divider />
-                    {classificationFilters.map(filter => (
-                      <MenuItem
-                        key={filter.value}
-                        onClick={() => handleClassificationFilterChange(filter.value)}
-                        sx={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          gap: 2,
-                          pl: 4 // Indent the filter options
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <div
-                            style={{
-                              width: 8,
-                              height: 8,
-                              borderRadius: '50%',
-                              backgroundColor:
-                                filter.value === ClassificationType.VERY_POSITIVE
-                                  ? '#4CAF50' // Green
-                                  : filter.value === ClassificationType.POSITIVE
-                                  ? '#8BC34A' // Light Green
-                                  : filter.value === ClassificationType.NEUTRAL
-                                  ? '#FFC107' // Yellow
-                                  : filter.value === ClassificationType.NEGATIVE
-                                  ? '#F44336' // Red
-                                  : filter.value === ClassificationType.NO_RESPONSE
-                                  ? '#9E9E9E' // Gray
-                                  : filter.value === ClassificationType.OUT_OF_OFFICE
-                                  ? '#2196F3'
-                                  : '', // Blue
-                              marginRight: '8px',
-                              display: 'inline-block'
-                            }}
-                          />
-                          <Typography
-                            variant='subtitle2'
-                            color='textSecondary'
-                            fontSize={'14px'}
-                            sx={{ ml: filter.value === ClassificationType.NEUTRAL ? '15px' : '10px' }}
-                          >
-                            {filter.label}
-                          </Typography>
-                        </div>
-                        <Checkbox checked={filter.selected} size='small' sx={{ padding: 0 }} />
-                      </MenuItem>
-                    ))}
-                  </>
-                )}
-              </Menu> */}
+
           <Box
             sx={{
               display: 'flex',
@@ -320,26 +177,6 @@ const InboxContent: React.FC = () => {
               gap: 2
             }}
           >
-            {/* <Chip
-                    label={viewType === 'conversations' ? 'Switch to Scheduled' : 'Switch to Conversations'}
-                    color='primary'
-                    variant='outlined'
-                    clickable
-                    sx={{ mr: 2 }}
-                    onClick={() => handleViewChange(viewType === 'conversations' ? 'scheduled' : 'conversations')}
-                  /> */}
-            {/* <FormControlLabel
-                  control={
-                    <Switch
-                      checked={viewType === 'scheduled'}
-                      onChange={() => handleViewChange(viewType === 'conversations' ? 'scheduled' : 'conversations')}
-                      color='primary'
-                    />
-                  }
-                  label='Scheduled'
-                  labelPlacement='end'
-                  sx={{ mr: 2 }}
-                /> */}
             <Tabs
               value={viewType}
               onChange={(_, newValue) => handleViewChange(newValue)}
@@ -531,16 +368,6 @@ const InboxContent: React.FC = () => {
             bgcolor: theme.palette.mode === 'dark' ? theme.palette.customColors.main : theme.palette.primary.white
           }}
         >
-          {/* <CardHeader
-          sx={{
-            pb: 0,
-            borderBottom: '1px solid #e0e0e0'
-          }}
-          title={
-            <Typography variant='h6' color='textSecondary'>
-          }
-        /> */}
-
           <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 0 }}>
             <EmailList
               key={`list-${remountKey}`}
